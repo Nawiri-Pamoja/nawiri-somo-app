@@ -7,4 +7,6 @@ compatibility_date = "2026-11-01"
 REPO = "Nawiri-Pamoja/nawiri-somo-app"
 ALLOW_ORIGINS = "https://somo.nawiri-pamoja.org"
 MAX_MB = "12"
-# Secrets (never put them here):  npx wrangler secret put GITHUB_TOKEN   /   SUPER_KEYS   /   NEXTCLOUD_PASS
+# SUPER_KEYS = '{"<fingerprint>": {"name": "…", "langs": ["luo"]}}'   (fingerprints only, see tools/make_key.py)
+# PAUSED = "1"   (emergency switch)
+# Secrets (never put them here):  npx wrangler secret put GITHUB_TOKEN   /   NEXTCLOUD_PASS

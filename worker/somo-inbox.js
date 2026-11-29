@@ -7,8 +7,9 @@
 
    The app is public, so it cannot hold secrets. Secrets live only here:
      GITHUB_TOKEN   fine-grained token for ONE repository: Contents read/write, Pull requests read/write
-     SUPER_KEYS     JSON: {"<sha256 of key>": {"name": "Achieng", "langs": ["luo"]}, ...}  (tools/make_key.py)
    Variables (not secret):
+     SUPER_KEYS     JSON: {"<sha256 of key>": {"name": "Achieng", "langs": ["luo"]}, ...}  (tools/make_key.py)
+                    Only fingerprints of the keys, so it is a plain (readable, editable) Text variable.
      REPO           e.g. Nawiri-Pamoja/nawiri-somo-app
      ALLOW_ORIGINS  e.g. https://somo.nawiri-pamoja.org  (comma-separated)
      MAX_MB         largest accepted request, default 12 (the app splits bigger sends)
@@ -28,7 +29,7 @@ const b64 = s => { const u = enc.encode(s); let out = ''; for (let i = 0; i < u.
 async function roleOf(req, env) {
   const key = (req.headers.get('X-Somo-Key') || '').trim();
   if (!key || key.length < 16 || key.length > 100) return null;
-  let keys = {}; try { keys = JSON.parse(env.SUPER_KEYS || '{}'); } catch (e) {}
+  let keys = {}; try { keys = typeof env.SUPER_KEYS === 'object' && env.SUPER_KEYS ? env.SUPER_KEYS : JSON.parse(env.SUPER_KEYS || '{}'); } catch (e) {}
   const r = keys[await sha256(key)];
   if (!r || !Array.isArray(r.langs)) return null;
   return {name: String(r.name || '').slice(0, 40), langs: r.langs.filter(l => l === 'luo' || l === 'en')};

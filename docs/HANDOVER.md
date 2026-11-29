@@ -1,4 +1,4 @@
-# Somo – handover for developers and coding agents (version 5.2, 29 Nov 2026)
+# Somo – handover for developers and coding agents (version 5.3, 29 Nov 2026)
 
 Written by the agent that designed and built the app with Philipp (Nawiri Pamoja). Read this before changing anything.
 Content, pedagogy and Dholuo questions are discussed in the claude.ai project “Nawiri Dholuo <> English App”;
@@ -31,7 +31,7 @@ HELPERS.md           guide for village helpers; build.py also converts it to HTM
 build.py             merges contributions, builds the font, writes index.html (self-contained, ~215 KB)
 tools/make_font.py   builds the NPHand font (WOFF) from data_hand.js
 tools/merge_contributions.py   contributions → review rules → src/data_community.js + audio/ + review/queue.json + report
-tools/make_key.py    makes a super-helper key (link + line for the Worker secret SUPER_KEYS)
+tools/make_key.py    makes a super-helper key (link + line for the Worker variable SUPER_KEYS)
 contributions/       inbox/ (sent from the app), unreviewed/ (hand-uploaded, untrusted), other folders (maintainer, trusted)
 worker/              the receiving Cloudflare Worker for "Send" + tests + local dev server (README.md = setup)
 config.json          Worker address (sendUrl) and review queue URL – injected as CONFIG by build.py

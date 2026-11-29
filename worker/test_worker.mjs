@@ -49,4 +49,7 @@ r = await worker.fetch(req('/send', 'OPTIONS'), env); assert.equal(r.status, 204
 // GitHub down → 502, app keeps the data and tries again later
 globalThis.fetch = async () => new Response('down', {status: 500});
 assert.equal((await send(base))[0], 502);
+// SUPER_KEYS given as a JSON-type variable (an object, not a string) works too
+globalThis.fetch = async () => new Response('{}');
+r = await worker.fetch(req('/whoami', 'GET', undefined, {'X-Somo-Key': KEY}), {...env, SUPER_KEYS: JSON.parse(env.SUPER_KEYS)}); assert.equal(r.status, 200);
 console.log('worker tests passed');
