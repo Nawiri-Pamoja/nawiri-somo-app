@@ -1,4 +1,4 @@
-# Somo – handover for developers and coding agents (version 5.0, 29 Nov 2026)
+# Somo – handover for developers and coding agents (version 5.2, 29 Nov 2026)
 
 Written by the agent that designed and built the app with Philipp (Nawiri Pamoja). Read this before changing anything.
 Content, pedagogy and Dholuo questions are discussed in the claude.ai project “Nawiri Dholuo <> English App”;
@@ -79,8 +79,11 @@ MD/                  Philipp's private notes, git-ignored
   with the site; the SW never caches `/review/`. Change ids `c` = sha1(kind|key|device|ts|value)[:12], so re-sends dedupe.
   Newest accepted version wins; pending suggestions older than or equal to the live one are dropped as superseded.
   Super-helpers' apps fetch the queue when online, show “🔔 N”, and send answers with the next “Send”.
-  The key is stored per device (`S.sup`), not per learner profile: children may learn on a super-helper's shared device,
-  but anything done in its helper area counts as the super-helper's (decided: no PIN, keep it simple).
+  The key is stored per device (`S.sup`), not per learner profile: children may learn on a super-helper's shared device.
+  So on such a device the helper area opens only with a 4-digit PIN (`VIEWS.pin`, chosen right after the key is
+  verified; the key is not saved without it), 5 wrong tries → 1 minute wait, helper mode closes after 10 minutes
+  without a touch (`helperIdle`). Forgotten PIN: open the key link again. The PIN only keeps children out; the key
+  itself is the real secret and is checked by the Worker.
   Recordings are trimmed and loudness-normalised with ffmpeg.
 
 ## 4. Decisions and why (please keep unless there is a good reason)
@@ -169,3 +172,4 @@ See “Community data – send and review” in section 3, README.md and worker/
   deterministic. A Claude GitHub Action could later summarise or flag, but must not decide (prompt injection risk from
   untrusted submissions). The receiving point is a stateless Worker, not a polling agent.
 - **Notification = “🔔 N to check”** in the super-helper's app when online (no push service).
+- **PIN on super-helper devices** (v5.2, Philipp's decision): those devices are shared with children, who play around.

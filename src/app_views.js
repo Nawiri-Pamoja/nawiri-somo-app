@@ -189,10 +189,15 @@ function tipClose() { const d = $('tip'); if (d) d.remove(); tip.k = ''; }
 function setDir(d) { const p = P(); p.dir = d; if (d === 'luo' && p.start === 'A') p.start = 'C'; save(); render(); }
 
 /* ================= HELPERS (adults, native speakers) ================= */
-function helperGate() { if (helper) return go('helper'); const a = 6 + Math.floor(Math.random() * 4), b = 6 + Math.floor(Math.random() * 4); go('gate', {a, b}); }
+function helperGate() { if (helper) return go('helper'); if (S.sup && S.sup.pin) return go('pin', {mode: 'open'}); const a = 6 + Math.floor(Math.random() * 4), b = 6 + Math.floor(Math.random() * 4); go('gate', {a, b}); }
 VIEWS.gate = app => { app.innerHTML = `<div class="card"><p class="note">For helpers. Type the answer:</p><div class="tt">${ctx.a} × ${ctx.b} = ?</div>
   <input id="gin" inputmode="numeric" class="tin" onkeydown="if(event.key==='Enter')gateTry()"><div class="row2"><button class="btn alt" onclick="go(P()?'home':'who')">Back</button><button class="btn" onclick="gateTry()">OK</button></div></div>`; };
-function gateTry() { if (+$('gin').value === ctx.a * ctx.b) { helper = true; go('helper'); } else toast('✗'); }
+function gateTry() {
+  if (+$('gin').value !== ctx.a * ctx.b) { toast('✗'); return; }
+  if (S.sup && !S.sup.pin) { NEWSUP = S.sup; return go('pin', {mode: 'new'}); }      // super-helper device from before PINs existed
+  if (S.pendingKey) return setKey(S.pendingKey);                                      // key link was opened without internet
+  helper = true; go('helper');
+}
 const checkable = () => KIND.w.concat(KIND.p, KIND.s).filter(it => it.luo || S.edits[it.id]);
 VIEWS.helper = app => {
   const all = checkable(), chk = all.filter(it => S.edits[it.id] || it.chk).length, uns = all.filter(it => statusOf(it) === 'unsure').length, rec = all.concat(KIND.syl).filter(it => hasAudio(it.id, 'luo')).length;

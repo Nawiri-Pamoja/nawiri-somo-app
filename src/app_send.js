@@ -95,16 +95,49 @@ async function sendCount() {
 async function setKey(key) {
   key = String(key || '').trim(); if (!key) return;
   if (!CONFIG.sendUrl) { toast('Sending is not set up in this version of the app'); return; }
-  if (!navigator.onLine) { S.pendingKey = key; save(); toast('Connect to the internet once to check the key'); return; }
+  if (!navigator.onLine) { S.pendingKey = key; save(); toast('Saved. Connect to the internet, then open the helper area to finish'); return; }
   try {
     const r = await fetch(CONFIG.sendUrl + '/whoami', {headers: {'X-Somo-Key': key}}), j = await r.json();
-    if (r.ok && j.ok) {
-      S.sup = {key, name: j.name, langs: j.langs}; delete S.pendingKey; if (!S.helper.name) S.helper.name = j.name; save();
-      toast('⭐ Super-helper: ' + j.name + ' · ' + j.langs.map(langName).join(' + ')); REVQ = null; refreshQueue(); render();
-    } else { delete S.pendingKey; save(); toast('This key is not valid'); }
-  } catch (e) { S.pendingKey = key; save(); toast('Could not check the key – try again with internet'); }
+    if (r.ok && j.ok) { NEWSUP = {key, name: j.name, langs: j.langs}; go('pin', {mode: 'new'}); }      // saved only once a PIN is chosen
+    else { delete S.pendingKey; save(); toast('This key is not valid'); }
+  } catch (e) { S.pendingKey = key; save(); toast('Could not check the key – open the helper area again with internet'); }
 }
-function dropKey() { if (!confirm('Remove the super-helper key from this device?')) return; delete S.sup; REVQ = null; save(); render(); }
+/* ---------- PIN: children use super-helpers' devices too ----------
+   With a super-helper key on the device, the helper area opens only with a 4-digit PIN (instead of the sum),
+   and helper mode closes by itself after 10 minutes without a touch. Forgot the PIN: open the key link again. */
+var NEWSUP = null, helperTouch = Date.now();
+function pinHash(p) { let h = 2166136261; const s = 'somo|' + S.dev + '|' + p; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h.toString(36); }
+VIEWS.pin = app => {
+  const isNew = ctx.mode === 'new', locked = !isNew && S.pinLock && Date.now() < S.pinLock;
+  app.innerHTML = `<div class="card c"><div class="pic lg">🔒</div>
+    <div class="tt">${isNew ? (ctx.first ? 'Type the PIN once more' : 'Choose a PIN') : 'Super-helper PIN'}</div>
+    <p class="note">${isNew ? `${esc((NEWSUP || S.sup || {}).name || '')}: children use this device too. With a PIN only you can open the helper area. Choose 4 digits you remember.` : locked ? 'Too many tries. Please wait a minute.' : 'Type your 4-digit PIN.'}</p>
+    <input id="pin" class="tin pin" type="password" inputmode="numeric" pattern="[0-9]*" maxlength="4" autocomplete="off" ${locked ? 'disabled' : ''} oninput="this.value=this.value.replace(/\D/g,'');if(this.value.length===4)pinTry(this.value)">
+    ${isNew ? '' : '<p class="note">Forgot the PIN? Open your super-helper link again.</p>'}</div>
+    <button class="small-link" onclick="pinCancel()">‹ Back</button>`;
+  setTimeout(() => { try { $('pin').focus(); } catch (e) {} }, 50);
+};
+function pinTry(v) {
+  if (!/^\d{4}$/.test(v)) return;
+  if (ctx.mode === 'new') {
+    if (!ctx.first) { ctx.first = v; render(); return; }
+    if (ctx.first !== v) { ctx.first = null; toast('Not the same – please choose again'); render(); return; }
+    const n = NEWSUP || S.sup; if (!n) return go('who');
+    S.sup = {key: n.key, name: n.name, langs: n.langs, pin: pinHash(v)}; NEWSUP = null; delete S.pendingKey; S.pinTries = 0;
+    if (!S.helper.name) S.helper.name = n.name; save();
+    toast('⭐ Super-helper: ' + n.name + ' · ' + n.langs.map(langName).join(' + ')); helper = true; helperTouch = Date.now(); REVQ = null; refreshQueue(); go('helper'); return;
+  }
+  if (!S.sup || (S.pinLock && Date.now() < S.pinLock)) return;
+  if (pinHash(v) === S.sup.pin) { S.pinTries = 0; save(); helper = true; helperTouch = Date.now(); go('helper'); return; }
+  S.pinTries = (S.pinTries || 0) + 1; if (S.pinTries >= 5) { S.pinLock = Date.now() + 60000; S.pinTries = 0; }
+  save(); toast('✗'); render();
+}
+function pinCancel() { NEWSUP = null; go(P() ? 'home' : 'who'); }
+['pointerdown', 'keydown'].forEach(e => document.addEventListener(e, () => { helperTouch = Date.now(); }, true));
+function helperIdle() { if (helper && S.sup && Date.now() - helperTouch > 600000) { helper = false; closeModal(); go(P() ? 'home' : 'who'); } }
+setInterval(helperIdle, 20000);
+
+function dropKey() { if (!confirm('Remove the super-helper key from this device?')) return; delete S.sup; delete S.pinTries; delete S.pinLock; REVQ = null; save(); render(); }
 
 /* ---------- the review queue ---------- */
 function openItems() { return (REVQ || []).filter(i => !i.opts.every(o => S.rev.ans[o.c])); }
@@ -163,8 +196,7 @@ VIEWS.rev = app => {
 /* ---------- start ---------- */
 (function sendInit() {
   const m = /[#&]superkey=([A-Za-z0-9_-]{16,100})/.exec(location.hash || '');
-  if (m) { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} helper = true; setKey(m[1]); }
-  else if (S.pendingKey) setKey(S.pendingKey);
+  if (m) { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} setKey(m[1]); }   // then: choose a PIN
   setTimeout(refreshQueue, 1200);
-  window.addEventListener('online', () => { if (S.pendingKey) setKey(S.pendingKey); refreshQueue(); });
+  window.addEventListener('online', refreshQueue);      // a key saved offline is checked when someone opens the helper area
 })();

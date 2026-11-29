@@ -55,8 +55,12 @@ Children learn more when they are not alone. Let older children read the booklet
 and give the children paper and pencil to write the letters they learned on the device.
 
 ## 8. Super-helpers (one or two trusted people per language)
-Super-helpers get a personal link from Nawiri Pamoja. Open it once on your device – the app remembers it.
-(Or type the key in **Helpers → Super-helpers**.) There are super-helpers for **Dholuo** and for **English**.
+Super-helpers get a personal link from Nawiri Pamoja. Open it once on your device (with internet) and choose a
+**PIN** of 4 digits – the app remembers both. (Or type the key in **Helpers → Super-helpers**.)
+There are super-helpers for **Dholuo** and for **English**.
+- From now on the helper area on this device opens only with your PIN. Children can go on learning on it.
+  If nobody touches the device for 10 minutes, the helper area closes by itself.
+- Forgot the PIN? Open your link again and choose a new one. After 5 wrong tries the app waits one minute.
 - What you send yourself goes into the app directly (for your language).
 - When others sent something, you see **🔔 5 to check** on the first screen and in the helper area. Tap it:
   - a correction or a new word: **✓ Right**, **✗ Wrong**, or **✎ Correct is …** and write it right;
@@ -64,9 +68,8 @@ Super-helpers get a personal link from Nawiri Pamoja. Open it once on your devic
     listen to all and tap **✓ This one** at the best;
   - **Later** if you are not sure; **↶ undo** if you tapped wrong.
 - At the end tap **📤 Send my answers**. With the next update the good things are in the app for everyone.
-- The key belongs to the **device**, not to a child's profile. Children can go on learning on this device as usual.
-  But everything done in the helper area of this device counts as yours and goes into the app directly –
-  so keep the helper area for yourself.
+- The key belongs to the **device**, not to a child's profile. Everything done in the helper area of this device
+  counts as yours and goes into the app directly – so keep your PIN for yourself.
 - Your key is personal. Do not share it. If a device is lost, tell Nawiri Pamoja: the key can be switched off.
 
 Erokamano ahinya!

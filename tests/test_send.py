@@ -36,6 +36,11 @@ def record(pg, sid, lg):
 def shot(pg, name):
     if os.environ.get('NP_SHOTS'): pg.screenshot(path=os.path.join(os.environ['NP_SHOTS'], name + '.png'))
 
+def set_pin(pg, pin='2580'):
+    assert pg.evaluate("()=>view") == 'pin' and 'Choose a PIN' in pg.inner_text('#app')
+    pg.fill('#pin', pin); pg.wait_for_timeout(100); assert 'once more' in pg.inner_text('#app')
+    pg.fill('#pin', pin); pg.wait_for_timeout(300)
+
 def inbox(root): return sorted(glob.glob(str(root / 'contributions' / 'inbox' / '**' / '*.json'), recursive=True))
 
 def test_send_review_and_publish(browser, tmp_path):
@@ -72,8 +77,16 @@ def test_send_review_and_publish(browser, tmp_path):
 
         # 2. the Dholuo super-helper opens her link once; her app shows what waits for her language only
         c, pg = open_page(browser, srv.url + '#superkey=' + KEYS['luo']); c.add_init_script(WIFI)
-        pg.wait_for_timeout(2500)
-        assert pg.evaluate("()=>[S.sup.name, S.sup.langs, location.hash]") == ['Achieng', ['luo'], '']
+        pg.wait_for_timeout(1000); assert pg.evaluate("()=>!S.sup") ; shot(pg, '6-choose-pin')       # not saved before a PIN is chosen
+        set_pin(pg); pg.wait_for_timeout(1500)
+        assert pg.evaluate("()=>[S.sup.name, S.sup.langs, location.hash, view, helper]") == ['Achieng', ['luo'], '', 'helper', True]
+        # children use her device too: the helper area now needs the PIN, not the sum
+        pg.evaluate("()=>{helper=false;go('who')}"); pg.evaluate("()=>helperGate()"); pg.wait_for_timeout(200)
+        assert pg.evaluate("()=>view") == 'pin' and 'Super-helper PIN' in pg.inner_text('#app')
+        pg.fill('#pin', '1111'); pg.wait_for_timeout(200); assert pg.evaluate("()=>[view, helper]") == ['pin', False]
+        pg.fill('#pin', '2580'); pg.wait_for_timeout(200); assert pg.evaluate("()=>[view, helper]") == ['helper', True]
+        pg.evaluate("()=>{helperTouch=Date.now()-11*60000;helperIdle()}"); assert pg.evaluate("()=>[view, helper]") == ['who', False]   # left lying around
+        pg.evaluate("()=>{helperGate()}"); pg.fill('#pin', '2580'); pg.wait_for_timeout(200)
         pg.evaluate("()=>go('who')"); pg.wait_for_timeout(300); assert '🔔 3' in pg.inner_text('#app'); shot(pg, '0-start-bell')
         pg.evaluate("()=>go('rev',{})"); pg.wait_for_timeout(300); shot(pg, '3-review-text')
         assert 'kich mathindo' in pg.inner_text('#app') and 'small black ant' in pg.inner_text('#app')
@@ -89,7 +102,8 @@ def test_send_review_and_publish(browser, tmp_path):
 
         # 3. the English super-helper types his key in the helper area and checks the English recording
         c, pg = open_page(browser, srv.url); c.add_init_script(WIFI); pg.reload(); pg.wait_for_timeout(800)
-        pg.evaluate("()=>{helper=true;S.helper.ok=true;go('helper')}"); pg.fill('#skey', KEYS['en']); pg.click('text=OK'); pg.wait_for_timeout(1500)
+        pg.evaluate("()=>{helper=true;S.helper.ok=true;go('helper')}"); pg.fill('#skey', KEYS['en']); pg.click('text=OK'); pg.wait_for_timeout(800)
+        set_pin(pg, '0471'); pg.wait_for_timeout(1500)
         assert '🔔 1 to check' in pg.inner_text('#app')
         pg.evaluate("()=>go('rev',{})"); pg.wait_for_timeout(500); shot(pg, '4-review-audio-ab')
         assert 'Several recordings' in pg.inner_text('#app'); pg.click('.ropt >> nth=1 >> text=✓ This one'); pg.wait_for_timeout(200)
