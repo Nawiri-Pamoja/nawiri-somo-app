@@ -7,7 +7,9 @@ const graphemes = (s, lang) => lang === 'en' ? s.split('') : (s.match(/ng'|ny|ch
 const pk = (it, mode, pool, n, la) => ({t: 'pick', it, mode, pool, n: n || 4, la: !!la});
 const arrSpell = (it, lang) => ({t: 'arr', it, lang, spell: true});
 const arrBuild = (it, pool) => ({t: 'arr', it, pool});
-const buildable = it => { const n = tText(it).split(' ').length; return n >= 3 && n <= 9 && !!nText(it); };
+/* sentence tiles: words without punctuation, so "you." and "you?" never compete; the end mark stays fixed in the answer line */
+const bare = t => t.split(/\s+/).map(w => w.replace(/^["“(¿¡]+|[.,!?;:…"”)]+$/g, '')).filter(w => w && !/^[–—-]+$/.test(w));
+const buildable = it => { const n = bare(tText(it)).length; return n >= 3 && n <= 9 && !!nText(it); };
 
 function wordsSession(its) {
   const q = [], hasN = it => !!nText(it), L = dir();
@@ -182,18 +184,19 @@ const EX = {
   arr(ex, el) {
     const it = ex.it, lang = ex.lang || dir();
     if (!ex.st) {
-      const target = ex.spell ? spellText(it, lang) : tText(it), parts = ex.parts || (ex.spell ? (lang === 'luo' ? LG(target) : graphemes(target.toLowerCase(), lang)) : target.split(' '));
+      const target = ex.spell ? spellText(it, lang) : tText(it), parts = ex.parts || (ex.spell ? (lang === 'luo' ? LG(target) : graphemes(target.toLowerCase(), lang)) : bare(target));
       let extra = [];
       if (ex.extra === 'syl') extra = shuffle(KIND.syl.map(x => x.luo).filter(x => !parts.includes(x) && LG(x).every(g => !ex.known || ex.known.includes(g)) && LG(x).some(g => LG(parts.join('')).includes(g)))).slice(0, 2);
       else if (ex.spell) extra = shuffle((ex.known || 'aeioumnrtklsd'.split('')).filter(c => !parts.includes(c))).slice(0, 2);
-      else extra = shuffle([].concat(...(ex.pool || []).filter(x => x.id !== it.id).map(x => tText(x).split(' '))).filter(w => !parts.includes(w))).filter((w, i, a) => a.indexOf(w) === i).slice(0, 2);
-      ex.st = {parts, tiles: shuffle(parts.concat(extra)), sel: [], miss: 0, show: false, bad: false};
+      else { const lc = parts.map(w => w.toLowerCase());
+        extra = shuffle([].concat(...(ex.pool || []).filter(x => x.id !== it.id).map(x => bare(tText(x)))).filter(w => !lc.includes(w.toLowerCase()))).filter((w, i, a) => a.findIndex(v => v.toLowerCase() === w.toLowerCase()) === i).slice(0, 2); }
+      ex.st = {parts, tiles: shuffle(parts.concat(extra)), sel: [], miss: 0, show: false, bad: false, full: ex.spell || ex.parts ? '' : target, pm: ex.spell || ex.parts ? '' : (target.match(/[.!?…]+["”]?$/) || [''])[0]};
     }
     const st = ex.st, j = ex.spell ? '' : ' ';
     const prompt = ex.spell ? `${picH(it, 'lg')}${lang === 'en' && nText(it) && dir() === 'en' ? `<div class="nt big">${esc(nText(it))}</div>` : ''}${lang === 'luo' && dir() === 'luo' ? `<div class="nt big">${esc(it.en)}</div>` : ''}`
       : `${it.picOk ? picH(it, 'md') : ''}<div class="nt big">${esc(nText(it))}</div>`;
     el.innerHTML = `<div class="card prompt">${pen(it)}${prompt}${(lang === 'en' ? canEn(it) : canLuo(it)) && ex.spell ? `<button class="spk" onclick="X.arrSay()">🔊</button>` : ''}</div>
-      <div class="slots ${ex.spell ? 'sp' : ''} ${st.bad ? 'shake' : ''}">${st.show ? `<span class="ans">${esc(st.parts.join(j))}</span>` : st.sel.map((k, n) => `<button class="tile on" onclick="X.arrOut(${n})">${esc(st.tiles[k])}</button>`).join('') || '<span class="ph">…</span>'}</div>
+      <div class="slots ${ex.spell ? 'sp' : ''} ${st.bad ? 'shake' : ''}">${st.show || st.ok && st.full ? `<span class="ans">${esc(st.full || st.parts.join(j))}</span>` : (st.sel.map((k, n) => `<button class="tile on" onclick="X.arrOut(${n})">${esc(st.tiles[k])}</button>`).join('') || '<span class="ph">…</span>') + (st.pm ? `<span class="pm">${esc(st.pm)}</span>` : '')}</div>
       <div class="tiles ${ex.spell ? 'sp' : ''}">${st.tiles.map((t, k) => `<button class="tile ${st.sel.includes(k) ? 'used' : ''}" onclick="X.arrIn(${k})">${esc(t)}</button>`).join('')}</div>
       ${st.show ? nextBtn('exDone(false)') : ''}`;
     if (ex.spell && !st.sel.length && !st.said) { st.said = 1; X.arrSay(); }
@@ -241,7 +244,7 @@ const X = {
     if (st.sel.length === st.parts.length) {
       const j = ex.spell ? '' : ' ', ok = st.sel.map(x => st.tiles[x]).join(j) === st.parts.join(j), me = ses, at = ses.i;
       beep(ok);
-      if (ok) { render(); X.arrSay(); ses.timer = setTimeout(() => { if (ses === me && ses.i === at && view === 'ses') exDone(st.miss === 0); }, 1400); return; }
+      if (ok) { st.ok = true; render(); X.arrSay(); ses.timer = setTimeout(() => { if (ses === me && ses.i === at && view === 'ses') exDone(st.miss === 0); }, 1400); return; }
       st.miss++; st.bad = true; render();
       ses.timer = setTimeout(() => { if (ses !== me || ses.i !== at) return; st.sel = []; st.bad = false; if (st.miss >= 2) { st.show = true; X.arrSay(); } render(); }, 800); return;
     }

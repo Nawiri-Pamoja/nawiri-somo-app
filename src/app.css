@@ -119,3 +119,14 @@ table.chk{width:100%;border-collapse:collapse;font-size:20px}table.chk td{paddin
 .dt small{display:block;color:#6b665a;font-size:13px;opacity:1}
 .day{flex-wrap:wrap}.dg{display:flex;align-items:center;gap:5px}.dg small,.due small{display:inline;margin-left:6px;font-size:13px;opacity:.8}.stats span{text-align:center;flex:1}.stats small{font-size:12px;line-height:1.15;margin-top:2px}
 .legend{display:grid;grid-template-columns:36px 1fr;gap:6px 8px;align-items:start;font-size:15px}.legend span:nth-child(odd){font-size:22px;text-align:center}
+.slots .pm{font-size:34px;font-weight:800;color:#a39d8c;align-self:center;margin-left:2px}
+.av .avn{display:block;font-weight:700;line-height:1.3;padding-bottom:4px}.av small{display:block;line-height:1.2}
+.dp.dn3{font-size:22px}.dp.dn4,.dp.dn5{font-size:17px;letter-spacing:-.5px}.dp{min-width:44px;width:auto}
+.stats button{flex:1;background:none;font-size:30px;padding:6px 0;border-radius:14px;line-height:1.1}.stats button:active{background:var(--line)}.stats button b{display:block;font-size:22px}
+.badges button{background:#fff;border-radius:16px;padding:10px 4px;text-align:center;font-size:34px;filter:grayscale(1);opacity:.35}.badges button.on{filter:none;opacity:1}
+#hstat span{cursor:pointer}
+.tip{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);width:min(92%,460px);background:#fff;border-radius:22px;box-shadow:0 6px 24px rgba(0,0,0,.18),0 4px 0 var(--line);padding:14px 16px;display:flex;gap:14px;align-items:center;z-index:40;animation:tipin .18s ease-out}
+.tip .ti{font-size:44px;text-align:center;flex:none;line-height:1}.tip .ti b{display:block;font-size:22px;margin-top:2px}
+.tip .tx{font-size:18px;line-height:1.3}.tip .tx i{display:block;font-style:normal;color:var(--clay);font-weight:700;font-size:21px;margin-bottom:3px}.tip .tx u{color:#b07a00;text-decoration:none;font-weight:800}.tip .tx small{display:block;margin-top:4px;opacity:.75}
+.tip.lockd .ti{filter:grayscale(1);opacity:.5}
+@keyframes tipin{from{opacity:0;transform:translate(-50%,10px)}to{opacity:1;transform:translate(-50%,0)}}

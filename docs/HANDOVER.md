@@ -1,4 +1,4 @@
-# Somo – handover for developers and coding agents (version 4.2, 29 Nov 2026)
+# Somo – handover for developers and coding agents (version 4.3, 29 Nov 2026)
 
 Written by the agent that designed and built the app with Philipp (Nawiri Pamoja). Read this before changing anything.
 Content, pedagogy and Dholuo questions are discussed in the claude.ai project “Nawiri Dholuo <> English App”;
@@ -92,7 +92,7 @@ MD/                  Philipp's private notes, git-ignored
 | | |
 |---|---|
 | 🌱 seeds | 5 + one per right answer per lesson; memory game +5, two-player win +10. Plant grows at 30 🌱, 120 🌿, 300 🪴, 700 🌳, 1500 🌳🍊, 3000 forest. “Pamoja” on the first screen adds up all children on the device (cooperation, not ranking). |
-| 🔥 | days in a row with at least one lesson. Header: current streak (0 once a day is missed). “Me”: current + best. |
+| 🔥 | days in a row with at least one lesson. Header and “Me”: current streak (0 once a day is missed); the bubble also tells the best streak. |
 | ☀️ ●●● | today's goal: 3 lessons. |
 | 🔁 N | words and letters due for review today; tap = review session (max 12, up to 4 letters). |
 | ⭐ | stars, 1–3 per lesson (best result counts). |
@@ -100,6 +100,17 @@ MD/                  Philipp's private notes, git-ignored
 | ✅ | lessons done (at least one star). |
 | Badges | first lesson; 10/50/100 lessons; 3/7/30 days in a row (🔥 ☄️ 🌈); 50/200/500 words known well; used the microphone 5×; played together (two-player); one per finished stage. |
 The helper area has the same explanations (“What the symbols mean”).
+
+**For children there are no text labels.** On “Me” the stats show only icon + number, badges only the icon. Tapping
+any of them (also 🔥 and the plant in the header) opens a small speech bubble (`tip()` / `tipText()` in
+`app_views.js`) with one short Dholuo line (marked `?` until checked) and a kid-friendly English sentence, e.g.
+“You collected 16 stars in your lessons”, “Not yet: 7 days in a row. You can do it!”. Tap the bubble to close it.
+Dholuo lines to check: *Iseyudo sulwe N! · Ing'eyo weche N maber! · Ndalo N maluwore! · Puonjri kawuono! ·
+Isetieko puonj N! · Ipidho kodhi N! · Iyude! · Pok!* Idea for later: helpers record these lines so non-readers hear them.
+
+**Sentence building (🧩):** word tiles carry no punctuation (`bare()` in `app_session.js`), so “you.” and “you?”
+never compete. The end mark of the target sentence is shown fixed at the end of the answer line, and after a right
+answer the full sentence with all punctuation is shown. Distractors are compared case-insensitively.
 
 ## 6. How to work here
 - `pip install fonttools`, `python3 build.py`, open `index.html`. Run `python -m pytest -q tests` before every push.

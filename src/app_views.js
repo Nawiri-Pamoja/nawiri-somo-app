@@ -1,11 +1,11 @@
 /* ================= SCREENS ================= */
 let view = 'who', ctx = {}, deferredInstall = null;
-function go(v, c) { stopSound(); cancelRec(); cancelSayRec(); view = v; ctx = c || {}; render(); window.scrollTo(0, 0); }
+function go(v, c) { tipClose(); stopSound(); cancelRec(); cancelSayRec(); view = v; ctx = c || {}; render(); window.scrollTo(0, 0); }
 const VIEWS = {};
 function render() {
   const p = P(), full = view === 'ses' || view === 'duel';
   document.body.className = full ? 'full' : '';
-  $('hstat').innerHTML = p && !full ? `<span>🔥${streakNow(p)}</span><span>${plantOf(p.seeds || 0)[1]} ${p.seeds || 0}</span><button onclick="go('me')" class="hav">${p.av}</button>` : '';
+  $('hstat').innerHTML = p && !full ? `<span onclick="tip('streak')">🔥${streakNow(p)}</span><span onclick="tip('seeds')">${plantOf(p.seeds || 0)[1]} ${p.seeds || 0}</span><button onclick="go('me')" class="hav">${p.av}</button>` : '';
   $('nav').innerHTML = p && ['home', 'games', 'dict', 'me'].includes(view) ? [['home', '🛤️', 'Path', 'Yo'], ['games', '🎲', 'Play', 'Tugo'], ['dict', '📖', 'Words', 'Weche'], ['me', p.av, 'Me', 'An']]
     .map(n => `<button class="${view === n[0] ? 'on' : ''}" onclick="go('${n[0]}')"><span>${n[1]}</span>${TT(n[2], n[3])}</button>`).join('') : '';
   $('nav').style.display = $('nav').innerHTML ? 'flex' : 'none';
@@ -18,7 +18,7 @@ const AVS = ['🦁', '🐘', '🦛', '🐊', '🐒', '🐇', '🐢', '🦒', '�
 VIEWS.who = app => {
   const sum = S.profiles.reduce((a, p) => a + (p.seeds || 0), 0), trees = Math.min(12, Math.floor(sum / 150));
   app.innerHTML = `<img class="logo-lg" src="${LOGO}" alt=""><h2 class="c">Nawiri Pamoja</h2>
-    <div class="avs">${S.profiles.map(p => `<button class="av" onclick="pickP('${p.id}')"><span>${p.av}</span>${esc(p.name || '')}<small>${plantOf(p.seeds || 0)[1]} ${p.seeds || 0}</small></button>`).join('')}
+    <div class="avs">${S.profiles.map(p => `<button class="av" onclick="pickP('${p.id}')"><span>${p.av}</span><b class="avn">${esc(p.name || '')}</b><small>${plantOf(p.seeds || 0)[1]} ${p.seeds || 0}</small></button>`).join('')}
       <button class="av new" onclick="go('newp',{step:1})"><span>+</span></button></div>
     ${S.profiles.length ? `<div class="village"><b>Pamoja</b> · ${'🌳'.repeat(trees) || '🌱'} · ${sum}</div>` : ''}
     <button class="small-link" onclick="helperGate()">✎ Helpers / Jokony</button>`;
@@ -146,7 +146,7 @@ function dictList() {
   if (q) its = its.filter(it => it.en.toLowerCase().includes(q) || luoOf(it).toLowerCase().includes(q));
   const tot = its.length; its = its.slice(0, ctx.topic || q ? 120 : 40);
   $('dl').innerHTML = `<p class="note">${tot} ${tot > its.length ? '· type to search' : ''}</p>` + its.map(it => { const s = statusOf(it);
-    return `<div class="dr"><span class="dp">${esc(it.pic)}</span><span class="dt"><b>${esc(it.en)}</b><i>${esc(luoOf(it) || '–')}${s === 'unsure' ? ' <u title="not checked">?</u>' : s !== 'base' ? ' ✓' : ''}</i></span>
+    return `<div class="dr"><span class="dp ${/^[0-9]{3,}$/.test(it.pic) ? 'dn' + it.pic.length : ''}">${esc(it.pic)}</span><span class="dt"><b>${esc(it.en)}</b><i>${esc(luoOf(it) || '–')}${s === 'unsure' ? ' <u title="not checked">?</u>' : s !== 'base' ? ' ✓' : ''}</i></span>
       ${canEn(it) ? `<button class="spk sm" onclick="spk++;sayEn(I('${it.id}'))">🔊</button>` : ''}${canLuo(it) ? `<button class="spk sm luo-b" onclick="spk++;sayLuo(I('${it.id}'))">🔊</button>` : ''}${helper ? `<button class="spk sm" onclick="openEdit('${it.id}')">✎</button>` : ''}</div>`; }).join('');
 }
 
@@ -155,12 +155,37 @@ VIEWS.me = app => {
   const p = P(), pl = plantOf(p.seeds || 0), nx = PLANT.find(x => x[0] > (p.seeds || 0)), stars = Object.values(p.stars).reduce((a, b) => a + b, 0);
   app.innerHTML = `<div class="card"><div class="pic xl">${p.av}</div><div class="tt">${esc(p.name || '')}</div>
     <div class="plant">${pl[1]}</div><div class="nt">${p.seeds || 0} 🌱${nx ? ` → ${nx[1]} ${nx[0]}` : ''}</div>
-    <div class="stats"><span>⭐<b>${stars}</b><small>stars</small></span><span>📚<b>${mastered(p)}</b><small>known well</small></span><span>🔥<b>${streakNow(p)}</b><small>days in a row${(p.best || 0) > streakNow(p) ? ' · best ' + p.best : ''}</small></span><span>✅<b>${Object.keys(p.stars).length}</b><small>lessons</small></span></div></div>
-    <div class="badges">${badges(p).map(b => `<span class="${b[2] ? 'on' : ''}" title="${esc(b[1])}">${b[0]}<small>${esc(b[1])}</small></span>`).join('')}</div>
+    <div class="stats">${[['stars', '⭐', stars], ['known', '📚', mastered(p)], ['streak', '🔥', streakNow(p)], ['lessons', '✅', Object.keys(p.stars).length]]
+      .map(x => `<button onclick="tip('${x[0]}')">${x[1]}<b>${x[2]}</b></button>`).join('')}</div></div>
+    <div class="badges">${badges(p).map((b, i) => `<button class="${b[2] ? 'on' : ''}" onclick="tip('b${i}')">${b[0]}</button>`).join('')}</div>
     <div class="chips"><button class="chip ${p.dir === 'en' ? 'on' : ''}" onclick="setDir('en')">Dholuo → English</button><button class="chip ${p.dir === 'luo' ? 'on' : ''}" onclick="setDir('luo')">English → Dholuo</button></div>
     <button class="btn alt wide" onclick="go('who')">👥 ${TT('Change learner', 'Japuonjre machielo')}</button>
     <button class="small-link" onclick="helperGate()">✎ Helpers / Jokony</button>`;
 };
+/* tap an icon → a small speech bubble that tells the child what it means.
+   Dholuo lines are short and still need a check by a native speaker (marked ? on screen). */
+function tipText(k, p) {
+  const n = {stars: Object.values(p.stars).reduce((a, b) => a + b, 0), known: mastered(p), streak: streakNow(p), lessons: Object.keys(p.stars).length, seeds: p.seeds || 0}[k];
+  const pl = plantOf(p.seeds || 0), nx = PLANT.find(x => x[0] > (p.seeds || 0)), best = p.best || 0;
+  switch (k) {
+    case 'stars': return ['⭐', n, `You collected ${n} stars in your lessons. One lesson gives up to 3 stars ⭐⭐⭐.`, `Iseyudo sulwe ${n}!`];
+    case 'known': return ['📚', n, n ? `You already know ${n} words very well!` : `Words you know very well come here. Keep practising 🔁 and they will!`, `Ing'eyo weche ${n} maber!`];
+    case 'streak': return ['🔥', n, n ? `You learned ${n} days in a row! Come back tomorrow and the fire grows.` : `Learn today and the fire starts to burn!`, n ? `Ndalo ${n} maluwore!` : `Puonjri kawuono!`, best > n ? `Your best: ${best} 🔥` : ''];
+    case 'lessons': return ['✅', n, `You finished ${n} lessons.`, `Isetieko puonj ${n}!`];
+    case 'seeds': return [pl[1], n, `Every lesson gives you seeds 🌱. You have ${n}.${nx ? ` At ${nx[0]} your plant becomes ${nx[1]}!` : ''}`, `Ipidho kodhi ${n}!`];
+  }
+  const b = badges(p)[+k.slice(1)]; if (!b) return null;
+  return [b[0], '', b[2] ? `You did it: ${b[1]}!` : `Not yet: ${b[1]}. You can do it!`, b[2] ? 'Iyude!' : 'Pok!'];
+}
+function tip(k) {
+  const p = P(); if (!p) return; const t = tipText(k, p); if (!t) return;
+  if (tip.k === k && $('tip')) return tipClose();
+  tipClose(); tip.k = k;
+  const d = document.createElement('div'); d.id = 'tip'; d.className = 'tip' + (/^b/.test(k) && !t[2].startsWith('You did') ? ' lockd' : ''); d.onclick = tipClose;
+  d.innerHTML = `<span class="ti">${t[0]}${t[1] !== '' ? `<b>${t[1]}</b>` : ''}</span><span class="tx">${dir() === 'en' ? `<i>${esc(t[3])} <u title="not checked">?</u></i>` : ''}${esc(t[2])}${t[4] ? `<small>${esc(t[4])}</small>` : ''}</span>`;
+  document.body.appendChild(d);
+}
+function tipClose() { const d = $('tip'); if (d) d.remove(); tip.k = ''; }
 function setDir(d) { const p = P(); p.dir = d; if (d === 'luo' && p.start === 'A') p.start = 'C'; save(); render(); }
 
 /* ================= HELPERS (adults, native speakers) ================= */
