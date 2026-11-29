@@ -25,27 +25,27 @@ Tap **Record Dholuo** or **Record English**.
 - Say each one clearly, once, not too fast, in a quiet place. Listen, then **Keep** or **Again**.
 - For **English**, choose **In lesson order**: what children hear first comes first. Speak slowly and clearly,
   like a good teacher. For letters you see for example “A … ant”: say the letter, a short pause, then the word.
-- A quiet room, the tablet about one hand away from your mouth. Do not worry about small pauses at the start or end:
+- A quiet room, the device about one hand away from your mouth. Do not worry about small pauses at the start or end:
   they are cut off automatically.
-- Many short sessions are better than one long one. Everything you recorded is kept on the tablet.
+- Many short sessions are better than one long one. Everything you recorded is kept on the device.
 
 ## 4. Add your own words
 **Add our own word** – a word from your village, a food, a game, a place. It appears as “Our own words”.
 
 ## 5. Send your work
-Tap **Export what is new**. This makes one file with everything from this tablet since the last export
+Tap **Export what is new**. This makes one file with everything from this device since the last export
 (the first time: everything). Export often, for example every evening, so files stay small.
 Send it by WhatsApp or e-mail to the Nawiri Pamoja team. It will be put into the app for all children,
-everywhere. Another tablet can also open the file with **Import**.
+everywhere. Another device can also open the file with **Import**.
 
 ## 6. Reading check
 In **Learners**, tap **📏** next to a child. The child does a short check alone (about 5 minutes):
-letters, words and sentences, one minute each, and spelling 4 words. The numbers stay on the tablet with the date.
+letters, words and sentences, one minute each, and spelling 4 words. The numbers stay on the device with the date.
 Do it every few weeks with every child: if the numbers grow, the child is learning to read. If they do not,
 sit with the child, read the booklets together, or ask an older child to read with them.
 
 ## 7. Reading together
 Children learn more when they are not alone. Let older children read the booklets with younger ones,
-and give the children paper and pencil to write the letters they learned on the tablet.
+and give the children paper and pencil to write the letters they learned on the device.
 
 Erokamano ahinya!

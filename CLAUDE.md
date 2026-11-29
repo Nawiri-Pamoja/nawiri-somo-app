@@ -1,0 +1,14 @@
+# Somo (Nawiri Pamoja) – notes for coding agents
+
+Read `docs/HANDOVER.md` first: architecture, decisions and why, symbols, open tasks.
+
+- Users are children on cheap Android phones and tablets, often offline and alone. Simplicity, robustness and offline use beat features.
+- Edit sources in `src/`. `index.html`, `audio/`, `audio/manifest.json`, `src/data_community.js` and `.cache/` are generated – never edit by hand.
+- Build: `pip install fonttools && python3 build.py`. Test: `python -m pytest -q tests` (Playwright, ~3 min). Tests must pass before every push.
+- Never rename or reuse item ids or unit ids (progress, recordings, corrections and helpers' exports depend on them).
+- No external requests, no analytics, no accounts. Everything stays on the device unless a helper exports it.
+- Uncertain Dholuo is marked with a trailing `?` in the data files. Do not invent Dholuo; mark anything new as unsure.
+- Say “device” (or “phone or tablet”), not “tablet”. Wrap people/hand emoji in UI strings with `tone()`.
+- `sw.js`: VERSION and AUDIO are set by `.github/workflows/deploy.yml`; keep those two lines' format.
+- Keep `README.md` (public), `HELPERS.md` (village helpers) and `docs/HANDOVER.md` current. Small pull requests; Philipp merges.
+- Content and pedagogy questions belong in the claude.ai project “Nawiri Dholuo <> English App”, not in code changes.

@@ -7,11 +7,11 @@ A free, offline learning app for Luo children in rural Kenya, made by the grassr
 to **reading and writing**, then to everyday English, whole sentences and the English needed to use a computer
 and the internet. It works the other way round too: English speakers can use it to learn Dholuo.
 
-It runs in the browser of an Android tablet or phone, is installed once, and then works **without internet**.
+It runs in the browser of an Android phone or tablet, is installed once, and then works **without internet**.
 
 ## Why it is built this way
 
-- **Many children have nothing else.** For some, this tablet may be the only teacher of reading and writing they get.
+- **Many children have nothing else.** For some, this device may be the only teacher of reading and writing they get.
   So the course is complete, patient and step by step, and it never punishes mistakes.
 - **Children learn without an adult.** Screens use pictures, sound and big buttons, with very little text.
   A lesson takes about five minutes.
@@ -19,7 +19,7 @@ It runs in the browser of an Android tablet or phone, is installed once, and the
   with words they already know (*mama, ot, rech, guok*), and then transfer reading to English.
 - **What you read is what you write.** The app has its own school-print font. Its letters are drawn from the same
   strokes the children trace, so the *a* on the screen is the round *a* with a stick that children write by hand.
-- **One tablet, many children.** Picture profiles instead of passwords, a two-player game on one screen,
+- **One device, many children.** Picture profiles instead of passwords, a two-player game on one screen,
   and a shared village score (“Pamoja”) instead of a ranking.
 - **The community owns the content.** Native speakers check, correct, extend and record everything inside the app.
 
@@ -107,7 +107,7 @@ and add your own words. `review/dholuo-review.csv` lists every entry for checkin
 
 Every word, sentence, letter, name and question the app speaks is a fixed entry that can be **recorded by a person**,
 in English as well as in Dholuo (about 1,900 English and 1,600 Dholuo entries).
-Recorded voices are shipped with the app and always win. Where nothing is recorded yet, the tablet's own
+Recorded voices are shipped with the app and always win. Where nothing is recorded yet, the device's own
 text-to-speech voice reads English (and the Swahili voice reads Dholuo); both can be switched off in Helpers → Settings.
 
 - **Record:** Helpers → *Record English* / *Record Dholuo*. “In lesson order” starts with what children meet first.
@@ -119,16 +119,16 @@ text-to-speech voice reads English (and the Swahili voice reads Dholuo); both ca
 ## How helpers' work gets into the app for everyone
 
 ```
-tablet in the village ──“Export everything”──▶ one file ──WhatsApp / e-mail / upload──▶ contributions/ in this repo
+device in the village ──“Export everything”──▶ one file ──WhatsApp / e-mail / upload──▶ contributions/ in this repo
         ▲                                                                                        │
-        └──────────── every tablet gets it the next time it opens the app with internet ◀── deploy workflow builds
+        └──────────── every device gets it the next time it opens the app with internet ◀── deploy workflow builds
 ```
 
-1. On each tablet, helpers enter their name and tick the agreement (CC BY-SA 4.0, names in the thank-you list), then
-   tap **Export everything**. The file holds all corrections, own words and recordings of that tablet.
-   Tablets can also **Import** each other's files, so one lead tablet can collect everything.
+1. On each device, helpers enter their name and tick the agreement (CC BY-SA 4.0, names in the thank-you list), then
+   tap **Export what is new**. The file holds all corrections, own words and recordings of that device since the last export.
+   Devices can also **Import** each other's files, so one lead device can collect everything.
 2. Upload the files into `contributions/` (on github.com: open the folder → *Add file* → *Upload files* → *Commit*).
-   Any number of files, in any sub-folder, also repeated exports of the same tablet.
+   Any number of files, in any sub-folder, also repeated exports of the same device.
 3. The deploy workflow runs `build.py`, which runs `tools/merge_contributions.py`:
    corrections and new words go into `src/data_community.js`, recordings into `audio/`, and
    `review/community-report.md` (also shown in the workflow summary) lists who helped and **where helpers disagree**.
@@ -139,7 +139,7 @@ tablet in the village ──“Export everything”──▶ one file ──What
 Recordings made outside the app can go to `contributions/audio/luo/<entry-id>.m4a` (or .mp3, .ogg, .webm, .wav).
 The entry ids are in `review/dholuo-review.csv`.
 
-## Setting up a tablet
+## Setting up a phone or tablet
 
 1. Open the app address once in Chrome **with internet**, wait a moment, then Menu ⋮ → “Install app”.
 2. Android Settings → System → Languages → Text-to-speech (Speech Services by Google) → install the voice data for
@@ -148,23 +148,28 @@ The entry ids are in `review/dholuo-review.csv`.
    syllables and words (the spelling is very similar). It can be switched off in Helpers → Settings.
 3. Allow the microphone when asked. Test: airplane mode on, open the app.
 
-Progress and recordings stay on the tablet. “Clear browser data” deletes them.
+Progress and recordings stay on the device. “Clear browser data” deletes them.
 
 ## Development
+
+Start with [docs/HANDOVER.md](docs/HANDOVER.md) (architecture, decisions, tasks) and run the tests in `tests/` before every change.
 
 ```
 src/            the app: content (data_*.js), logic (app_*.js), styles (app.css), handwriting strokes (data_hand.js)
                 data_community.js is generated from contributions/ – do not edit it by hand
 build.py        merges contributions/ and builds index.html (one self-contained file, font included, not kept in git)
 tools/          make_font.py (school font from data_hand.js), merge_contributions.py (helpers' exports → app)
-contributions/  what helpers exported from their tablets (the source of all community content)
+contributions/  what helpers exported from their devices (the source of all community content)
 icons/ manifest.webmanifest sw.js      served files; audio/ is generated
 .github/workflows/deploy.yml           on every push to main: merge, build, publish to GitHub Pages
+.github/workflows/tests.yml            on every push and pull request: plays every lesson, tracing, mastery, contributions, offline
+tests/          pytest + Playwright tests (see tests/README.md)
+docs/HANDOVER.md                       for developers and coding agents
 ```
 
 - Change content or code in `src/` and push. The deploy workflow builds `index.html` (it is not kept in git).
   To try changes locally: `pip install fonttools`, `python3 build.py`, then open `index.html` in a browser.
-- The workflow sets the cache versions in `sw.js` automatically. Tablets pick up a new version the next time
+- The workflow sets the cache versions in `sw.js` automatically. Devices pick up a new version the next time
   they open the app with internet.
 - Letter shapes: edit `src/data_hand.js`. The font and the tracing both follow automatically.
 

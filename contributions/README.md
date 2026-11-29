@@ -1,11 +1,11 @@
 # Contributions from helpers
 
 Put the files that helpers export from the app here (**Helpers → Export everything**,
-file names like `nawiri-contrib-<name>-<date>-<tablet>.txt`).
+file names like `nawiri-contrib-<name>-<date>-<device>.txt`).
 
 - On github.com: open this folder → **Add file** → **Upload files** → drag the files in → **Commit changes**.
 - Any number of files and sub-folders (for example one folder per visit: `2026-12-boro/`).
-- Sending the same tablet's export again is fine: for every entry the newest version wins.
+- Sending the same device's export again is fine: for every entry the newest version wins.
 - Recordings made outside the app: `audio/luo/<entry-id>.m4a` (ids are in `review/dholuo-review.csv`).
 
 After every commit the app is rebuilt and published automatically.

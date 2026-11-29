@@ -1,0 +1,45 @@
+"""Shared setup for the Somo tests.
+   Run:  pip install pytest playwright fonttools && playwright install chromium && pytest -q tests
+   Optional: CHROME=/path/to/chrome to use an installed browser instead of Playwright's Chromium."""
+import os, pathlib, shutil, subprocess, sys, pytest
+from playwright.sync_api import sync_playwright
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+JS = pathlib.Path(__file__).parent / 'js'
+
+def build(root):
+    subprocess.run([sys.executable, 'build.py'], cwd=root, check=True, capture_output=True, env={**os.environ, 'NP_NO_POLISH': '1'})
+
+def copy_repo(dst):
+    """A throw-away copy of the repo (for tests that add contributions and rebuild)."""
+    shutil.copytree(ROOT, dst, ignore=shutil.ignore_patterns('.git', '.cache', '__pycache__', 'index.html', 'MD'))
+    for f in (pathlib.Path(dst) / 'contributions').glob('**/*.txt'): f.unlink()
+    return pathlib.Path(dst)
+
+@pytest.fixture(scope='session')
+def app_url():
+    build(ROOT)
+    return (ROOT / 'index.html').as_uri()
+
+@pytest.fixture(scope='session')
+def browser():
+    with sync_playwright() as p:
+        kw = {'args': ['--no-sandbox', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream']}
+        if os.environ.get('CHROME'): kw['executable_path'] = os.environ['CHROME']
+        b = p.chromium.launch(**kw)
+        yield b
+        b.close()
+
+def open_page(browser, url, **ctx):
+    c = browser.new_context(**{'viewport': {'width': 412, 'height': 860}, 'accept_downloads': True, **ctx})
+    pg = c.new_page(); pg.errors = []
+    pg.on('pageerror', lambda e: pg.errors.append(str(e)))
+    pg.goto(url); pg.wait_for_timeout(500)
+    return c, pg
+
+@pytest.fixture
+def page(browser, app_url):
+    c, pg = open_page(browser, app_url)
+    yield pg
+    assert pg.errors == [], pg.errors
+    c.close()

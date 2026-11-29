@@ -10,3 +10,4 @@ audio/en/*
 audio/manifest.json
 .cache/
 MD
+.pytest_cache/

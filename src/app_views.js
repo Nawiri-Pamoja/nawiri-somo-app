@@ -5,7 +5,7 @@ const VIEWS = {};
 function render() {
   const p = P(), full = view === 'ses' || view === 'duel';
   document.body.className = full ? 'full' : '';
-  $('hstat').innerHTML = p && !full ? `<span>🔥${p.streak && p.last >= dayN() - 1 ? p.streak : 0}</span><span>${plantOf(p.seeds || 0)[1]} ${p.seeds || 0}</span><button onclick="go('me')" class="hav">${p.av}</button>` : '';
+  $('hstat').innerHTML = p && !full ? `<span>🔥${streakNow(p)}</span><span>${plantOf(p.seeds || 0)[1]} ${p.seeds || 0}</span><button onclick="go('me')" class="hav">${p.av}</button>` : '';
   $('nav').innerHTML = p && ['home', 'games', 'dict', 'me'].includes(view) ? [['home', '🛤️', 'Path', 'Yo'], ['games', '🎲', 'Play', 'Tugo'], ['dict', '📖', 'Words', 'Weche'], ['me', p.av, 'Me', 'An']]
     .map(n => `<button class="${view === n[0] ? 'on' : ''}" onclick="go('${n[0]}')"><span>${n[1]}</span>${TT(n[2], n[3])}</button>`).join('') : '';
   $('nav').style.display = $('nav').innerHTML ? 'flex' : 'none';
@@ -50,7 +50,7 @@ VIEWS.home = app => {
   app.innerHTML = `<div class="stages">${sts.map(s => { const us = PATH.filter(u => u.stage === s.id), d = us.filter(u => p.stars[u.id]).length;
       return `<button class="${s.id === st.id ? 'on' : ''}" onclick="go('home',{stage:'${s.id}'})"><span>${s.e}</span><small>${d}/${us.length}</small></button>`; }).join('')}</div>
     <div class="sthead"><h2>${st.e} ${TT(st.en, st.luo)}</h2>
-      <div class="day">☀️ ${[0, 1, 2].map(i => `<i class="${td > i ? 'on' : ''}"></i>`).join('')}${due ? `<button class="due" onclick="startReview()">🔁 ${due}</button>` : ''}</div></div>
+      <div class="day"><span class="dg" title="Today: 3 lessons">☀️ ${[0, 1, 2].map(i => `<i class="${td > i ? 'on' : ''}"></i>`).join('')}<small>${Math.min(td, 3)}/3 today</small></span>${due ? `<button class="due" onclick="startReview()">🔁 ${due}<small>to review</small></button>` : ''}</div></div>
     <div class="path">${units.map((u, n) => { const open = u.idx < 0 || unlocked(p, u), s = p.stars[u.id] || 0, now = u.idx === fr;
       const ok = u.idx < 0 ? s > 0 : passed(p, u);
       return `<button class="node z${n % 4} ${open ? '' : 'lock'} ${ok ? 'done' : s ? 'again' : ''} ${now ? 'now' : ''}" ${open ? `onclick="openUnit('${u.id}')"` : 'disabled'} ${now ? 'id="nownode"' : ''}>
@@ -155,7 +155,7 @@ VIEWS.me = app => {
   const p = P(), pl = plantOf(p.seeds || 0), nx = PLANT.find(x => x[0] > (p.seeds || 0)), stars = Object.values(p.stars).reduce((a, b) => a + b, 0);
   app.innerHTML = `<div class="card"><div class="pic xl">${p.av}</div><div class="tt">${esc(p.name || '')}</div>
     <div class="plant">${pl[1]}</div><div class="nt">${p.seeds || 0} 🌱${nx ? ` → ${nx[1]} ${nx[0]}` : ''}</div>
-    <div class="stats"><span>⭐<b>${stars}</b></span><span>📚<b>${mastered(p)}</b></span><span>🔥<b>${p.streak || 0}</b></span><span>✅<b>${Object.keys(p.stars).length}</b></span></div></div>
+    <div class="stats"><span>⭐<b>${stars}</b><small>stars</small></span><span>📚<b>${mastered(p)}</b><small>known well</small></span><span>🔥<b>${streakNow(p)}</b><small>days in a row${(p.best || 0) > streakNow(p) ? ' · best ' + p.best : ''}</small></span><span>✅<b>${Object.keys(p.stars).length}</b><small>lessons</small></span></div></div>
     <div class="badges">${badges(p).map(b => `<span class="${b[2] ? 'on' : ''}" title="${esc(b[1])}">${b[0]}<small>${esc(b[1])}</small></span>`).join('')}</div>
     <div class="chips"><button class="chip ${p.dir === 'en' ? 'on' : ''}" onclick="setDir('en')">Dholuo → English</button><button class="chip ${p.dir === 'luo' ? 'on' : ''}" onclick="setDir('luo')">English → Dholuo</button></div>
     <button class="btn alt wide" onclick="go('who')">👥 ${TT('Change learner', 'Japuonjre machielo')}</button>
@@ -180,12 +180,22 @@ VIEWS.helper = app => {
    <h3>Your name and agreement</h3>
    <input placeholder="Your name (for the thank-you list)" value="${esc(S.helper.name)}" maxlength="40" oninput="S.helper.name=this.value;save()">
    <button class="chip agree ${S.helper.ok ? 'on' : ''}" onclick="S.helper.ok=!S.helper.ok;save();render()">${S.helper.ok ? '☑' : '☐'} We agree that our corrections, words and voices are published freely in the Nawiri Pamoja app (licence CC BY-SA 4.0), with our names in the thank-you list.</button>
-   <h3>Send to Nawiri Pamoja and other tablets</h3>
-   <p class="note">One file with everything from this tablet: <b>${Object.keys(S.edits).length}</b> checked or corrected, <b>${S.added.length}</b> own words, <b>${haveLocal.size}</b> recordings. Send it by WhatsApp or e-mail to Nawiri Pamoja, or open it on another tablet with “Import”.</p>
+   <h3>Send to Nawiri Pamoja and other devices</h3>
+   <p class="note">One file with everything from this device: <b>${Object.keys(S.edits).length}</b> checked or corrected, <b>${S.added.length}</b> own words, <b>${haveLocal.size}</b> recordings. Send it by WhatsApp or e-mail to Nawiri Pamoja, or open it on another device with “Import”.</p>
    <div class="hl"><button class="btn" onclick="exportAll(false)">📤 Export what is new</button><label class="btn alt">📥 Import<input type="file" hidden onchange="importAny(this.files[0])"></label></div>
    <p class="note">${S.lastExport ? 'Last export: ' + new Date(S.lastExport).toLocaleString() + '. “What is new” sends only what came after it, so files stay small.' : 'The first export sends everything.'}
    <button class="chip" onclick="exportAll(true)">📦 Export everything again</button></p>
-   <h3>Settings</h3><div class="chips">${tg('openAll', 'All lessons open')}<button class="chip ${S.set.entts !== false ? 'on' : ''}" onclick="S.set.entts=S.set.entts===false;save();render()">${S.set.entts !== false ? '☑' : '☐'} Use the tablet's voice for English that is not recorded yet</button><button class="chip ${S.set.tone !== false ? 'on' : ''}" onclick="S.set.tone=S.set.tone===false;save();location.reload()">${S.set.tone !== false ? '☑' : '☐'} Dark skin tone for people (switch off if you see squares)</button>${tg('sw', 'Read Dholuo with the Swahili voice until recorded')}</div>
+   <h3>What the symbols mean</h3><div class="legend">
+     <span>🌱</span><span>Seeds. Every lesson gives seeds (5 + one per right answer), games give more. Seeds grow the child's plant: 🌱 sprout → 🌿 → 🪴 → 🌳 → 🌳🍊 → forest. On the first screen, “Pamoja” adds up the seeds of all children on this device.</span>
+     <span>🔥</span><span>Days in a row with at least one lesson. On top: today's streak (0 if a day was missed). On “Me”: the same, plus the best streak so far.</span>
+     <span>☀️</span><span>Today's goal: 3 lessons. Each dot is one lesson done today.</span>
+     <span>🔁</span><span>Review: words and letters that are due to be practised again today (spaced repetition: what a child knows well comes back after longer breaks, what was hard comes back sooner).</span>
+     <span>⭐</span><span>Stars: 1–3 per lesson, depending on right answers. In reading and writing, 2 stars are needed to move on.</span>
+     <span>📚</span><span>Known well: words and letters the child answered right on several different days.</span>
+     <span>✅</span><span>Lessons done.</span>
+     <span>🏅</span><span>Badges on “Me”: first lesson, 10/50/100 lessons, 3/7/30 days in a row (30 = 🌈), 50/200/500 words known well, used the microphone, played together, and one for each finished stage.</span>
+   </div>
+   <h3>Settings</h3><div class="chips">${tg('openAll', 'All lessons open')}<button class="chip ${S.set.entts !== false ? 'on' : ''}" onclick="S.set.entts=S.set.entts===false;save();render()">${S.set.entts !== false ? '☑' : '☐'} Use the device's voice for English that is not recorded yet</button><button class="chip ${S.set.tone !== false ? 'on' : ''}" onclick="S.set.tone=S.set.tone===false;save();location.reload()">${S.set.tone !== false ? '☑' : '☐'} Dark skin tone for people (switch off if you see squares)</button>${tg('sw', 'Read Dholuo with the Swahili voice until recorded')}</div>
    <p class="note">English voice: <b>${V.en ? esc(V.en.name) : hasTTS() ? 'default' : 'none'}</b> · Swahili voice: <b>${V.sw ? esc(V.sw.name) : 'not found'}</b>
      <button class="chip" onclick="tts('Good morning. How are you?','en')">▶ test English</button><button class="chip" onclick="tts('Oyawore. Idhi nade?','sw').then(ok=>ok||toast('No Swahili voice'))">▶ test Dholuo</button></p>
    <h3>Learners</h3><p class="note">📏 = reading check (5 minutes, the child does it alone). Do it every few weeks: the numbers show if the child really learns to read.</p>
@@ -194,7 +204,7 @@ VIEWS.helper = app => {
        ${cs.slice(-3).reverse().map(c => `<small>${new Date(c.at).toLocaleDateString()}: ${chkLine(c)}</small>`).join('')}</span>
        ${p.dir === 'en' ? `<button class="spk sm" onclick="startCheck('${p.id}')">📏</button>` : ''}<button class="spk sm" onclick="delP('${p.id}')">🗑</button></div>`; }).join('') || '<p class="note">none yet</p>'}
    ${COMMUNITY.by && COMMUNITY.by.length ? `<h3>Erokamano!</h3><p class="note">${COMMUNITY.by.map(esc).join(' · ')}</p>` : ''}
-   ${deferredInstall ? `<button class="btn wide" onclick="installApp()">📲 Install on this tablet</button>` : ''}
+   ${deferredInstall ? `<button class="btn wide" onclick="installApp()">📲 Install on this device</button>` : ''}
    <button class="btn alt wide" onclick="helper=false;go(P()?'home':'who')">Leave helper mode</button>`;
   offlineVoices();
 };
@@ -203,7 +213,7 @@ async function offlineVoices() {
   ['luo', 'en'].forEach(l => Object.keys(hosted[l] || {}).forEach(id => urls.push(voiceUrl(l, id))));
   if (!urls.length) return; let n = 0;
   for (const u of urls) { try { if (await caches.match(new URL(u, location.href).href)) n++; } catch (e) {} }
-  if ($('offvoices')) $('offvoices').innerHTML = `Voices ready offline on this tablet: <b>${n}</b> of ${urls.length}${n < urls.length ? ' – keep the app open with internet for a moment' : ' ✓'}`;
+  if ($('offvoices')) $('offvoices').innerHTML = `Voices ready offline on this device: <b>${n}</b> of ${urls.length}${n < urls.length ? ' – keep the app open with internet for a moment' : ' ✓'}`;
 }
 function delP(id) { const p = S.profiles.find(x => x.id === id); if (!p || !confirm('Delete ' + p.av + ' ' + (p.name || '') + ' and all progress?')) return; S.profiles = S.profiles.filter(x => x.id !== id); if (S.cur === id) S.cur = null; save(); render(); }
 const SCOPES = [['uns', 'Not sure first'], ['w', 'Words'], ['p', 'Phrases'], ['s', 'Sentences'], ['syl', 'Sounds']];
@@ -319,7 +329,7 @@ VIEWS.recorder = app => {
     <div class="recline c">${recRow(it.id, lang)}<button class="btn sm alt" onclick="cancelRec();ctx.i++;render()">Skip ›</button></div><button class="small-link" onclick="go('helper')">‹ Helpers</button>`;
 };
 const b64 = blob => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.onerror = rej; r.readAsDataURL(blob); });
-/* One file with everything from this tablet. tools/merge_contributions.py turns these files into the published app. */
+/* One file with everything from this device. tools/merge_contributions.py turns these files into the published app. */
 async function exportAll(all) {
   if (!S.helper.ok) { toast('Please tick the agreement first'); return; }
   const since = all ? 0 : (S.lastExport || 0), now = Date.now();

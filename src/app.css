@@ -117,3 +117,5 @@ input,button{font-family:inherit}
 .bp{font-size:40px;margin-right:12px;flex:none}.story button{display:flex;align-items:center}.nt2.en{color:#8a8473;font-size:15px;font-weight:500}
 table.chk{width:100%;border-collapse:collapse;font-size:20px}table.chk td{padding:8px 4px;border-bottom:1px solid var(--line)}table.chk td:first-child{font-size:28px;width:40px}
 .dt small{display:block;color:#6b665a;font-size:13px;opacity:1}
+.day{flex-wrap:wrap}.dg{display:flex;align-items:center;gap:5px}.dg small,.due small{display:inline;margin-left:6px;font-size:13px;opacity:.8}.stats span{text-align:center;flex:1}.stats small{font-size:12px;line-height:1.15;margin-top:2px}
+.legend{display:grid;grid-template-columns:36px 1fr;gap:6px 8px;align-items:start;font-size:15px}.legend span:nth-child(odd){font-size:22px;text-align:center}

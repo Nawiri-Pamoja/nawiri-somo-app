@@ -144,7 +144,7 @@ function tts(text, lang) {
   } catch (e) { res(false); } });
 }
 const cleanEn = s => s.replace(/\(([^)]*)\)/g, ', $1').replace(/\s*\/\s*/g, ', ').replace(/…/g, '');
-/* recordings: IndexedDB on the tablet + files shipped in audio/ */
+/* recordings: IndexedDB on the device + files shipped in audio/ */
 const haveLocal = new Set(); let hosted = {luo: {}, en: {}}, curAudio = null;
 const EXT_MIME = {webm: 'audio/webm', m4a: 'audio/mp4', ogg: 'audio/ogg', mp3: 'audio/mpeg', wav: 'audio/wav'};
 const DB = { _p: null,
@@ -258,6 +258,7 @@ function grade(it, ok) {
 }
 const dueItems = p => Object.keys(p.prog).filter(id => ITEMS[id] && p.prog[id].d <= dayN()).map(I);
 const mastered = p => Object.keys(p.prog).filter(id => ITEMS[id] && p.prog[id].b >= 3).length;
+const streakNow = p => p.streak && p.last >= dayN() - 1 ? p.streak : 0;     // the streak only counts while it is not broken
 const PLANT = [[0, '🌰', 'seed'], [30, '🌱', 'sprout'], [120, '🌿', 'plant'], [300, '🪴', 'young tree'], [700, '🌳', 'tree'], [1500, '🌳🍊', 'fruit tree'], [3000, '🌳🌳🌳', 'forest']];
 const plantOf = n => PLANT.filter(x => n >= x[0]).pop();
 function touchDay(p) { const d = dayN(); if (p.last !== d) { p.streak = p.last === d - 1 ? (p.streak || 0) + 1 : 1; p.last = d; p.today = 0; } p.today = (p.today || 0) + 1; }

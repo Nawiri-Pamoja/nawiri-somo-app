@@ -99,7 +99,7 @@ def main(root=ROOT, quiet=False):
         done = list(pool.map(lambda j: (j[0], j[1]) + polish(j[2], j[3], cache), jobs))
     for lang, id_, data, ext in done:
         open(os.path.join(root, 'audio', lang, id_ + '.' + ext), 'wb').write(data)
-        manifest[lang][id_] = ext + ':' + hashlib.sha1(data).hexdigest()[:8]    # fingerprint: tablets fetch a file again only when it changed
+        manifest[lang][id_] = ext + ':' + hashlib.sha1(data).hexdigest()[:8]    # fingerprint: devices fetch a file again only when it changed
     for lang in manifest: manifest[lang] = dict(sorted(manifest[lang].items()))
     open(os.path.join(root, 'audio', 'manifest.json'), 'w').write(json.dumps(manifest, indent=1) + '\n')
     # the data file read by the app
