@@ -137,3 +137,4 @@ table.chk{width:100%;border-collapse:collapse;font-size:20px}table.chk td{paddin
 .rtx,.rby{flex:1;min-width:0}.rtx b{display:block;font-size:24px}.rtx small{display:block;color:#6b665a;font-size:13px}.luo{color:var(--clay)}
 .revtop{display:flex;justify-content:space-between}.revtop .small-link{margin:4px 0}
 #skey{flex:1;min-width:0}
+.guide{text-align:left;font-size:17px;line-height:1.45}.guide h2{font-size:24px;margin:4px 0 8px}.guide h3{font-size:20px;margin:18px 0 6px;color:var(--green-d)}.guide ul{padding-left:22px;margin:6px 0}.guide li{margin:3px 0}.guide p{margin:8px 0}.guide code{background:var(--line);border-radius:4px;padding:0 3px;font-size:14px}

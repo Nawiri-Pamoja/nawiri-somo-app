@@ -27,13 +27,14 @@ src/                 the app (concatenated into one index.html by build.py)
   app_views.js       screens (profiles, path, games, dictionary, me, helper area, recorder, export/import)
   app_send.js        "Send", super-helper keys, review queue screen (runs after init: only var/function at top level)
   app.css
+HELPERS.md           guide for village helpers; build.py also converts it to HTML (GUIDE) – shown offline in Helpers → 📖
 build.py             merges contributions, builds the font, writes index.html (self-contained, ~215 KB)
 tools/make_font.py   builds the NPHand font (WOFF) from data_hand.js
 tools/merge_contributions.py   contributions → review rules → src/data_community.js + audio/ + review/queue.json + report
 tools/make_key.py    makes a super-helper key (link + line for the Worker secret SUPER_KEYS)
 contributions/       inbox/ (sent from the app), unreviewed/ (hand-uploaded, untrusted), other folders (maintainer, trusted)
 worker/              the receiving Cloudflare Worker for "Send" + tests + local dev server (README.md = setup)
-config.json          Worker address (sendUrl), review queue URL, helper guide URL – injected as CONFIG by build.py
+config.json          Worker address (sendUrl) and review queue URL – injected as CONFIG by build.py
 sw.js                service worker (VERSION/AUDIO are set by the deploy workflow)
 tests/               pytest + Playwright, ~3 minutes, see tests/README.md
 .github/workflows/   deploy.yml (merge, build, tests, publish), tests.yml, inbox.yml (check + merge each send)
@@ -78,6 +79,8 @@ MD/                  Philipp's private notes, git-ignored
   with the site; the SW never caches `/review/`. Change ids `c` = sha1(kind|key|device|ts|value)[:12], so re-sends dedupe.
   Newest accepted version wins; pending suggestions older than or equal to the live one are dropped as superseded.
   Super-helpers' apps fetch the queue when online, show “🔔 N”, and send answers with the next “Send”.
+  The key is stored per device (`S.sup`), not per learner profile: children may learn on a super-helper's shared device,
+  but anything done in its helper area counts as the super-helper's (decided: no PIN, keep it simple).
   Recordings are trimmed and loudness-normalised with ffmpeg.
 
 ## 4. Decisions and why (please keep unless there is a good reason)

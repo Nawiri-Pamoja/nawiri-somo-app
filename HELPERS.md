@@ -64,6 +64,9 @@ Super-helpers get a personal link from Nawiri Pamoja. Open it once on your devic
     listen to all and tap **✓ This one** at the best;
   - **Later** if you are not sure; **↶ undo** if you tapped wrong.
 - At the end tap **📤 Send my answers**. With the next update the good things are in the app for everyone.
+- The key belongs to the **device**, not to a child's profile. Children can go on learning on this device as usual.
+  But everything done in the helper area of this device counts as yours and goes into the app directly –
+  so keep the helper area for yourself.
 - Your key is personal. Do not share it. If a device is lost, tell Nawiri Pamoja: the key can be switched off.
 
 Erokamano ahinya!

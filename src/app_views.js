@@ -197,7 +197,7 @@ const checkable = () => KIND.w.concat(KIND.p, KIND.s).filter(it => it.luo || S.e
 VIEWS.helper = app => {
   const all = checkable(), chk = all.filter(it => S.edits[it.id] || it.chk).length, uns = all.filter(it => statusOf(it) === 'unsure').length, rec = all.concat(KIND.syl).filter(it => hasAudio(it.id, 'luo')).length;
   const tg = (k, lab) => `<button class="chip ${S.set[k] ? 'on' : ''}" onclick="S.set.${k}=!S.set.${k};save();render()">${S.set[k] ? '☑' : '☐'} ${lab}</button>`;
-  app.innerHTML = `<h2>Helpers</h2>${S.sup && openItems().length ? `<button class="btn wide" onclick="go('rev',{})">🔔 ${openItems().length} to check</button>` : ''}
+  app.innerHTML = `<h2>Helpers</h2><button class="btn alt wide" onclick="go('guide')">📖 The full guide for helpers</button>${S.sup && openItems().length ? `<button class="btn wide" onclick="go('rev',{})">🔔 ${openItems().length} to check</button>` : ''}
    <p class="note">The Dholuo in this app was written without a native speaker. <b>${chk}</b> of ${all.length} entries are checked, <b>${uns}</b> are marked “not sure”. <b>${rec}</b> of ${all.length + KIND.syl.length} have a recorded Dholuo voice, <b>${recPool('path', 'en').filter(it => hasAudio(it.id, 'en')).length}</b> of ${recPool('path', 'en').length} a recorded English voice.</p>
    <div class="hl"><button class="btn" onclick="go('check',{})">✓ Check the Dholuo</button><button class="btn" onclick="go('recorder',{lang:'luo'})">🎙️ Record Dholuo</button><button class="btn" onclick="go('recorder',{lang:'en'})">🎙️ Record English</button>
    <button class="btn alt" onclick="openAdd()">+ Add our own word</button><button class="btn alt" onclick="go('dict')">📖 Find a word and fix it</button></div>
@@ -216,7 +216,6 @@ VIEWS.helper = app => {
      <div class="hl"><button class="btn ${openItems().length ? '' : 'alt'}" onclick="go('rev',{})">🔔 ${openItems().length} to check</button><button class="chip" onclick="dropKey()">Remove key from this device</button></div>`
    : `<p class="note">One or two trusted native speakers check everything others send before children see it. They get a personal key from Nawiri Pamoja.</p>
      <div class="hl"><input id="skey" placeholder="Super-helper key" autocomplete="off"><button class="btn alt" onclick="setKey($('skey').value)">OK</button></div>`}
-   <p class="note"><a href="${esc(CONFIG.guideUrl || '')}" target="_blank" rel="noopener">📖 The full guide for helpers (online)</a></p>
    <h3>What the symbols mean</h3><div class="legend">
      <span>🌱</span><span>Seeds. Every lesson gives seeds (5 + one per right answer), games give more. Seeds grow the child's plant: 🌱 sprout → 🌿 → 🪴 → 🌳 → 🌳🍊 → forest. On the first screen, “Pamoja” adds up the seeds of all children on this device.</span>
      <span>🔥</span><span>Days in a row with at least one lesson. On top: today's streak (0 if a day was missed). On “Me”: the same, plus the best streak so far.</span>
@@ -240,6 +239,8 @@ VIEWS.helper = app => {
    <button class="btn alt wide" onclick="helper=false;go(P()?'home':'who')">Leave helper mode</button>`;
   offlineVoices(); sendCount(); if (S.sup && REVQ === null) refreshQueue();
 };
+/* HELPERS.md, built into the app by build.py, so it is there without internet too */
+VIEWS.guide = app => { app.innerHTML = `<button class="small-link" onclick="go('helper')">‹ Helpers</button><div class="card guide">${GUIDE}</div><button class="btn alt wide" onclick="go('helper')">‹ Helpers</button>`; };
 async function offlineVoices() {
   const el = $('offvoices'), urls = []; if (!el || typeof caches === 'undefined') return;
   ['luo', 'en'].forEach(l => Object.keys(hosted[l] || {}).forEach(id => urls.push(voiceUrl(l, id))));

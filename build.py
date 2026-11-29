@@ -17,7 +17,35 @@ css = ("@font-face{font-family:NPHand;src:url(data:font/woff;base64,%s) format('
 cfg = json.load(open(os.path.join(here, 'config.json'), encoding='utf-8'))      # where "Send" goes (worker/README.md)
 if os.environ.get('SOMO_SEND_URL') is not None: cfg['sendUrl'] = os.environ['SOMO_SEND_URL']
 cfg['sendUrl'] = cfg.get('sendUrl', '').rstrip('/')
-js = 'const CONFIG = %s;\n' % json.dumps(cfg) + '\n'.join(src(n) for n in ['logo.js', 'data_hand.js', 'data_words.js', 'data_talk.js', 'data_read.js', 'data_books.js', 'data_community.js', 'app_core.js', 'app_session.js', 'app_write.js', 'app_views.js', 'app_send.js'])
+def md_html(md):
+    """HELPERS.md → simple HTML, so the guide is inside the app and works offline (headings, lists, bold, code)."""
+    import html as H, re
+    def inline(t):
+        t = H.escape(t, quote=False)
+        t = re.sub(r'\[([^\]]+)\]\([^)]+\)', r'\1', t)
+        t = re.sub(r'\*\*(.+?)\*\*', r'<b>\1</b>', t); t = re.sub(r'(?<![\w*])\*(?!\s)(.+?)\*(?!\w)', r'<i>\1</i>', t)
+        return re.sub(r'`([^`]+)`', r'<code>\1</code>', t)
+    out, para, depth = [], [], 0
+    def flush():
+        nonlocal para
+        if para: out.append('<p>' + inline(' '.join(para)) + '</p>'); para = []
+    def lists(n):
+        nonlocal depth
+        while depth < n: out.append('<ul>'); depth += 1
+        while depth > n: out.append('</ul>'); depth -= 1
+    for line in md.splitlines():
+        m = re.match(r'^(\s*)- (.*)', line)
+        if m: flush(); lists(len(m.group(1)) // 2 + 1); out.append('<li>' + inline(m.group(2)) + '</li>'); continue
+        if depth and line.startswith('  ') and line.strip(): out[-1] = out[-1][:-5] + ' ' + inline(line.strip()) + '</li>'; continue
+        lists(0)
+        if not line.strip(): flush(); continue
+        h = re.match(r'^(#+) (.*)', line)
+        if h: flush(); n = min(len(h.group(1)) + 1, 4); out.append('<h%d>%s</h%d>' % (n, inline(h.group(2)), n)); continue
+        para.append(line.strip())
+    flush(); lists(0)
+    return '\n'.join(out)
+guide = md_html(open(os.path.join(here, 'HELPERS.md'), encoding='utf-8').read())
+js = 'const CONFIG = %s;\nconst GUIDE = %s;\n' % (json.dumps(cfg), json.dumps(guide, ensure_ascii=False).replace('</', '<\\/')) + '\n'.join(src(n) for n in ['logo.js', 'data_hand.js', 'data_words.js', 'data_talk.js', 'data_read.js', 'data_books.js', 'data_community.js', 'app_core.js', 'app_session.js', 'app_write.js', 'app_views.js', 'app_send.js'])
 html = f'''<!doctype html>
 <html lang="en">
 <head>
