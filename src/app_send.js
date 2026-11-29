@@ -125,7 +125,7 @@ function pinTry(v) {
     const n = NEWSUP || S.sup; if (!n) return go('who');
     S.sup = {key: n.key, name: n.name, langs: n.langs, pin: pinHash(v)}; NEWSUP = null; delete S.pendingKey; S.pinTries = 0;
     if (!S.helper.name) S.helper.name = n.name; save();
-    toast('⭐ Super-helper: ' + n.name + ' · ' + n.langs.map(langName).join(' + ')); helper = true; helperTouch = Date.now(); REVQ = null; refreshQueue(); go('helper'); return;
+    toast('⭐ Super-helper: ' + n.name + ' · ' + n.langs.map(langName).join(' + ')); helper = true; helperTouch = Date.now(); REVQ = null; queueAt = 0; refreshQueue(); go('helper'); return;
   }
   if (!S.sup || (S.pinLock && Date.now() < S.pinLock)) return;
   if (pinHash(v) === S.sup.pin) { S.pinTries = 0; save(); helper = true; helperTouch = Date.now(); go('helper'); return; }
@@ -142,8 +142,10 @@ function dropKey() { if (!confirm('Remove the super-helper key from this device?
 /* ---------- the review queue ---------- */
 function openItems() { return (REVQ || []).filter(i => !i.opts.every(o => S.rev.ans[o.c])); }
 function revBadge() { const n = S.sup && REVQ ? openItems().length : 0; return n ? ` <b class="bell">🔔 ${n}</b>` : ''; }
+var queueAt = 0;
 async function refreshQueue() {
-  if (!S.sup || !navigator.onLine || !/^https?:/.test(location.protocol)) return;
+  if (!S.sup || !navigator.onLine || !/^https?:/.test(location.protocol) || Date.now() - queueAt < 30000) return;   // at most every 30 s
+  queueAt = Date.now();
   try {
     const r = await fetch(CONFIG.queueUrl + '?t=' + Date.now(), {cache: 'no-store'}); if (!r.ok) return;
     const q = await r.json(), all = q.items || [], inq = new Set([].concat(...all.map(i => i.opts.map(o => o.c))));
@@ -198,5 +200,6 @@ VIEWS.rev = app => {
   const m = /[#&]superkey=([A-Za-z0-9_-]{16,100})/.exec(location.hash || '');
   if (m) { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} setKey(m[1]); }   // then: choose a PIN
   setTimeout(refreshQueue, 1200);
-  window.addEventListener('online', refreshQueue);      // a key saved offline is checked when someone opens the helper area
+  window.addEventListener('online', refreshQueue);
+  document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refreshQueue(); });   // back to the app      // a key saved offline is checked when someone opens the helper area
 })();

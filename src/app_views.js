@@ -242,7 +242,7 @@ VIEWS.helper = app => {
    ${COMMUNITY.by && COMMUNITY.by.length ? `<h3>Erokamano!</h3><p class="note">${COMMUNITY.by.map(esc).join(' · ')}</p>` : ''}
    ${deferredInstall ? `<button class="btn wide" onclick="installApp()">📲 Install on this device</button>` : ''}
    <button class="btn alt wide" onclick="helper=false;go(P()?'home':'who')">Leave helper mode</button>`;
-  offlineVoices(); sendCount(); if (S.sup && REVQ === null) refreshQueue();
+  offlineVoices(); sendCount(); if (S.sup) refreshQueue();      // every visit (throttled), so new things show up
 };
 /* HELPERS.md, built into the app by build.py, so it is there without internet too */
 VIEWS.guide = app => { app.innerHTML = `<button class="small-link" onclick="go('helper')">‹ Helpers</button><div class="card guide">${GUIDE}</div><button class="btn alt wide" onclick="go('helper')">‹ Helpers</button>`; };
