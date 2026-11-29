@@ -53,7 +53,10 @@ Only fingerprints are stored; the keys themselves are nowhere. To switch a key o
   and secrets* → *Add* → name `PAUSED`, type Text, value `1` → save. The app then says “Sending is paused”.
   Delete the variable (or set it to `0`) to accept sends again.
 - **Size limit:** `MAX_MB` (default 12). The app splits bigger sends into parts of about 6 MB.
-- Deploying from the command line instead of the dashboard: `npx wrangler deploy` in this folder (`wrangler.toml`).
+- Deploying from the command line instead of the dashboard: `npx wrangler deploy` in this folder (`wrangler.toml`,
+  with `keep_vars = true`, so it never removes what you set in the dashboard).
+- Cloudflare's yellow hint “Update your Wrangler configuration …” after changing variables only matters for
+  command-line deploys. With the dashboard you can close it (×). Do not copy `SUPER_KEYS` into `wrangler.toml`.
 
 ## Repository settings that must allow this
 

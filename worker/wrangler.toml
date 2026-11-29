@@ -2,6 +2,8 @@
 name = "somo-inbox"
 main = "somo-inbox.js"
 compatibility_date = "2026-11-01"
+# Variables set in the Cloudflare dashboard (SUPER_KEYS, PAUSED, …) stay as they are when deploying from here.
+keep_vars = true
 
 [vars]
 REPO = "Nawiri-Pamoja/nawiri-somo-app"
