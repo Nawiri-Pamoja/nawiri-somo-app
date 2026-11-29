@@ -1,0 +1,170 @@
+/* ================= SEND · SUPER-HELPERS · REVIEW =================
+   "Send" puts everything new from this device into contributions/inbox/ on GitHub, through the receiving
+   Worker (worker/somo-inbox.js, address in config.json). Nothing from a normal helper reaches children
+   before a super-helper of that language said yes (tools/merge_contributions.py).
+   Super-helpers have a personal key (tools/make_key.py) for Dholuo, English or both. Their app loads
+   review/queue.json when online, shows "🔔 N to check", and sends their answers with the next "Send".
+   State here uses var/function only: this file runs after init() in app_views.js. */
+var REVQ = null;            // review items for this super-helper, null = not loaded (offline or no key)
+var SEND = null;            // the send in progress
+S.rev = S.rev || {ans: {}, sent: {}};
+function langName(l) { return l === 'luo' ? 'Dholuo' : 'English'; }
+function mb(n) { return n < 1e6 ? Math.max(1, Math.round(n / 1e3)) + ' KB' : (n / 1e6).toFixed(n < 1e7 ? 1 : 0) + ' MB'; }
+
+/* ---------- what this device has that is new ---------- */
+async function collect(since) {
+  const audio = {}, edits = {}, added = S.added.filter(w => (w.at || 1) > since);
+  Object.keys(S.edits).forEach(k => { if ((S.edits[k].at || 1) > since) edits[k] = S.edits[k]; });
+  let keys = []; try { keys = await DB.keys(); } catch (e) {}
+  for (const k of keys) { const r = await DB.get(k); if (r && r.blob && (r.ts || 1) > since) audio[k] = {mime: r.mime, ts: r.ts, by: r.by || helperBy(), data: await b64(r.blob)}; }
+  return {edits, added, audio};
+}
+function contribHead(since) { return {app: 'nawiri-pamoja-contrib', v: 1, at: new Date().toISOString(), by: helperBy(), device: S.dev, consent: true, licence: 'CC BY-SA 4.0', since}; }
+function unsentAnswers() { return Object.keys(S.rev.ans).filter(c => !S.rev.sent[c]).map(c => ({c, a: S.rev.ans[c].a, v: S.rev.ans[c].v || '', at: S.rev.ans[c].at})); }
+/* big sends are split into parts of about 6 MB, so a weak connection only has to repeat a small part */
+function splitParts(data, dec, since) {
+  const parts = [], LIM = 6e6; let cur = {...contribHead(since), edits: data.edits, added: data.added, audio: {}, decisions: dec}, size = JSON.stringify(cur).length;
+  for (const [k, v] of Object.entries(data.audio)) {
+    const n = v.data.length + 200;
+    if (size + n > LIM && Object.keys(cur.audio).length) { parts.push(cur); cur = {...contribHead(since), edits: {}, added: [], audio: {}, decisions: []}; size = 300; }
+    cur.audio[k] = v; size += n;
+  }
+  parts.push(cur);
+  return parts.map(p => JSON.stringify(p));
+}
+
+/* ---------- the send button ---------- */
+function sheet(html, btns) {
+  closeModal(); const d = document.createElement('div'); d.id = 'modal'; d.className = 'modal';
+  d.innerHTML = `<div class="sheet c sendsh">${html}<div class="sendb">${btns.map(b => `<button class="btn ${b[2] || ''}" onclick="${b[1]}">${b[0]}</button>`).join('')}</div></div>`;
+  document.body.appendChild(d);
+}
+async function sendAll() {
+  if (!CONFIG.sendUrl) return exportAll(false);
+  if (!S.helper.ok) return sheet(`<div class="pic lg">🤝</div><div class="tt">One question first</div><p>Do you agree that your corrections, words and voices are published freely in the Nawiri Pamoja app (licence CC BY-SA 4.0), with your name in the thank-you list?</p>
+    <input id="aname" placeholder="Your name" maxlength="40" value="${esc(S.helper.name)}">`,
+    [['☑ Yes, I agree – send', "S.helper.name=$('aname').value.trim().slice(0,40);S.helper.ok=true;save();closeModal();sendAll()"], ['Not now', 'closeModal()', 'alt']]);
+  if (!navigator.onLine) return sheet(`<div class="pic lg">📶</div><div class="tt">No internet</div><p>Please connect to the internet first (Wi-Fi is best), then tap “Send” again. Nothing is lost: everything stays on this device until it is sent.</p>`,
+    [['OK', 'closeModal()'], ['💾 Save as a file instead', 'closeModal();exportAll(false)', 'alt']]);
+  sheet('<div class="pic lg">⏳</div><p>Getting everything ready …</p>', []);
+  const now = Date.now(), since = S.lastExport || 0; let data;
+  try { data = await collect(since); } catch (e) { closeModal(); toast('Could not read the recordings'); return; }
+  const dec = unsentAnswers(), n = Object.keys(data.edits).length + data.added.length + Object.keys(data.audio).length + dec.length;
+  if (!n) { closeModal(); toast('Nothing new to send ✓'); return; }
+  const parts = splitParts(data, dec, since), bytes = parts.reduce((a, p) => a + p.length, 0);
+  SEND = {parts, now, dec, n, bytes, i: 0};
+  const c = navigator.connection, type = c && c.type;
+  const pl = (n, w) => n + ' ' + w + (n === 1 ? '' : 's'), ne = Object.keys(data.edits).length, na = Object.keys(data.audio).length;
+  const what = `<p class="note">${[ne && pl(ne, 'correction'), data.added.length && pl(data.added.length, 'word'), na && pl(na, 'recording'), dec.length && pl(dec.length, 'review answer')].filter(Boolean).join(' · ')}</p>`;
+  if (type === 'cellular') return sheet(`<div class="pic lg">📱</div><div class="tt">Mobile data</div><p>This is about <b>${mb(bytes)}</b>. Send it now with mobile data, or wait until you have Wi-Fi?</p>${what}`,
+    [['📤 Send now', 'doSend()'], ['Wait for Wi-Fi', 'closeModal()', 'alt']]);
+  if ((!type || type === 'unknown' || type === 'other') && bytes > 1e6) return sheet(`<div class="pic lg">📤</div><div class="tt">About ${mb(bytes)}</div><p>Are you on Wi-Fi? On mobile data this uses about <b>${mb(bytes)}</b>.</p>${what}`,
+    [['📤 Send now', 'doSend()'], ['Later', 'closeModal()', 'alt']]);
+  doSend();
+}
+async function doSend() {
+  const s = SEND; if (!s) return;
+  for (; s.i < s.parts.length; s.i++) {
+    sheet(`<div class="pic lg">📤</div><div class="tt">Sending${s.parts.length > 1 ? ' ' + (s.i + 1) + ' / ' + s.parts.length : ''} …</div><div class="sbar"><i style="width:${Math.round(100 * s.i / s.parts.length)}%"></i></div><p class="note">${mb(s.bytes)} · please keep the app open</p>`, []);
+    let r = null, j = {};
+    try {
+      const ac = new AbortController(), t = setTimeout(() => ac.abort(), 180000);
+      r = await fetch(CONFIG.sendUrl + '/send', {method: 'POST', body: s.parts[s.i], signal: ac.signal,
+        headers: Object.assign({'Content-Type': 'application/json'}, S.sup ? {'X-Somo-Key': S.sup.key} : {})});
+      clearTimeout(t); try { j = await r.json(); } catch (e) {}
+    } catch (e) { r = null; }
+    if (!r || !r.ok || !j.ok) {
+      const why = j && j.error === 'paused' ? 'Sending is paused at the moment.' : !navigator.onLine ? 'The internet connection was lost.' : 'The connection was too weak or the server did not answer.';
+      return sheet(`<div class="pic lg">😕</div><div class="tt">Not sent yet</div><p>${why} Nothing is lost – try again later${s.i ? ' (' + s.i + ' of ' + s.parts.length + ' parts already arrived)' : ''}.</p>`,
+        [['↻ Try again', 'doSend()'], ['💾 Save as a file instead', 'closeModal();exportAll(false)', 'alt'], ['Close', 'closeModal()', 'alt']]);
+    }
+  }
+  S.lastExport = s.now; s.dec.forEach(d => S.rev.sent[d.c] = 1); S.lastSend = s.now; save(); SEND = null;
+  const mine = S.sup ? S.sup.langs.map(langName).join(' and ') : '';
+  sheet(`<div class="pic lg">✅</div><div class="tt">Sent. Erokamano!</div><p>${S.sup ? `Your ${mine} work goes into the app with the next update (usually within an hour).${S.sup.langs.length < 2 ? ' Other things are checked by the other super-helper.' : ''}` : 'A super-helper checks it, then it goes into the app for everyone.'}</p>`,
+    [['OK', 'closeModal();render()']]);
+}
+async function sendCount() {
+  const el = $('sendn'); if (!el) return; const since = S.lastExport || 0;
+  let n = Object.keys(S.edits).filter(k => (S.edits[k].at || 1) > since).length + S.added.filter(w => (w.at || 1) > since).length + unsentAnswers().length;
+  try { for (const k of await DB.keys()) { const r = await DB.get(k); if (r && (r.ts || 1) > since) n++; } } catch (e) {}
+  if ($('sendn')) $('sendn').textContent = n ? '(' + n + ' new)' : '– all sent ✓';
+}
+
+/* ---------- super-helper key ---------- */
+async function setKey(key) {
+  key = String(key || '').trim(); if (!key) return;
+  if (!CONFIG.sendUrl) { toast('Sending is not set up in this version of the app'); return; }
+  if (!navigator.onLine) { S.pendingKey = key; save(); toast('Connect to the internet once to check the key'); return; }
+  try {
+    const r = await fetch(CONFIG.sendUrl + '/whoami', {headers: {'X-Somo-Key': key}}), j = await r.json();
+    if (r.ok && j.ok) {
+      S.sup = {key, name: j.name, langs: j.langs}; delete S.pendingKey; if (!S.helper.name) S.helper.name = j.name; save();
+      toast('⭐ Super-helper: ' + j.name + ' · ' + j.langs.map(langName).join(' + ')); REVQ = null; refreshQueue(); render();
+    } else { delete S.pendingKey; save(); toast('This key is not valid'); }
+  } catch (e) { S.pendingKey = key; save(); toast('Could not check the key – try again with internet'); }
+}
+function dropKey() { if (!confirm('Remove the super-helper key from this device?')) return; delete S.sup; REVQ = null; save(); render(); }
+
+/* ---------- the review queue ---------- */
+function openItems() { return (REVQ || []).filter(i => !i.opts.every(o => S.rev.ans[o.c])); }
+function revBadge() { const n = S.sup && REVQ ? openItems().length : 0; return n ? ` <b class="bell">🔔 ${n}</b>` : ''; }
+async function refreshQueue() {
+  if (!S.sup || !navigator.onLine || !/^https?:/.test(location.protocol)) return;
+  try {
+    const r = await fetch(CONFIG.queueUrl + '?t=' + Date.now(), {cache: 'no-store'}); if (!r.ok) return;
+    const q = await r.json(), all = q.items || [], inq = new Set([].concat(...all.map(i => i.opts.map(o => o.c))));
+    Object.keys(S.rev.ans).forEach(c => { if (!inq.has(c) && S.rev.sent[c]) { delete S.rev.ans[c]; delete S.rev.sent[c]; } });   // decided and published
+    REVQ = all.filter(i => S.sup.langs.includes(i.lang)); save();
+    if (['who', 'helper', 'rev'].includes(view) && !$('modal')) render();
+  } catch (e) {}
+}
+function playUrl(u) { return new Promise(res => { try { if (curAudio) curAudio.pause(); const a = new Audio(u); curAudio = a; a.onended = a.onerror = () => res(true); a.play().catch(() => res(false)); } catch (e) { res(false); } }); }
+function revAnswer(kind, arg) {
+  const item = (REVQ || []).find(i => i.q === ctx.q); if (!item) return; const at = Date.now();
+  item.opts.forEach(o => S.rev.ans[o.c] = {a: 'no', at});
+  if (kind === 'pick') S.rev.ans[arg] = {a: 'ok', at};
+  if (kind === 'fix') { const v = String(arg || '').trim().slice(0, 300); if (!v) return; S.rev.ans[item.opts[item.opts.length - 1].c] = {a: 'fix', v, at}; }
+  save(); ctx.fix = false; stopSound(); render();
+}
+function revUndo() { const last = Object.keys(S.rev.ans).filter(c => !S.rev.sent[c]).sort((a, b) => S.rev.ans[b].at - S.rev.ans[a].at)[0]; if (!last) return;
+  const at = S.rev.ans[last].at; Object.keys(S.rev.ans).forEach(c => { if (S.rev.ans[c].at === at && !S.rev.sent[c]) delete S.rev.ans[c]; }); save(); render(); }
+VIEWS.rev = app => {
+  if (!S.sup) return go('helper');
+  const items = openItems().filter(i => !(ctx.skip || []).includes(i.q)), it = items[0], unsent = unsentAnswers().length;
+  const back = `<div class="revtop"><button class="small-link" onclick="go('helper')">‹ Helpers</button>${unsent ? `<button class="small-link" onclick="revUndo()">↶ undo</button>` : ''}</div>`;
+  if (REVQ === null) { app.innerHTML = back + `<div class="card"><div class="pic lg">📶</div><p>Connect to the internet to see what others sent.</p></div>`; return; }
+  if (!it) { app.innerHTML = back + `<div class="card"><div class="pic lg">🎉</div><div class="tt">All checked. Erokamano!</div>
+      ${unsent ? `<p>${unsent} answers are ready. Send them now, so the good things go into the app.</p><button class="btn wide" onclick="sendAll()">📤 Send my answers</button>` : '<p class="note">New things appear here when helpers send them.</p>'}</div>`; return; }
+  ctx.q = it.q;
+  const base = it.id ? I(it.id) : null, o0 = it.opts[0], many = it.opts.length > 1, when = t => t ? new Date(t).toLocaleDateString() : '';
+  const pic = esc((base && base.pic) || o0.pic || '⭐'), en = esc((base && base.en) || o0.en || it.id);
+  let body = '';
+  if (it.kind === 'audio') {
+    const text = base ? (it.lang === 'en' ? base.en : luoOf(base)) : it.id;
+    body = `<p class="note">${many ? 'Several recordings – which one sounds right and clear?' : 'Is this recording right and clear?'}</p>
+      <div class="card"><div class="pic lg">${pic}</div><div class="tt">${esc(text)}</div>${it.now ? `<button class="chip" onclick="playAudio('${it.id}','${it.lang}')">▶ the one in the app now</button>` : ''}</div>
+      ${it.opts.map((o, n) => `<div class="ropt"><button class="bigspk sm" onclick="playUrl('${o.url}')">▶</button><span class="rby">${many ? '<b>' + 'ABCDEFGH'[n] + '</b> · ' : ''}${esc(o.by || '?')} · ${when(o.at)}</span>
+        <button class="btn" onclick="revAnswer('pick','${o.c}')">✓ ${many ? 'This one' : 'Good'}</button></div>`).join('')}
+      <div class="row3"><button class="btn warn" onclick="revAnswer('none')">✗ ${many ? 'None of them' : 'Not good'}</button><button class="btn alt" onclick="ctx.skip=(ctx.skip||[]).concat(ctx.q);render()">Later ›</button></div>`;
+  } else {
+    const now = it.kind === 'edit' ? (it.now || (base ? luoOf(base) : '')) : '';
+    body = `<p class="note">${it.kind === 'word' ? 'A new word for the app. Is the Dholuo right?' : many ? 'Helpers suggest different Dholuo. Which one is right?' : o0.luo === now ? 'A helper says this Dholuo is right. Is it?' : 'A helper suggests a change. Is it right?'}</p>
+      <div class="card"><div class="pic lg">${pic}</div><div class="tt">${en}</div>${now ? `<p class="note">In the app now: <b class="luo">${esc(now)}</b></p>` : ''}</div>
+      ${it.opts.map(o => `<div class="ropt"><span class="rtx"><b class="luo">${esc(o.luo)}</b><small>${esc(o.by || '?')} · ${when(o.at)}${o.note ? ' · “' + esc(o.note) + '”' : ''}</small></span>
+        <button class="btn" onclick="revAnswer('pick','${o.c}')">✓ ${many ? 'This one' : 'Right'}</button></div>`).join('')}
+      ${ctx.fix ? `<div class="card"><label class="note">Correct is:</label><input id="rfix" value="${esc(it.opts[it.opts.length - 1].luo)}" onkeydown="if(event.key==='Enter')revAnswer('fix',this.value)"><button class="btn wide" onclick="revAnswer('fix',$('rfix').value)">✓ Save</button></div>` : ''}
+      <div class="row3"><button class="btn warn" onclick="revAnswer('none')">✗ ${many ? 'None' : 'Wrong'}</button><button class="btn alt" onclick="ctx.fix=true;render();setTimeout(()=>{try{$('rfix').focus()}catch(e){}},50)">✎ Correct is …</button><button class="btn alt" onclick="ctx.skip=(ctx.skip||[]).concat(ctx.q);render()">Later ›</button></div>`;
+  }
+  app.innerHTML = back + `<p class="note c">${langName(it.lang)} · ${items.length} to check</p>` + body;
+  if (it.kind === 'audio' && ctx.played !== it.q) { ctx.played = it.q; setTimeout(() => playUrl(it.opts[0].url), 300); }
+};
+
+/* ---------- start ---------- */
+(function sendInit() {
+  const m = /[#&]superkey=([A-Za-z0-9_-]{16,100})/.exec(location.hash || '');
+  if (m) { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} helper = true; setKey(m[1]); }
+  else if (S.pendingKey) setKey(S.pendingKey);
+  setTimeout(refreshQueue, 1200);
+  window.addEventListener('online', () => { if (S.pendingKey) setKey(S.pendingKey); refreshQueue(); });
+})();

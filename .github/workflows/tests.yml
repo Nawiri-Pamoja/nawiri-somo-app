@@ -18,9 +18,12 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
       - name: Install
         run: |
           pip install --quiet pytest playwright fonttools
           python -m playwright install --with-deps chromium
-      - name: Run all tests (every lesson, tracing, mastery, reading check, helper contributions, offline)
+      - name: Run all tests (every lesson, tracing, mastery, reading check, helper contributions, send and review, offline)
         run: python -m pytest -q tests

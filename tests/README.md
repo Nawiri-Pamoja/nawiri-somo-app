@@ -1,7 +1,7 @@
 # Tests
 
 ```
-pip install pytest playwright fonttools
+pip install pytest playwright fonttools          # and Node 22 for the Worker tests
 python -m playwright install chromium
 python -m pytest -q tests          # about 3 minutes
 ```
@@ -12,6 +12,9 @@ python -m pytest -q tests          # about 3 minutes
 | `test_writing.py` | tracing accepts correct and shaky strokes; wrong direction, scribbles and writing off the lines are caught |
 | `test_course.py` | 2-star mastery rule (and the way out after 3 tries), letters in the daily review, the timed reading check |
 | `test_contributions.py` | two helper devices export → merge → build → a fresh device gets corrections, new words, voices and the thank-you list; works offline; an update downloads only the changed recording |
+| `test_review.py` | review rules: normal helpers wait, super-helpers of the right language go live and decide, superseded suggestions drop, hand uploads |
+| `test_worker.py` | the receiving Worker alone (`worker/test_worker.mjs`): roles, limits, CORS, errors |
+| `test_send.py` | the full path with the real Worker: send on mobile data / offline → Dholuo and English super-helpers review (A/B recordings) → only approved things go live |
 
 `.github/workflows/tests.yml` runs them on every push and pull request. `CHROME=/path/to/chrome` uses an installed browser.
 `js/play_all.js` is the lesson player used by `test_lessons.py`.

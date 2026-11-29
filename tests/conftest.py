@@ -13,7 +13,7 @@ def build(root):
 def copy_repo(dst):
     """A throw-away copy of the repo (for tests that add contributions and rebuild)."""
     shutil.copytree(ROOT, dst, ignore=shutil.ignore_patterns('.git', '.cache', '__pycache__', 'index.html', 'MD'))
-    for f in (pathlib.Path(dst) / 'contributions').glob('**/*.txt'): f.unlink()
+    for f in list((pathlib.Path(dst) / 'contributions').glob('**/*.txt')) + list((pathlib.Path(dst) / 'contributions').glob('**/*.json')): f.unlink()
     return pathlib.Path(dst)
 
 @pytest.fixture(scope='session')

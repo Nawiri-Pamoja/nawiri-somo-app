@@ -156,8 +156,9 @@ const W = (text, lvl, o) => Object.assign({t: 'write', text, lvl}, o || {});
 /* ---------- lesson builders ---------- */
 function pwSession(u) { const q = []; u.shapes.forEach(s => { q.push({t: 'write', shape: s, text: s, lvl: 1}); q.push({t: 'write', shape: s, text: s, lvl: 2, noDemo: true}); }); return q; }
 function firstSound(l, n) {
-  const kw = I(KEYW[l]), all = [kw].concat(decWords(LIT_SEQ, true), KIND.w.filter(it => it.picOk && it.sure && /^[a-z']+$/i.test(luoOf(it)))).filter(it => it && it.picOk && it.topic !== 'pl');
-  const yes = [kw].filter(x => x && x.picOk && LG(luoOf(x))[0] === l).concat(shuffle(all.filter(it => LG(luoOf(it))[0] === l))).filter((x, i, a) => a.indexOf(x) === i), no = shuffle(all.filter(it => LG(luoOf(it))[0] !== l && LG(luoOf(it))[0] !== (LOOKALIKE[l] || '')[0]));
+  const kw = I(KEYW[l]), all = [kw].concat(decWords(LIT_SEQ, true), KIND.w.filter(it => it.picOk && it.sure && /^[a-z']+$/i.test(luoOf(it)))).filter((it, i, a) => it && it.picOk && it.topic !== 'pl' && a.indexOf(it) === i);
+  const yes = [kw].filter(x => x && x.picOk && LG(luoOf(x))[0] === l).concat(shuffle(all.filter(it => LG(luoOf(it))[0] === l))).filter((x, i, a) => a.indexOf(x) === i),
+    no = shuffle(all.filter(it => LG(luoOf(it))[0] !== l && LG(luoOf(it))[0] !== (LOOKALIKE[l] || '')[0])).filter((x, i, a) => a.findIndex(y => y.pic === x.pic) === i);   // distinct items and pictures
   return yes.slice(0, n).map((it, k) => ({t: 'ch', kind: 'first', l, it, opts: shuffle([it].concat(no.filter(x => x.pic !== it.pic).slice(k * 2, k * 2 + 2))), ans: it.id}));
 }
 function findEx(l, known) {

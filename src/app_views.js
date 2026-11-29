@@ -21,7 +21,7 @@ VIEWS.who = app => {
     <div class="avs">${S.profiles.map(p => `<button class="av" onclick="pickP('${p.id}')"><span>${p.av}</span><b class="avn">${esc(p.name || '')}</b><small>${plantOf(p.seeds || 0)[1]} ${p.seeds || 0}</small></button>`).join('')}
       <button class="av new" onclick="go('newp',{step:1})"><span>+</span></button></div>
     ${S.profiles.length ? `<div class="village"><b>Pamoja</b> · ${'🌳'.repeat(trees) || '🌱'} · ${sum}</div>` : ''}
-    <button class="small-link" onclick="helperGate()">✎ Helpers / Jokony</button>`;
+    <button class="small-link" onclick="helperGate()">✎ Helpers / Jokony${revBadge()}</button>`;
 };
 function pickP(id) { S.cur = id; save(); go('home'); }
 VIEWS.newp = app => {
@@ -197,7 +197,7 @@ const checkable = () => KIND.w.concat(KIND.p, KIND.s).filter(it => it.luo || S.e
 VIEWS.helper = app => {
   const all = checkable(), chk = all.filter(it => S.edits[it.id] || it.chk).length, uns = all.filter(it => statusOf(it) === 'unsure').length, rec = all.concat(KIND.syl).filter(it => hasAudio(it.id, 'luo')).length;
   const tg = (k, lab) => `<button class="chip ${S.set[k] ? 'on' : ''}" onclick="S.set.${k}=!S.set.${k};save();render()">${S.set[k] ? '☑' : '☐'} ${lab}</button>`;
-  app.innerHTML = `<h2>Helpers</h2>
+  app.innerHTML = `<h2>Helpers</h2>${S.sup && openItems().length ? `<button class="btn wide" onclick="go('rev',{})">🔔 ${openItems().length} to check</button>` : ''}
    <p class="note">The Dholuo in this app was written without a native speaker. <b>${chk}</b> of ${all.length} entries are checked, <b>${uns}</b> are marked “not sure”. <b>${rec}</b> of ${all.length + KIND.syl.length} have a recorded Dholuo voice, <b>${recPool('path', 'en').filter(it => hasAudio(it.id, 'en')).length}</b> of ${recPool('path', 'en').length} a recorded English voice.</p>
    <div class="hl"><button class="btn" onclick="go('check',{})">✓ Check the Dholuo</button><button class="btn" onclick="go('recorder',{lang:'luo'})">🎙️ Record Dholuo</button><button class="btn" onclick="go('recorder',{lang:'en'})">🎙️ Record English</button>
    <button class="btn alt" onclick="openAdd()">+ Add our own word</button><button class="btn alt" onclick="go('dict')">📖 Find a word and fix it</button></div>
@@ -205,11 +205,18 @@ VIEWS.helper = app => {
    <h3>Your name and agreement</h3>
    <input placeholder="Your name (for the thank-you list)" value="${esc(S.helper.name)}" maxlength="40" oninput="S.helper.name=this.value;save()">
    <button class="chip agree ${S.helper.ok ? 'on' : ''}" onclick="S.helper.ok=!S.helper.ok;save();render()">${S.helper.ok ? '☑' : '☐'} We agree that our corrections, words and voices are published freely in the Nawiri Pamoja app (licence CC BY-SA 4.0), with our names in the thank-you list.</button>
-   <h3>Send to Nawiri Pamoja and other devices</h3>
-   <p class="note">One file with everything from this device: <b>${Object.keys(S.edits).length}</b> checked or corrected, <b>${S.added.length}</b> own words, <b>${haveLocal.size}</b> recordings. Send it by WhatsApp or e-mail to Nawiri Pamoja, or open it on another device with “Import”.</p>
-   <div class="hl"><button class="btn" onclick="exportAll(false)">📤 Export what is new</button><label class="btn alt">📥 Import<input type="file" hidden onchange="importAny(this.files[0])"></label></div>
-   <p class="note">${S.lastExport ? 'Last export: ' + new Date(S.lastExport).toLocaleString() + '. “What is new” sends only what came after it, so files stay small.' : 'The first export sends everything.'}
-   <button class="chip" onclick="exportAll(true)">📦 Export everything again</button></p>
+   <h3>Send to Nawiri Pamoja</h3>
+   ${CONFIG.sendUrl ? `<button class="btn wide" onclick="sendAll()">📤 Send <span id="sendn"></span></button>
+   <p class="note">Everything new from this device goes straight to Nawiri Pamoja${S.lastExport ? ' (last time: ' + new Date(S.lastExport).toLocaleString() + ')' : ''}. ${S.sup ? 'You are a super-helper: your ' + S.sup.langs.map(langName).join(' and ') + ' work goes into the app directly.' : 'A super-helper checks it, then it goes into the app for everyone.'}</p>` : ''}
+   <p class="note">${CONFIG.sendUrl ? 'No internet for a long time? Save a file and send it by WhatsApp or e-mail, or bring it to another device with “Import”.' : 'Save one file with everything new and send it by WhatsApp or e-mail to Nawiri Pamoja, or open it on another device with “Import”.'}</p>
+   <div class="hl"><button class="btn ${CONFIG.sendUrl ? 'alt' : ''}" onclick="exportAll(false)">💾 Save as a file</button><label class="btn alt">📥 Import<input type="file" hidden onchange="importAny(this.files[0])"></label></div>
+   <p class="note"><button class="chip" onclick="exportAll(true)">📦 Everything again as a file</button> (only if a file got lost)</p>
+   <h3>Super-helpers</h3>
+   ${S.sup ? `<p class="note">⭐ <b>${esc(S.sup.name)}</b> – super-helper for ${S.sup.langs.map(langName).join(' and ')}. You check what others send.${REVQ === null ? ' Connect to the internet to see it.' : ''}</p>
+     <div class="hl"><button class="btn ${openItems().length ? '' : 'alt'}" onclick="go('rev',{})">🔔 ${openItems().length} to check</button><button class="chip" onclick="dropKey()">Remove key from this device</button></div>`
+   : `<p class="note">One or two trusted native speakers check everything others send before children see it. They get a personal key from Nawiri Pamoja.</p>
+     <div class="hl"><input id="skey" placeholder="Super-helper key" autocomplete="off"><button class="btn alt" onclick="setKey($('skey').value)">OK</button></div>`}
+   <p class="note"><a href="${esc(CONFIG.guideUrl || '')}" target="_blank" rel="noopener">📖 The full guide for helpers (online)</a></p>
    <h3>What the symbols mean</h3><div class="legend">
      <span>🌱</span><span>Seeds. Every lesson gives seeds (5 + one per right answer), games give more. Seeds grow the child's plant: 🌱 sprout → 🌿 → 🪴 → 🌳 → 🌳🍊 → forest. On the first screen, “Pamoja” adds up the seeds of all children on this device.</span>
      <span>🔥</span><span>Days in a row with at least one lesson. On top: today's streak (0 if a day was missed). On “Me”: the same, plus the best streak so far.</span>
@@ -231,7 +238,7 @@ VIEWS.helper = app => {
    ${COMMUNITY.by && COMMUNITY.by.length ? `<h3>Erokamano!</h3><p class="note">${COMMUNITY.by.map(esc).join(' · ')}</p>` : ''}
    ${deferredInstall ? `<button class="btn wide" onclick="installApp()">📲 Install on this device</button>` : ''}
    <button class="btn alt wide" onclick="helper=false;go(P()?'home':'who')">Leave helper mode</button>`;
-  offlineVoices();
+  offlineVoices(); sendCount(); if (S.sup && REVQ === null) refreshQueue();
 };
 async function offlineVoices() {
   const el = $('offvoices'), urls = []; if (!el || typeof caches === 'undefined') return;
@@ -358,15 +365,13 @@ const b64 = blob => new Promise((res, rej) => { const r = new FileReader(); r.on
 async function exportAll(all) {
   if (!S.helper.ok) { toast('Please tick the agreement first'); return; }
   const since = all ? 0 : (S.lastExport || 0), now = Date.now();
-  try { const audio = {}, edits = {}, added = S.added.filter(w => (w.at || 1) > since);
-    Object.keys(S.edits).forEach(k => { if ((S.edits[k].at || 1) > since) edits[k] = S.edits[k]; });
-    for (const k of await DB.keys()) { const r = await DB.get(k); if (r && r.blob && (r.ts || 1) > since) audio[k] = {mime: r.mime, ts: r.ts, by: r.by || helperBy(), data: await b64(r.blob)}; }
-    const n = Object.keys(edits).length + added.length + Object.keys(audio).length;
+  try { const {edits, added, audio} = await collect(since), decisions = unsentAnswers();
+    const n = Object.keys(edits).length + added.length + Object.keys(audio).length + decisions.length;
     if (!n) { toast(all ? 'Nothing to send yet' : 'Nothing new since the last export'); return; }
     const by = helperBy(), stamp = new Date().toISOString().slice(0, 16).replace(':', '').replace('T', '-'),
       name = 'nawiri-contrib-' + (slug(by) || 'helper') + '-' + stamp + '-' + S.dev + (all ? '-all' : '') + '.txt';
-    const ok = await dl(name, JSON.stringify({app: 'nawiri-pamoja-contrib', v: 1, at: new Date(now).toISOString(), by, device: S.dev, consent: true, licence: 'CC BY-SA 4.0', since, edits, added, audio}));
-    if (ok) { S.lastExport = now; save(); render(); }
+    const ok = await dl(name, JSON.stringify({...contribHead(since), edits, added, audio, decisions}));
+    if (ok) { S.lastExport = now; decisions.forEach(d => S.rev.sent[d.c] = 1); save(); render(); }
   } catch (e) { toast('Export failed'); }
 }
 async function importAny(f) {

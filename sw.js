@@ -40,6 +40,7 @@ self.addEventListener('fetch', e => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin !== location.origin) return;
+  if (/\/review\//.test(url.pathname)) return;      // the review queue for super-helpers: always fresh from the network
   const store = (name, res) => { if (res && res.ok) { const copy = res.clone(); caches.open(name).then(c => c.put(req, copy)); } return res; };
   // voice files: cache first (they rarely change)
   if (isVoice(url)) {

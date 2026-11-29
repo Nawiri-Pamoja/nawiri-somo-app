@@ -1,4 +1,4 @@
-# Somo – handover for developers and coding agents (version 4.3, 29 Nov 2026)
+# Somo – handover for developers and coding agents (version 5.0, 29 Nov 2026)
 
 Written by the agent that designed and built the app with Philipp (Nawiri Pamoja). Read this before changing anything.
 Content, pedagogy and Dholuo questions are discussed in the claude.ai project “Nawiri Dholuo <> English App”;
@@ -25,15 +25,19 @@ src/                 the app (concatenated into one index.html by build.py)
   app_session.js     lesson runner + generic exercises (meet, pick, arr, match, say, type, q)
   app_write.js       handwriting engine (tracing), reading/writing course exercises, books, reading check
   app_views.js       screens (profiles, path, games, dictionary, me, helper area, recorder, export/import)
+  app_send.js        "Send", super-helper keys, review queue screen (runs after init: only var/function at top level)
   app.css
 build.py             merges contributions, builds the font, writes index.html (self-contained, ~215 KB)
 tools/make_font.py   builds the NPHand font (WOFF) from data_hand.js
-tools/merge_contributions.py   helpers' exports → src/data_community.js + audio/ + review/community-report.md
-contributions/       what helpers exported from their devices (source of all community content, CC BY-SA)
+tools/merge_contributions.py   contributions → review rules → src/data_community.js + audio/ + review/queue.json + report
+tools/make_key.py    makes a super-helper key (link + line for the Worker secret SUPER_KEYS)
+contributions/       inbox/ (sent from the app), unreviewed/ (hand-uploaded, untrusted), other folders (maintainer, trusted)
+worker/              the receiving Cloudflare Worker for "Send" + tests + local dev server (README.md = setup)
+config.json          Worker address (sendUrl), review queue URL, helper guide URL – injected as CONFIG by build.py
 sw.js                service worker (VERSION/AUDIO are set by the deploy workflow)
 tests/               pytest + Playwright, ~3 minutes, see tests/README.md
-.github/workflows/   deploy.yml (merge, build, publish), tests.yml
-index.html, audio/*, audio/manifest.json, .cache/   generated, git-ignored
+.github/workflows/   deploy.yml (merge, build, tests, publish), tests.yml, inbox.yml (check + merge each send)
+index.html, audio/*, audio/manifest.json, review/queue.json, review/audio/, .cache/   generated, git-ignored
 MD/                  Philipp's private notes, git-ignored
 ```
 
@@ -59,12 +63,22 @@ MD/                  Philipp's private notes, git-ignored
   (`S.set.entts`) and the Swahili voice for Dholuo (`S.set.sw`). Shipped files carry a fingerprint (`ext:hash` in the
   manifest, `?v=hash` in the URL), so updates only download changed recordings.
 - **Storage.** `localStorage['np2']`: profiles, settings, local edits, added words, helper name/consent, device id,
-  last export. IndexedDB `np_audio` / store `a`: recordings keyed `id|lang`. Nothing leaves the device except an
-  explicit export by a helper. No accounts, no analytics, no tracking – keep it that way.
+  last export/send, super-helper key (`S.sup`), review answers (`S.rev`). IndexedDB `np_audio` / store `a`: recordings
+  keyed `id|lang`. Nothing leaves the device except an explicit send or export by a helper. No accounts, no analytics,
+  no tracking – keep it that way.
 - **Skin tone.** `tone()` adds the darkest skin tone to every people/hand emoji (switchable in settings). Wrap new
   people/hand emoji in UI strings with `tone()`.
-- **Community data.** `merge_contributions.py`: newest version per entry wins; disagreements, notes and helpers are
-  listed in `review/community-report.md`; recordings are trimmed and loudness-normalised with ffmpeg.
+- **Community data – send and review (v5).** App “Send” → `worker/somo-inbox.js` (checks size/consent, verifies the
+  super-helper key, writes `role` into the file, strips any role/decisions sent by normal helpers) → one pull request
+  per send into `contributions/inbox/` → `inbox.yml` (validate, build, all tests, squash-merge, start deploy).
+  `merge_contributions.py` applies **always review**: live are only (a) work of a super-helper for that language
+  (Dholuo = text, new words, Dholuo audio; English = English audio), (b) suggestions a super-helper of that language
+  approved or corrected (`decisions` in their files: `{c, a: ok|no|fix, v, at}`), (c) maintainer uploads outside
+  `inbox/`/`unreviewed/`. Everything else goes to `review/queue.json` (+ polished audio in `review/audio/`), published
+  with the site; the SW never caches `/review/`. Change ids `c` = sha1(kind|key|device|ts|value)[:12], so re-sends dedupe.
+  Newest accepted version wins; pending suggestions older than or equal to the live one are dropped as superseded.
+  Super-helpers' apps fetch the queue when online, show “🔔 N”, and send answers with the next “Send”.
+  Recordings are trimmed and loudness-normalised with ffmpeg.
 
 ## 4. Decisions and why (please keep unless there is a good reason)
 - **Dholuo literacy first, then English.** Dholuo is written almost as spoken; children learn decoding with words they
@@ -127,31 +141,28 @@ answer the full sentence with all punctuation is shown. Distractors are compared
 - Progress lives only in the browser storage of one device; clearing browser data deletes it.
 
 ## 8. Tasks for a coding agent (in this order)
-1. **Merge v4.2 and verify the deploy.** Actions green, live site works offline (airplane mode), voices counter in
+1. **Merge v5.0 and verify the deploy.** Actions green, live site works offline (airplane mode), voices counter in
    Helpers shows ✓. Clean up: `git rm --cached index.html audio/manifest.json`, `git rm tools/pack_to_audio.py` if still there.
-2. **Make tests gate the deploy.** `tests.yml` already runs on push/PR. Make `deploy.yml` depend on tests passing
-   (or run them inside the deploy job) so a broken build or a broken helper file never goes live.
+2. **Set up the Worker with Philipp** (worker/README.md), put its address into `config.json`, make the two super-helper
+   keys, send one test correction and one test recording from a phone on mobile data, check the whole path.
+   (Tests already gate the deploy since v5.0.)
 3. **Independent review with fresh eyes** (report findings, fix what is clearly a bug):
    performance on low-end Android (2 GB RAM, Chrome), memory of the tracing canvas, IndexedDB/storage quota with
    thousands of recordings, service-worker update edge cases, export file size limits, accessibility (contrast,
    touch target sizes), readability of the dense code for future volunteers.
-4. **Contribution review step** (see section 9).
+4. **Review step follow-ups** (section 9 is implemented in v5.0): maybe batch many sends into fewer pull requests
+   during big recording days; simple automatic flags for the reviewer (silent/very short recordings, URLs, digits).
 5. **Aggregate reading checks:** include `p.checks` (anonymised: avatar + name chosen by the child) in the helper
    export and summarise them in `review/community-report.md` (per device, over time).
 6. **Android APK** (Trusted Web Activity / Bubblewrap) for sharing by memory card or Bluetooth without internet.
 
-## 9. Design idea: reviewing helpers' contributions before they go live
-Helpers send export files (via WhatsApp etc.); Philipp uploads them to `contributions/`. Today the merge is automatic
-(newest wins). For wider use, add a review step:
-- **Uploads go through pull requests**, not straight to `main`. CI runs the merge in report mode and posts
-  `community-report.md` as a PR comment.
-- **Automatic sanity checks** in `merge_contributions.py`: recordings that are silent, too short (< 0.3 s) or too long
-  (> 8 s), clipped; corrections that are empty, much longer than the original, contain digits/URLs/obvious English
-  where Dholuo is expected, or change many entries in seconds; unknown device ids.
-- **`contributions/decisions.json`** (proposed): explicit choices the merge honours, e.g.
-  `{"reject": ["<entry-id>@<device>", "<id>|<lang>@<device>"], "prefer": {"<entry-id>": "<device>"}, "block_devices": ["…"]}`.
-  A human or a reviewing agent resolves disagreements and pranks by editing this file in the PR.
-- **A reviewing agent** (e.g. Claude Code GitHub Action on PRs touching `contributions/`) checks plausibility of text
-  corrections against the original and the notes, proposes `decisions.json` entries, and leaves audio judgements to
-  people (an agent cannot reliably judge a Dholuo recording). Trusted helpers/devices could be auto-approved.
-- **On the device**, a trusted local reviewer (teacher) could get a “listen and approve” mode before exporting.
+## 9. Review of helpers' contributions (implemented in v5.0)
+See “Community data – send and review” in section 3, README.md and worker/README.md. Decisions with reasons:
+- **Always review** (Philipp's decision): pranks must never reach children; after the big recording session with the
+  Dholuo super-helper only small amounts are expected, so review effort stays small.
+- **Separate super-helpers per language**: Dholuo (native speaker) and English (Philipp). An English super-helper's
+  Dholuo text goes to the Dholuo super-helper like anyone else's.
+- **No AI judge and no home server**: decisions about Dholuo and voices are made by people; plausibility rules are
+  deterministic. A Claude GitHub Action could later summarise or flag, but must not decide (prompt injection risk from
+  untrusted submissions). The receiving point is a stateless Worker, not a polling agent.
+- **Notification = “🔔 N to check”** in the super-helper's app when online (no push service).

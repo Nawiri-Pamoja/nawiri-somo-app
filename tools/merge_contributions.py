@@ -1,18 +1,30 @@
 #!/usr/bin/env python3
-"""Merges everything helpers exported from the app into the published build.
+"""Merges everything helpers sent from the app into the published build – after review.
 
-   Input:  contributions/**/*.txt or *.json   files made with "Export everything" in the app's helper area
-                                               (older "corrections" and "voices" exports work too)
-           contributions/audio/luo/<id>.<ext>  optional: recordings made outside the app (they win)
-   Output: src/data_community.js               corrections, new words, thank-you list (read by build.py)
-           audio/luo/, audio/en/, audio/manifest.json   the recordings, served with the app
-           review/community-report.md          what came in, by whom, and where helpers disagree
+   Input:  contributions/inbox/**      files sent with "Send" in the app (via the receiving Worker, see worker/).
+                                       The Worker adds "role" when the sender used a super-helper key.
+           contributions/unreviewed/** exported files from unknown helpers that someone uploaded by hand
+           contributions/** (all other places)   files uploaded by the maintainer: trusted, go live directly
+           contributions/audio/<lang>/<id>.<ext> optional: recordings made outside the app (trusted, they win)
+   Output: src/data_community.js       accepted corrections, new words, thank-you list (read by build.py)
+           audio/luo/, audio/en/, audio/manifest.json   accepted recordings, served with the app
+           review/queue.json, review/audio/            what still waits for a super-helper (shown in their app)
+           review/community-report.md  what came in, by whom, what waits, what was rejected
+
+   Review rules ("always review"):
+   - A change goes live only if it comes from a super-helper for that language (Dholuo: text, new words and
+     Dholuo recordings; English: English recordings), from a trusted maintainer upload, or a super-helper
+     approved it in the app ("decisions" in their sent files).
+   - Everything else waits in review/queue.json. Super-helpers answer yes / no / "correct is: …" / pick the
+     better recording. A super-helper's own work and decisions win over normal helpers.
+   - Among accepted versions of the same entry the newest wins. Suggestions older than the live version, or
+     equal to it, are dropped as superseded.
 
    Recordings are polished if ffmpeg is installed: silence at start and end cut off, all at the same loudness,
    saved as small .m4a files (cached in .cache/audio, so later builds are fast). NP_NO_POLISH=1 switches this off.
    Rules: for the same entry the newest correction wins; disagreements are listed in the report.
    build.py runs this automatically. Usage on its own: python3 tools/merge_contributions.py"""
-import base64, glob, hashlib, json, os, re, shutil, subprocess, sys, tempfile
+import base64, copy, glob, hashlib, json, os, re, shutil, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 
@@ -50,45 +62,99 @@ def main(root=ROOT, quiet=False):
     say = (lambda *a: None) if quiet else print
     cdir = os.path.join(root, 'contributions')
     files = sorted(glob.glob(os.path.join(cdir, '**', '*.txt'), recursive=True) + glob.glob(os.path.join(cdir, '**', '*.json'), recursive=True))
-    edits, variants, added, audio, people, skipped = {}, {}, {}, {}, {}, []
-    def credit(name, what):
-        name = txt(name, 40)
-        if name: people.setdefault(name, {'edits': 0, 'words': 0, 'voices': 0})[what] += 1
+    cands, decs, skipped, nfiles = {}, {}, [], 0        # cands: (kind, key) -> {c: candidate}; decs: c -> decision
+    def trust(rel, d):
+        top = rel.split(os.sep)[0]
+        if top == 'unreviewed': return set(), ''
+        if top == 'inbox':
+            r = d.get('role')
+            if isinstance(r, dict) and isinstance(r.get('langs'), list): return {l for l in r['langs'] if l in ('luo', 'en')}, txt(r.get('name'), 40)
+            return set(), ''
+        return {'luo', 'en'}, 'maintainer'
+    def add(kind, key, lang, ts, by, dev, langs, val, h, src):
+        c = hashlib.sha1(('%s|%s|%s|%s|%s' % (kind, key, dev, ts, h)).encode()).hexdigest()[:12]
+        cands.setdefault((kind, key), {})[c] = {'c': c, 'kind': kind, 'key': key, 'lang': lang, 'ts': ts, 'by': by, 'trusted': lang in langs, 'val': val, 'src': src}
     for f in files:
-        rel = os.path.relpath(f, root)
+        rel = os.path.relpath(f, cdir)
+        if rel.split(os.sep)[0] == 'audio': continue
         try: d = json.load(open(f, encoding='utf-8-sig'))
         except Exception: skipped.append(rel + ' (not readable)'); continue
         app = d.get('app') if isinstance(d, dict) else None
         if app not in ('nawiri-pamoja-contrib', 'nawiri-pamoja-edits', 'nawiri-pamoja-audio'): skipped.append(rel + ' (not from the app)'); continue
-        fat, fby = ms(d.get('at')), txt(d.get('by'), 40)
+        nfiles += 1
+        fat, fby, dev = ms(d.get('at')), txt(d.get('by'), 40), txt(d.get('device'), 24) or rel
+        langs, sname = trust(rel, d)
         for k, e in (d.get('edits') or {}).items():
             if not IDRE.match(str(k)) or not isinstance(e, dict) or not txt(e.get('luo'), 300): continue
-            e2 = {'luo': txt(e['luo'], 300), 'status': 'corrected' if e.get('status') == 'corrected' else 'confirmed',
-                  'note': txt(e.get('note'), 300), 'at': int(e.get('at') or fat or 0), 'by': txt(e.get('by'), 40) or fby}
-            variants.setdefault(k, []).append(e2); credit(e2['by'], 'edits')
-            if k not in edits or e2['at'] >= edits[k]['at']: edits[k] = e2
+            v = {'luo': txt(e['luo'], 300), 'status': 'corrected' if e.get('status') == 'corrected' else 'confirmed', 'note': txt(e.get('note'), 300)}
+            add('edit', k, 'luo', int(e.get('at') or fat or 0), txt(e.get('by'), 40) or fby, dev, langs, v, v['luo'], rel)
         for w in d.get('added') or []:
             if not isinstance(w, dict) or not txt(w.get('en'), 80) or not txt(w.get('luo'), 80): continue
-            w2 = {'en': txt(w['en'], 80), 'luo': txt(w['luo'], 80), 'pic': txt(w.get('pic'), 8), 'at': int(w.get('at') or fat or 0), 'by': txt(w.get('by'), 40) or fby}
-            key = w2['en'].lower(); credit(w2['by'], 'words')
-            if key not in added or w2['at'] >= added[key]['at']: added[key] = w2
+            v = {'en': txt(w['en'], 80), 'luo': txt(w['luo'], 80), 'pic': txt(w.get('pic'), 8)}
+            add('word', v['en'].lower(), 'luo', int(w.get('at') or fat or 0), txt(w.get('by'), 40) or fby, dev, langs, v, v['luo'], rel)
         for k, v in (d.get('audio') or {}).items():
             m = re.match(r'^([a-z0-9_-]{1,80})\|(luo|en)$', str(k))
             if not m or not isinstance(v, dict) or not isinstance(v.get('data'), str) or len(v['data']) > MAX_AUDIO: continue
             ext = EXT.get(str(v.get('mime', '')).split(';')[0].strip().lower())
             if not ext: continue
-            ts = int(v.get('ts') or fat or 0); credit(txt(v.get('by'), 40) or fby, 'voices')
-            if k not in audio or ts >= audio[k]['ts']: audio[k] = {'id': m.group(1), 'lang': m.group(2), 'ext': ext, 'ts': ts, 'data': v['data'], 'by': txt(v.get('by'), 40) or fby}
-    # write recordings (generated folders are rebuilt every time)
+            a = {'id': m.group(1), 'lang': m.group(2), 'ext': ext, 'data': v['data']}
+            add('audio', k, m.group(2), int(v.get('ts') or fat or 0), txt(v.get('by'), 40) or fby, dev, langs, a, hashlib.sha1(v['data'].encode()).hexdigest()[:10], rel)
+        if langs:                                   # answers from a super-helper's review screen
+            for x in d.get('decisions') or []:
+                if not isinstance(x, dict) or not re.match(r'^[0-9a-f]{12}$', str(x.get('c', ''))) or x.get('a') not in ('ok', 'no', 'fix'): continue
+                at = int(x.get('at') or fat or 0)
+                if x['c'] not in decs or at >= decs[x['c']]['at']:
+                    decs[x['c']] = {'a': x['a'], 'v': txt(x.get('v'), 300), 'at': at, 'by': sname or fby, 'langs': langs}
+    # decide what is live, what waits, what was rejected
+    live, queue, rejected, superseded, people = {}, [], [], 0, {}
+    def credit(name, what):
+        name = txt(name, 40)
+        if name and name != 'maintainer': people.setdefault(name, {'edits': 0, 'words': 0, 'voices': 0, 'reviews': 0})[what] += 1
+    for x in decs.values(): credit(x['by'], 'reviews')
+    for (kind, key), cs in sorted(cands.items()):
+        acc, wait = [], []
+        for cd in cs.values():
+            dec = decs.get(cd['c'])
+            if dec and cd['lang'] not in dec['langs']: dec = None
+            if cd['trusted'] or (dec and dec['a'] == 'ok'): acc.append(cd)
+            elif dec and dec['a'] == 'fix' and kind != 'audio' and dec['v']:
+                f2 = copy.deepcopy(cd); f2['val']['luo'] = dec['v']; f2['ts'] = max(cd['ts'], dec['at']); f2['fixed'] = dec['by']
+                if kind == 'edit': f2['val']['status'] = 'corrected'
+                acc.append(f2)
+            elif dec: rejected.append((cd, dec['by']))
+            else: wait.append(cd)
+        best = max(acc, key=lambda x: x['ts']) if acc else None
+        if best:
+            live[(kind, key)] = best
+            for cd in acc: credit(cd['by'], {'edit': 'edits', 'word': 'words', 'audio': 'voices'}[kind])
+        keep = [cd for cd in wait if not best or (cd['ts'] > best['ts'] and (kind == 'audio' or cd['val']['luo'] != best['val']['luo']))]
+        superseded += len(wait) - len(keep)
+        if keep:
+            keep.sort(key=lambda x: x['ts'])
+            item = {'q': kind + ':' + key, 'kind': kind, 'lang': keep[0]['lang'], 'id': key.split('|')[0] if kind != 'word' else '', 'opts': []}
+            if kind == 'edit': item['now'] = best['val']['luo'] if best else ''
+            if kind == 'audio': item['now'] = bool(best)
+            for cd in keep:
+                o = {'c': cd['c'], 'by': cd['by'], 'at': cd['ts']}
+                if kind == 'audio': o['url'] = 'review/audio/%s.%s' % (cd['c'], cd['val']['ext'])
+                else: o.update({k: v for k, v in cd['val'].items() if v})
+                item['opts'].append(o)
+            queue.append(item)
+    # recordings: live ones into audio/, waiting ones into review/audio/ (generated folders are rebuilt every time)
     manifest = {'luo': {}, 'en': {}}
-    for lang in ('luo', 'en'):
-        d = os.path.join(root, 'audio', lang); os.makedirs(d, exist_ok=True)
+    for sub in ('audio/luo', 'audio/en', 'review/audio'):
+        d = os.path.join(root, sub); os.makedirs(d, exist_ok=True)
         for f in os.listdir(d):
             if f != '.keep': os.remove(os.path.join(d, f))
     jobs = []
-    for a in audio.values():
-        try: jobs.append((a['lang'], a['id'], base64.b64decode(a['data'], validate=True), a['ext']))
+    def job(dest, name, a):
+        try: jobs.append((dest, name, base64.b64decode(a['data'], validate=True), a['ext']))
         except Exception: skipped.append('recording %s|%s (damaged)' % (a['id'], a['lang']))
+    for (kind, key), cd in live.items():
+        if kind == 'audio': job(cd['val']['lang'], cd['val']['id'], cd['val'])
+    for item in queue:
+        if item['kind'] == 'audio':
+            for o in item['opts']: job('review', o['c'], cands[('audio', item['q'][6:])][o['c']]['val'])
     for lang in ('luo', 'en'):                   # recordings made outside the app win over app recordings
         for f in sorted(glob.glob(os.path.join(cdir, 'audio', lang, '*'))):
             base, ext = os.path.splitext(os.path.basename(f)); ext = ext.lstrip('.').lower()
@@ -97,43 +163,54 @@ def main(root=ROOT, quiet=False):
     cache = os.path.join(root, '.cache', 'audio')
     with ThreadPoolExecutor(max_workers=os.cpu_count() or 2) as pool:
         done = list(pool.map(lambda j: (j[0], j[1]) + polish(j[2], j[3], cache), jobs))
-    for lang, id_, data, ext in done:
-        open(os.path.join(root, 'audio', lang, id_ + '.' + ext), 'wb').write(data)
-        manifest[lang][id_] = ext + ':' + hashlib.sha1(data).hexdigest()[:8]    # fingerprint: devices fetch a file again only when it changed
+    for dest, name, data, ext in done:
+        if dest == 'review':
+            open(os.path.join(root, 'review', 'audio', name + '.' + ext), 'wb').write(data)
+            for item in queue:
+                for o in item['opts']:
+                    if o['c'] == name: o['url'] = 'review/audio/%s.%s?v=%s' % (name, ext, hashlib.sha1(data).hexdigest()[:8])
+            continue
+        open(os.path.join(root, 'audio', dest, name + '.' + ext), 'wb').write(data)
+        manifest[dest][name] = ext + ':' + hashlib.sha1(data).hexdigest()[:8]    # fingerprint: devices fetch a file again only when it changed
     for lang in manifest: manifest[lang] = dict(sorted(manifest[lang].items()))
     open(os.path.join(root, 'audio', 'manifest.json'), 'w').write(json.dumps(manifest, indent=1) + '\n')
+    order = {'edit': 0, 'word': 1, 'audio': 2}
+    queue.sort(key=lambda i: (order[i['kind']], i['q']))
+    open(os.path.join(root, 'review', 'queue.json'), 'w', encoding='utf-8').write(json.dumps({'v': 1, 'at': datetime.now(timezone.utc).isoformat()[:19] + 'Z', 'items': queue}, ensure_ascii=False, indent=0) + '\n')
     # the data file read by the app
     names = sorted(people, key=lambda n: (-sum(people[n].values()), n.lower()))
-    E = {k: {x: edits[k][x] for x in ('luo', 'status', 'note') if edits[k][x]} for k in sorted(edits)}
-    A = [{x: w[x] for x in ('en', 'luo', 'pic') if w[x]} for w in sorted(added.values(), key=lambda w: w['en'].lower())]
+    E = {k: {x: cd['val'][x] for x in ('luo', 'status', 'note') if cd['val'].get(x)} for (kind, k), cd in sorted(live.items()) if kind == 'edit'}
+    A = [{x: cd['val'][x] for x in ('en', 'luo', 'pic') if cd['val'].get(x)} for (kind, k), cd in sorted(live.items()) if kind == 'word']
     js = lambda o: json.dumps(o, ensure_ascii=False).replace('</', '<\\/')
     lines = ['/* GENERATED by tools/merge_contributions.py from contributions/ – do not edit by hand.',
-             '   Corrections, new words and the thank-you list from native speakers. Licence: CC BY-SA 4.0. */',
+             '   Reviewed corrections, new words and the thank-you list from native speakers. Licence: CC BY-SA 4.0. */',
              'const COMMUNITY = {', ' edits: {'] + ['  %s: %s,' % (js(k), js(v)) for k, v in E.items()] + \
             [' },', ' added: ['] + ['  %s,' % js(w) for w in A] + [' ],', ' by: %s' % js(names), '};', '']
     open(os.path.join(root, 'src', 'data_community.js'), 'w', encoding='utf-8').write('\n'.join(lines))
     # report for the team
-    conf = {k: v for k, v in variants.items() if len({x['luo'] for x in v}) > 1}
+    nq = {l: sum(len(i['opts']) for i in queue if i['lang'] == l) for l in ('luo', 'en')}
     rep = ['# Community contributions', '', 'Generated by `tools/merge_contributions.py` from `contributions/` – do not edit by hand.', '',
-           '- Files read: %d' % len(files), '- Checked or corrected entries: %d' % len(E), '- New words: %d' % len(A),
-           '- Recordings: %d Dholuo, %d English' % (len(manifest['luo']), len(manifest['en'])), '']
+           '- Files read: %d' % nfiles, '- Live: %d checked or corrected entries, %d new words, %d Dholuo and %d English recordings' % (len(E), len(A), len(manifest['luo']), len(manifest['en'])),
+           '- Waiting for a super-helper: %d Dholuo, %d English' % (nq['luo'], nq['en']), '- Rejected by super-helpers: %d · superseded: %d' % (len(rejected), superseded), '']
     if names:
-        rep += ['## Erokamano – thank you', '', '| Name | checked/corrected | words | recordings (sent) |', '|---|---|---|---|']
-        rep += ['| %s | %d | %d | %d |' % (n, people[n]['edits'], people[n]['words'], people[n]['voices']) for n in names] + ['']
-    if conf:
-        rep += ['## Helpers disagree (the newest one is used – please decide)', '', '| Entry | Versions (newest last) |', '|---|---|']
-        for k in sorted(conf):
-            vs = sorted(conf[k], key=lambda x: x['at'])
-            rep.append('| `%s` | %s |' % (k, ' → '.join('%s (%s)' % (x['luo'].replace('|', '/'), x['by'] or '?') for x in vs)))
+        rep += ['## Erokamano – thank you', '', '| Name | checked/corrected | words | recordings | reviews |', '|---|---|---|---|---|']
+        rep += ['| %s | %d | %d | %d | %d |' % (n, people[n]['edits'], people[n]['words'], people[n]['voices'], people[n]['reviews']) for n in names] + ['']
+    if queue:
+        rep += ['## Waiting for review', '', '| Entry | Suggestions (oldest first) |', '|---|---|']
+        for i in queue:
+            rep.append('| `%s` | %s |' % (i['q'], ' · '.join(('%s (%s)' % (o.get('luo', '🎙️'), o['by'] or '?')).replace('|', '/') for o in i['opts'])))
         rep.append('')
-    notes = [(k, e) for k, e in sorted(edits.items()) if e['note']]
+    notes = [(k, cd) for (kind, k), cd in sorted(live.items()) if kind == 'edit' and cd['val'].get('note')]
     if notes:
         rep += ['## Notes from helpers', '', '| Entry | Dholuo | Note | By |', '|---|---|---|---|']
-        rep += ['| `%s` | %s | %s | %s |' % (k, e['luo'].replace('|', '/'), e['note'].replace('|', '/'), e['by']) for k, e in notes] + ['']
+        rep += ['| `%s` | %s | %s | %s |' % (k, cd['val']['luo'].replace('|', '/'), cd['val']['note'].replace('|', '/'), cd['by']) for k, cd in notes] + ['']
+    if rejected:
+        rep += ['## Rejected', '', '| Entry | Suggestion | By | Rejected by |', '|---|---|---|---|']
+        rep += ['| `%s:%s` | %s | %s | %s |' % (cd['kind'], cd['key'], ('🎙️' if cd['kind'] == 'audio' else cd['val']['luo']).replace('|', '/'), cd['by'], who) for cd, who in rejected] + ['']
     if skipped: rep += ['## Skipped', ''] + ['- ' + s for s in skipped] + ['']
-    os.makedirs(os.path.join(root, 'review'), exist_ok=True)
     open(os.path.join(root, 'review', 'community-report.md'), 'w', encoding='utf-8').write('\n'.join(rep))
-    say('contributions: %d files, %d entries, %d words, %d recordings (%s), %d people, %d disagreements' % (len(files), len(E), len(A), len(manifest['luo']) + len(manifest['en']), 'polished' if FFMPEG else 'not polished: no ffmpeg', len(names), len(conf)))
+    say('contributions: %d files, live %d entries / %d words / %d recordings (%s), waiting %d, rejected %d, %d people' % (nfiles, len(E), len(A), len(manifest['luo']) + len(manifest['en']), 'polished' if FFMPEG else 'not polished: no ffmpeg', nq['luo'] + nq['en'], len(rejected), len(names)))
+    return {'live': live, 'queue': queue, 'rejected': rejected}
 
 if __name__ == '__main__':
     main()

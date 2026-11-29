@@ -116,28 +116,35 @@ text-to-speech voice reads English (and the Swahili voice reads Dholuo); both ca
 - One clear, calm voice per language is best: children get used to it. A Kenyan English speaker, for example a teacher,
   gives children the English they will hear at school.
 
-## How helpers' work gets into the app for everyone
+## How helpers' work gets into the app for everyone – with review
 
 ```
-device in the village ──“Export everything”──▶ one file ──WhatsApp / e-mail / upload──▶ contributions/ in this repo
-        ▲                                                                                        │
-        └──────────── every device gets it the next time it opens the app with internet ◀── deploy workflow builds
+helper taps “Send” ─▶ receiving Worker ─▶ pull request in contributions/inbox/ ─▶ checks + tests ─▶ merged, deployed
+                                                                                                      │
+   super-helper's app: “🔔 5 to check” ◀── review/queue.json ◀── tools/merge_contributions.py ◀────────┘
+        │ yes / no / “correct is …” / which recording is better
+        └─▶ “Send” ─▶ … ─▶ approved things go live; every device gets them the next time it opens with internet
 ```
 
-1. On each device, helpers enter their name and tick the agreement (CC BY-SA 4.0, names in the thank-you list), then
-   tap **Export what is new**. The file holds all corrections, own words and recordings of that device since the last export.
-   Devices can also **Import** each other's files, so one lead device can collect everything.
-2. Upload the files into `contributions/` (on github.com: open the folder → *Add file* → *Upload files* → *Commit*).
-   Any number of files, in any sub-folder, also repeated exports of the same device.
-3. The deploy workflow runs `build.py`, which runs `tools/merge_contributions.py`:
-   corrections and new words go into `src/data_community.js`, recordings into `audio/`, and
-   `review/community-report.md` (also shown in the workflow summary) lists who helped and **where helpers disagree**.
-   For the same entry the newest version wins.
-4. Checked entries lose their “not sure” mark, and recorded words and syllables are played instead of the Swahili voice.
-   Helpers appear in the app's thank-you list.
+1. Helpers enter their name, agree to the licence (CC BY-SA 4.0, names in the thank-you list) and tap **Send**.
+   The app checks the connection first: no internet → a hint (or save a file instead); mobile data → it says how many
+   MB and asks whether to send now or wait for Wi-Fi. Big sends go in parts, and nothing is lost if a part fails.
+2. The receiving Worker (`worker/`, a free Cloudflare Worker) stores each send as one file in `contributions/inbox/`
+   via a pull request. `.github/workflows/inbox.yml` checks it, runs all tests, merges it and starts the deploy.
+3. **Always review:** nothing a normal helper sends goes live by itself. `tools/merge_contributions.py` publishes only
+   - work of **super-helpers** for their language (Dholuo: text, new words, Dholuo recordings; English: English recordings),
+   - things a super-helper approved, and
+   - files the maintainer uploaded by hand into `contributions/` (outside `inbox/` and `unreviewed/`).
+   Everything else waits in `review/queue.json`. Super-helpers see “🔔 N to check” in their app and answer
+   *right / wrong / correct is …* or pick the better of several recordings. Their answers travel with their next **Send**.
+4. Super-helpers get a personal key: `python3 tools/make_key.py "Name" luo` (or `en`, `luo,en`) prints a link to send
+   them privately; opening it once on their device is enough. Keys are checked by the Worker, never stored in the app.
+5. Without internet for a long time, helpers can still **Save as a file** and send it by WhatsApp. Put such files into
+   `contributions/unreviewed/` (they then wait for review) – or anywhere else in `contributions/` if you trust them.
 
-Recordings made outside the app can go to `contributions/audio/luo/<entry-id>.m4a` (or .mp3, .ogg, .webm, .wav).
-The entry ids are in `review/dholuo-review.csv`.
+`review/community-report.md` (also in the workflow summary) lists who helped, what waits, what was rejected.
+Recordings made outside the app can go to `contributions/audio/luo/<entry-id>.m4a` (trusted, they win).
+Setting up the Worker: [worker/README.md](worker/README.md).
 
 ## Setting up a phone or tablet
 
@@ -158,11 +165,14 @@ Start with [docs/HANDOVER.md](docs/HANDOVER.md) (architecture, decisions, tasks)
 src/            the app: content (data_*.js), logic (app_*.js), styles (app.css), handwriting strokes (data_hand.js)
                 data_community.js is generated from contributions/ – do not edit it by hand
 build.py        merges contributions/ and builds index.html (one self-contained file, font included, not kept in git)
-tools/          make_font.py (school font from data_hand.js), merge_contributions.py (helpers' exports → app)
-contributions/  what helpers exported from their devices (the source of all community content)
+tools/          make_font.py (school font), merge_contributions.py (helpers' work → review → app), make_key.py (super-helper keys)
+contributions/  what helpers sent (inbox/), exported (unreviewed/) or the maintainer uploaded – source of all community content
+worker/         the receiving point for “Send” (Cloudflare Worker) + its tests
+config.json     the Worker's address (sendUrl) and the review queue
 icons/ manifest.webmanifest sw.js      served files; audio/ is generated
-.github/workflows/deploy.yml           on every push to main: merge, build, publish to GitHub Pages
-.github/workflows/tests.yml            on every push and pull request: plays every lesson, tracing, mastery, contributions, offline
+.github/workflows/deploy.yml           on every push to main: merge, build, run all tests, publish to GitHub Pages
+.github/workflows/tests.yml            on every push and pull request: every lesson, tracing, mastery, contributions, send + review, offline
+.github/workflows/inbox.yml            on every send from the app: check, test, merge, deploy
 tests/          pytest + Playwright tests (see tests/README.md)
 docs/HANDOVER.md                       for developers and coding agents
 ```

@@ -1,0 +1,93 @@
+"""Review rules of tools/merge_contributions.py: normal helpers always wait for a super-helper of that language,
+   super-helpers go live directly, their answers decide, pranks never reach children. No browser needed."""
+import base64, json, os, sys, pathlib
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / 'tools'))
+os.environ['NP_NO_POLISH'] = '1'
+import merge_contributions as M
+
+WAV = base64.b64encode(b'RIFF' + b'\0' * 200).decode()
+
+def contrib(root, where, name, by, dev, edits=None, added=None, audio=None, decisions=None, role=None):
+    d = {'app': 'nawiri-pamoja-contrib', 'v': 1, 'at': '2026-12-01T10:00:00Z', 'by': by, 'device': dev, 'consent': True,
+         'edits': edits or {}, 'added': added or [], 'audio': audio or {}}
+    if decisions is not None: d['decisions'] = decisions
+    if role: d['role'] = role
+    p = root / 'contributions' / where; p.mkdir(parents=True, exist_ok=True)
+    (p / name).write_text(json.dumps(d))
+
+def setup(tmp):
+    for s in ('src', 'audio/luo', 'audio/en', 'review'): (tmp / s).mkdir(parents=True, exist_ok=True)
+    return tmp
+
+def ids(queue): return {i['q']: [o['c'] for o in i['opts']] for i in queue}
+
+def test_normal_helpers_wait_super_helpers_go_live(tmp_path):
+    r = setup(tmp_path)
+    contrib(r, 'inbox', 'a.json', 'Prankster', 'd1', edits={'ani_dog': {'luo': 'rude word', 'at': 100}},
+            audio={'ani_dog|luo': {'mime': 'audio/wav', 'ts': 100, 'data': WAV}, 'ani_dog|en': {'mime': 'audio/wav', 'ts': 100, 'data': WAV}},
+            added=[{'en': 'mango juice', 'luo': 'pi maembe', 'at': 100}])
+    contrib(r, 'inbox', 'b.json', 'Achieng', 'd2', edits={'ani_cat': {'luo': 'paka', 'status': 'corrected', 'at': 200}},
+            audio={'ani_cat|luo': {'mime': 'audio/wav', 'ts': 200, 'data': WAV}}, role={'name': 'Achieng', 'langs': ['luo']})
+    contrib(r, 'inbox', 'c.json', 'Philipp', 'd3', edits={'ani_cow': {'luo': 'dhiang', 'at': 300}},
+            audio={'ani_cat|en': {'mime': 'audio/wav', 'ts': 300, 'data': WAV}}, role={'name': 'Philipp', 'langs': ['en']})
+    out = M.main(r, quiet=True)
+    live = {k for k in out['live']}
+    assert ('edit', 'ani_cat') in live and ('audio', 'ani_cat|luo') in live and ('audio', 'ani_cat|en') in live
+    assert ('edit', 'ani_dog') not in live and ('audio', 'ani_dog|luo') not in live and ('word', 'mango juice') not in live
+    assert ('edit', 'ani_cow') not in live                 # the English super-helper cannot approve Dholuo text
+    q = {i['q']: i for i in out['queue']}
+    assert set(q) == {'edit:ani_dog', 'edit:ani_cow', 'word:mango juice', 'audio:ani_dog|luo', 'audio:ani_dog|en'}
+    assert q['audio:ani_dog|en']['lang'] == 'en' and q['edit:ani_cow']['lang'] == 'luo'
+    js = (r / 'src' / 'data_community.js').read_text()
+    assert 'paka' in js and 'rude word' not in js and 'pi maembe' not in js
+    assert (r / 'audio' / 'luo' / 'ani_cat.wav').exists() and not (r / 'audio' / 'luo' / 'ani_dog.wav').exists()
+    assert len(list((r / 'review' / 'audio').iterdir())) == 2
+    assert json.loads((r / 'review' / 'queue.json').read_text())['items']
+
+def test_decisions_of_the_right_language_decide(tmp_path):
+    r = setup(tmp_path)
+    contrib(r, 'inbox', 'a.json', 'Mary', 'd1', edits={'ani_dog': {'luo': 'guok', 'at': 100}, 'ani_ant': {'luo': 'kich', 'at': 100}},
+            added=[{'en': 'mango juice', 'luo': 'pi maembe', 'at': 100}],
+            audio={'ani_dog|en': {'mime': 'audio/wav', 'ts': 100, 'data': WAV}})
+    contrib(r, 'inbox', 'b.json', 'Otieno', 'd2', audio={'ani_dog|en': {'mime': 'audio/wav', 'ts': 150, 'data': WAV + 'AAAA'}})
+    q = ids(M.main(r, quiet=True)['queue'])
+    assert len(q['audio:ani_dog|en']) == 2                # two recordings: pick the better one
+    dog, ant, word = q['edit:ani_dog'][0], q['edit:ani_ant'][0], q['word:mango juice'][0]
+    a1, a2 = q['audio:ani_dog|en']
+    # a Dholuo super-helper answers the Dholuo items, and (wrongly) also tries the English recording
+    contrib(r, 'inbox', 'c.json', 'Achieng', 'd3', role={'name': 'Achieng', 'langs': ['luo']},
+            decisions=[{'c': dog, 'a': 'ok', 'at': 500}, {'c': ant, 'a': 'fix', 'v': 'kich mathindo', 'at': 500},
+                       {'c': word, 'a': 'no', 'at': 500}, {'c': a1, 'a': 'ok', 'at': 500}])
+    # a normal helper cannot decide anything
+    contrib(r, 'inbox', 'd.json', 'Nobody', 'd4', decisions=[{'c': word, 'a': 'ok', 'at': 600}])
+    out = M.main(r, quiet=True)
+    assert out['live'][('edit', 'ani_dog')]['val']['luo'] == 'guok'
+    assert out['live'][('edit', 'ani_ant')]['val'] == {'luo': 'kich mathindo', 'status': 'corrected', 'note': ''}
+    assert ('word', 'mango juice') not in out['live'] and len(out['rejected']) == 1
+    assert ('audio', 'ani_dog|en') not in out['live'] and set(ids(out['queue'])) == {'audio:ani_dog|en'}
+    # the English super-helper picks the second recording
+    contrib(r, 'inbox', 'e.json', 'Philipp', 'd5', role={'name': 'Philipp', 'langs': ['en']},
+            decisions=[{'c': a2, 'a': 'ok', 'at': 700}, {'c': a1, 'a': 'no', 'at': 700}])
+    out = M.main(r, quiet=True)
+    assert out['live'][('audio', 'ani_dog|en')]['c'] == a2 and out['queue'] == []
+    rep = (r / 'review' / 'community-report.md').read_text()
+    assert 'Achieng' in rep and 'Rejected' in rep and 'Nobody' not in rep
+
+def test_super_helper_wins_and_old_suggestions_are_superseded(tmp_path):
+    r = setup(tmp_path)
+    contrib(r, 'inbox', 'a.json', 'Mary', 'd1', edits={'ani_dog': {'luo': 'gwok', 'at': 100}})
+    contrib(r, 'inbox', 'b.json', 'Achieng', 'd2', edits={'ani_dog': {'luo': 'guok', 'at': 200}}, role={'name': 'Achieng', 'langs': ['luo']})
+    contrib(r, 'inbox', 'c.json', 'Otieno', 'd3', edits={'ani_dog': {'luo': 'guok', 'status': 'confirmed', 'at': 300}})
+    out = M.main(r, quiet=True)
+    assert out['live'][('edit', 'ani_dog')]['val']['luo'] == 'guok' and out['queue'] == []   # older one superseded, same text dropped
+    contrib(r, 'inbox', 'd.json', 'Otieno', 'd3', edits={'ani_dog': {'luo': 'guogi', 'at': 400}})
+    q = M.main(r, quiet=True)['queue']
+    assert q[0]['now'] == 'guok' and q[0]['opts'][0]['luo'] == 'guogi'
+
+def test_maintainer_uploads_and_unreviewed_folder(tmp_path):
+    r = setup(tmp_path)
+    contrib(r, 'visit-2026', 'a.json', 'Mary', 'd1', edits={'ani_dog': {'luo': 'guok', 'at': 100}})       # uploaded by the maintainer
+    contrib(r, 'unreviewed', 'b.json', 'Stranger', 'd2', edits={'ani_cat': {'luo': 'paka', 'at': 100}},
+            role={'name': 'Fake', 'langs': ['luo', 'en']}, decisions=[])                              # a role in a file is ignored here
+    out = M.main(r, quiet=True)
+    assert ('edit', 'ani_dog') in out['live'] and ('edit', 'ani_cat') not in out['live'] and ids(out['queue']) .keys() == {'edit:ani_cat'}

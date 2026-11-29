@@ -16,7 +16,8 @@ Tap **Check the Dholuo**. For each entry you see the English and the Dholuo.
 - **Fix it** – write the Dholuo the way people really say it in your area. You can add a note (dialect, other word).
 - **Skip** – if you are not sure.
 
-Entries the author was unsure about come first. Children see your version at once.
+Entries the author was unsure about come first. On your own device you see your version at once. For all other
+devices a super-helper checks it first (see 8).
 
 ## 3. Record your voice
 Tap **Record Dholuo** or **Record English**.
@@ -33,10 +34,15 @@ Tap **Record Dholuo** or **Record English**.
 **Add our own word** – a word from your village, a food, a game, a place. It appears as “Our own words”.
 
 ## 5. Send your work
-Tap **Export what is new**. This makes one file with everything from this device since the last export
-(the first time: everything). Export often, for example every evening, so files stay small.
-Send it by WhatsApp or e-mail to the Nawiri Pamoja team. It will be put into the app for all children,
-everywhere. Another device can also open the file with **Import**.
+Tap **📤 Send**. Everything new from this device (corrections, words, recordings) goes straight to Nawiri Pamoja.
+- **No internet?** The app tells you. Nothing is lost – it stays on the device until you send it.
+- **Mobile data?** The app tells you how big it is (for example “about 4 MB”) and asks: send now, or wait for Wi-Fi.
+- Send often, for example every evening. Only what is new is sent, so it stays small.
+- No internet for a long time? **Save as a file** and send the file by WhatsApp or e-mail. Another device can open
+  such a file with **Import**.
+
+A super-helper checks everything before it goes into the app for all children. This protects the children
+from mistakes and from jokes. You see your own work on your device at once.
 
 ## 6. Reading check
 In **Learners**, tap **📏** next to a child. The child does a short check alone (about 5 minutes):
@@ -47,5 +53,17 @@ sit with the child, read the booklets together, or ask an older child to read wi
 ## 7. Reading together
 Children learn more when they are not alone. Let older children read the booklets with younger ones,
 and give the children paper and pencil to write the letters they learned on the device.
+
+## 8. Super-helpers (one or two trusted people per language)
+Super-helpers get a personal link from Nawiri Pamoja. Open it once on your device – the app remembers it.
+(Or type the key in **Helpers → Super-helpers**.) There are super-helpers for **Dholuo** and for **English**.
+- What you send yourself goes into the app directly (for your language).
+- When others sent something, you see **🔔 5 to check** on the first screen and in the helper area. Tap it:
+  - a correction or a new word: **✓ Right**, **✗ Wrong**, or **✎ Correct is …** and write it right;
+  - a recording: listen, then **✓ Good** or **✗ Not good**; if several people recorded the same thing,
+    listen to all and tap **✓ This one** at the best;
+  - **Later** if you are not sure; **↶ undo** if you tapped wrong.
+- At the end tap **📤 Send my answers**. With the next update the good things are in the app for everyone.
+- Your key is personal. Do not share it. If a device is lost, tell Nawiri Pamoja: the key can be switched off.
 
 Erokamano ahinya!

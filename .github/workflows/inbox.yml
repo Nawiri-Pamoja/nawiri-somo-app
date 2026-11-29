@@ -1,0 +1,58 @@
+name: Check what helpers sent
+
+# The receiving Worker (worker/somo-inbox.js) opens one pull request per "Send" from the app, on a branch
+# inbox/…, adding one file in contributions/inbox/. This workflow checks it, runs all tests, merges it and
+# starts the deploy. Review happens later and elsewhere: tools/merge_contributions.py puts everything from
+# normal helpers into review/queue.json, and only super-helpers' work or approvals go live.
+on:
+  pull_request:
+    paths: ['contributions/**']
+
+permissions:
+  contents: write
+  pull-requests: write
+  actions: write
+
+concurrency:
+  group: inbox-${{ github.event.pull_request.number }}
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Only files in contributions/inbox/, readable, from the app
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          files=$(gh pr view "${{ github.event.pull_request.number }}" --json files -q '.files[].path')
+          echo "$files"
+          if echo "$files" | grep -qv '^contributions/inbox/'; then echo "only_inbox=false" >> "$GITHUB_ENV"; else echo "only_inbox=true" >> "$GITHUB_ENV"; fi
+          for f in $(echo "$files" | grep '^contributions/inbox/' || true); do
+            python3 -c "import json,sys; d=json.load(open(sys.argv[1])); assert d.get('app')=='nawiri-pamoja-contrib' and d.get('consent') is True" "$f"
+          done
+      - name: Install
+        run: |
+          pip install --quiet pytest playwright fonttools
+          python -m playwright install --with-deps chromium
+      - name: Build and run all tests
+        run: |
+          python3 build.py
+          cat review/community-report.md >> "$GITHUB_STEP_SUMMARY"
+          python -m pytest -q tests
+      - name: Merge and publish (only pull requests opened by the app's Worker)
+        if: startsWith(github.head_ref, 'inbox/') && github.event.pull_request.head.repo.full_name == github.repository && env.only_inbox == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh pr merge "${{ github.event.pull_request.number }}" --squash --delete-branch
+          # a merge made with the workflow token does not start other workflows by itself, so start the deploy
+          gh workflow run deploy.yml --ref main

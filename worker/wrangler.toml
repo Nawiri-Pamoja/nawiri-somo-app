@@ -1,0 +1,10 @@
+# Deploy with:  npx wrangler deploy   (or paste somo-inbox.js into the Cloudflare dashboard, see README.md)
+name = "somo-inbox"
+main = "somo-inbox.js"
+compatibility_date = "2026-11-01"
+
+[vars]
+REPO = "Nawiri-Pamoja/nawiri-somo-app"
+ALLOW_ORIGINS = "https://somo.nawiri-pamoja.org"
+MAX_MB = "12"
+# Secrets (never put them here):  npx wrangler secret put GITHUB_TOKEN   /   SUPER_KEYS   /   NEXTCLOUD_PASS

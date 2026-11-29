@@ -1,0 +1,5 @@
+{
+  "sendUrl": "",
+  "queueUrl": "review/queue.json",
+  "guideUrl": "https://github.com/Nawiri-Pamoja/nawiri-somo-app/blob/main/HELPERS.md"
+}

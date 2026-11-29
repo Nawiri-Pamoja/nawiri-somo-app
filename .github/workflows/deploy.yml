@@ -27,6 +27,10 @@ jobs:
         with:
           python-version: '3.12'
 
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
       - name: Keep polished recordings between runs
         uses: actions/cache@v4
         with:
@@ -42,12 +46,19 @@ jobs:
           python3 build.py
           cat review/community-report.md >> "$GITHUB_STEP_SUMMARY"
 
+      - name: Run all tests before publishing
+        run: |
+          pip install --quiet pytest playwright
+          python -m playwright install --with-deps chromium
+          python -m pytest -q tests
+
       - name: Assemble site (only the files the app needs)
         run: |
           set -euo pipefail
           mkdir _site
           cp index.html sw.js manifest.webmanifest _site/
           cp -r icons audio _site/
+          mkdir -p _site/review && cp review/queue.json _site/review/ && cp -r review/audio _site/review/   # waiting for super-helpers
           test -f _site/audio/manifest.json || { echo "::error::audio/manifest.json fehlt: der Service Worker würde sich nicht installieren"; exit 1; }
 
           # Cache-Versionen automatisch setzen
