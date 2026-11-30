@@ -161,11 +161,11 @@ answer the full sentence with all punctuation is shown. Distractors are compared
 - Progress lives only in the browser storage of one device; clearing browser data deletes it.
 
 ## 8. Tasks for a coding agent (in this order)
-1. **Merge v5.0 and verify the deploy.** Actions green, live site works offline (airplane mode), voices counter in
-   Helpers shows ✓. Clean up: `git rm --cached index.html audio/manifest.json`, `git rm tools/pack_to_audio.py` if still there.
-2. **Set up the Worker with Philipp** (worker/README.md), put its address into `config.json`, make the two super-helper
-   keys, send one test correction and one test recording from a phone on mobile data, check the whole path.
-   (Tests already gate the deploy since v5.0.)
+(Done: deploy verified, Worker set up, sending works since v5.3. More ideas, collected with Philipp, are in the
+claude.ai project doc `claude/todo-somo.md`, e.g. “settled” entries that need no more submissions.)
+1. **Check the issue path once for real** (v5.6): a “Something else” note from a phone → merged → issue with label
+   `feedback`; a passed-on note → admin's list → 🐙 → issue with comment.
+2. **Test the back gesture and the contribution menu on a real Android phone** (installed app, not only Chrome tab).
 3. **Independent review with fresh eyes** (report findings, fix what is clearly a bug):
    performance on low-end Android (2 GB RAM, Chrome), memory of the tracing canvas, IndexedDB/storage quota with
    thousands of recordings, service-worker update edge cases, export file size limits, accessibility (contrast,
