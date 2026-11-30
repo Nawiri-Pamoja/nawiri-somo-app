@@ -6,8 +6,8 @@
    tab to the path, from the path to the profiles. On the profile screen, back closes the app as before. */
 var NAVTRAP = false, NAVSKIP = 0;
 function backTarget() {
-  const m = $('modal'); if (m) return m.dataset.back === 'km' ? () => { closeModal(); kmSheet(); } : closeModal;
   if ($('tip')) return tipClose;
+  const m = $('modal'); if (m) return m.dataset.back === 'km' ? () => { closeModal(); kmSheet(); } : closeModal;
   switch (view) {
     case 'who': return null;
     case 'home': case 'newp': return () => go('who');
@@ -74,13 +74,17 @@ async function newCount() {
 function kmSheet() {
   const its = fbItems();
   sheet(`<div class="tt">Help make Somo better</div><p class="note">Thank you! You cannot break anything – everything is checked first.</p>
-    ${its.length ? `<p class="kmh">A word or a voice on this screen:</p>` : ''}
-    ${its.map(it => `<button class="ropt fbit" onclick="openEdit('${it.id}','km')"><span class="pic sm">${esc(it.pic)}</span><span class="rtx"><b>${esc(it.en || sayText(it, 'en') || '')}</b><small class="luo">${esc(luoOf(it) || '')}</small></span><span>✎</span></button>`).join('')}
+    ${its.map((it, n) => `${n === 1 ? '<p class="kmh">Also on this screen:</p>' : ''}<button class="btn alt wide kmw fbit ${n ? 'kmw2' : ''}" onclick="openEdit('${it.id}','km')"><span class="pic sm">${esc(it.pic)}</span><span class="kmt"><b>${esc(it.en || sayText(it, 'en') || '')}</b>${luoOf(it) ? `<span class="luo">${esc(luoOf(it))}</span>` : ''}${n ? '' : '<small>record · correct · add a note</small>'}</span><span class="kmpen">✎</span></button>`).join('')}
     <button class="btn alt wide kmb" onclick="kmOther('km')">💬 Something else<small>a mistake, an idea, a problem …</small></button>
-    <button class="btn alt wide kmb" onclick="QUICK=!QUICK;kmSheet();render()">✎ Quick edit: <b>${QUICK ? 'on' : 'off'}</b><small>${QUICK ? 'tap to turn off' : 'shows a ✎ on every exercise – straight to the word and back'}</small></button>
+    <div class="kmq"><button class="chip ${QUICK ? 'on' : ''}" onclick="QUICK=!QUICK;kmSheet();render()">✎ Quick edit: ${QUICK ? 'on' : 'off'}</button><button class="qhelp" onclick="kmQuickHelp()" aria-label="What is quick edit?">?</button></div>
     <div class="kmsend"><span>It goes with the next “Send”.<br>A super-helper looks at it.</span><button class="chip" onclick="closeModal();go('outbox',{lesson:true})"><span id="kmn">…</span> ›</button></div>`,
     [['Back to the lesson', 'closeModal()', 'alt']]);
   newCount().then(n => { if ($('kmn')) $('kmn').textContent = n ? n + ' to send' : 'Nothing to send yet'; });
+}
+function kmQuickHelp() {
+  tipClose(); const d = document.createElement('div'); d.id = 'tip'; d.className = 'tip'; d.onclick = tipClose;
+  d.innerHTML = `<span class="ti">✎</span><span class="tx">Quick edit puts a ✎ on every exercise. Tap it to go straight to the word – record, correct or add a note – and right back to the lesson. Handy for going through many lessons.<small>Tap here to close.</small></span>`;
+  document.body.appendChild(d);
 }
 function kmOther(from) {          // from: 'km' (inside a lesson) or 'helper' (helper area)
   sheet(`<div class="tt">Something else</div>
