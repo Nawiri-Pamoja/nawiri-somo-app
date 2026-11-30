@@ -33,8 +33,18 @@ Tap **Record Dholuo** or **Record English**.
 ## 4. Add your own words
 **Add our own word** – a word from your village, a food, a game, a place. It appears as “Our own words”.
 
+## 4b. Something wrong in a lesson? Tap ✎
+Go through the lessons like a child. In the top right corner of every exercise there is a small **✎**.
+(Children who tap it get the helper sum – or the PIN on a super-helper's device.) It shows everything on the screen:
+- tap a word to **correct the Dholuo** or **record a better voice** (Dholuo or English);
+- or write a short **note** – the picture is wrong, the voice is too fast, the exercise is confusing … – and choose
+  whether it is about Dholuo, English or something else. The right super-helper gets it.
+Then you are back in the lesson. Teachers: this is the best way to check the app.
+
 ## 5. Send your work
-Tap **📤 Send**. Everything new from this device (corrections, words, recordings) goes straight to Nawiri Pamoja.
+Tap **📤 Send**. First you see everything that is new on this device: corrections, new words, recordings
+(▶ to listen), notes and review answers. Tap 🗑 to take something out. Not sure yet? Just leave it and send
+another day – nothing is lost. **📤 Send all** sends it straight to Nawiri Pamoja.
 - **No internet?** The app tells you. Nothing is lost – it stays on the device until you send it.
 - **Mobile data?** The app tells you how big it is (for example “about 4 MB”) and asks: send now, or wait for Wi-Fi.
 - Send often, for example every evening. Only what is new is sent, so it stays small.

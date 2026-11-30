@@ -139,7 +139,9 @@ helper taps “Send” ─▶ receiving Worker ─▶ pull request in contributi
    *right / wrong / correct is …* or pick the better of several recordings. Their answers travel with their next **Send**.
 4. Super-helpers get a personal key: `python3 tools/make_key.py "Name" luo` (or `en`, `luo,en`) prints a link to send
    them privately; opening it once on their device is enough. Keys are checked by the Worker, never stored in the app.
-5. Without internet for a long time, helpers can still **Save as a file** and send it by WhatsApp. Put such files into
+5. Teachers and helpers can tap the small **✎** in any exercise to correct what is on the screen, record a better
+   voice or leave a note for the super-helpers. Before sending, **📤 Send** shows everything that would go out.
+6. Without internet for a long time, helpers can still **Save as a file** and send it by WhatsApp. Put such files into
    `contributions/unreviewed/` (they then wait for review) – or anywhere else in `contributions/` if you trust them.
 
 `review/community-report.md` (also in the workflow summary) lists who helped, what waits, what was rejected.

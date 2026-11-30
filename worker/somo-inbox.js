@@ -43,7 +43,8 @@ function check(d) {
   if (d.added && (!Array.isArray(d.added) || d.added.length > 1000)) return 'bad words';
   if (d.audio && (typeof d.audio !== 'object' || Array.isArray(d.audio) || Object.keys(d.audio).length > 2000)) return 'bad audio';
   if (d.decisions && (!Array.isArray(d.decisions) || d.decisions.length > 5000)) return 'bad decisions';
-  const n = Object.keys(d.edits || {}).length + (d.added || []).length + Object.keys(d.audio || {}).length + (d.decisions || []).length;
+  if (d.notes && (!Array.isArray(d.notes) || d.notes.length > 1000)) return 'bad notes';
+  const n = Object.keys(d.edits || {}).length + (d.added || []).length + Object.keys(d.audio || {}).length + (d.decisions || []).length + (d.notes || []).length;
   return n ? '' : 'empty';
 }
 
@@ -109,7 +110,7 @@ export default {
     const n = k => Array.isArray(d[k]) ? d[k].length : Object.keys(d[k] || {}).length;
     const who = String(d.by || 'someone').slice(0, 40);
     const title = 'From the app: ' + who + (role ? ' (super-helper ' + role.langs.join('+') + ')' : '');
-    const body = `Sent with the Somo app.\n\n- by: ${who}${role ? ' — super-helper for ' + role.langs.join(', ') : ''}\n- corrections: ${n('edits')}\n- new words: ${n('added')}\n- recordings: ${n('audio')}\n- review answers: ${n('decisions')}\n\nChecked and merged automatically by .github/workflows/inbox.yml. Only super-helpers' work goes live without review.`;
+    const body = `Sent with the Somo app.\n\n- by: ${who}${role ? ' — super-helper for ' + role.langs.join(', ') : ''}\n- corrections: ${n('edits')}\n- new words: ${n('added')}\n- recordings: ${n('audio')}\n- notes: ${n('notes')}\n- review answers: ${n('decisions')}\n\nChecked and merged automatically by .github/workflows/inbox.yml. Only super-helpers' work goes live without review.`;
     const json = JSON.stringify(d);
     try {
       const pr = await toGitHub(env, path, json, title, body);

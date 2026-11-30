@@ -145,3 +145,6 @@ input{line-height:1.6;padding:9px 14px}.tin{line-height:1.5}
 .tt{line-height:1.3}.nt{line-height:1.35;margin-top:2px}.hand.lg{line-height:1.25}.nl{line-height:1.25}
 .stats button{line-height:1.25}.stats button b{margin-top:8px}.tip .ti b{margin-top:8px}
 .chip.agree{line-height:1.4}.rtx b{line-height:1.3}
+.sxtop .fb{background:none;border:0;font-size:22px;color:#8a8474;opacity:.55;padding:4px 6px;margin-left:2px;flex:none}
+.fbit{width:100%;text-align:left;border:0;cursor:pointer}.ropt .pic.sm{font-size:28px;width:38px;height:auto;flex:none;margin:0}
+textarea{width:100%;box-sizing:border-box;font:inherit;font-size:18px;line-height:1.4;border:2px solid var(--line);border-radius:14px;padding:10px 12px;background:#fff}

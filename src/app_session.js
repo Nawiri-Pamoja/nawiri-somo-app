@@ -115,7 +115,7 @@ const HINT = {book: '📖', part: '⏱️', meet: '👀 👂', pick: '👆', arr
 function sesView(app) {
   const ex = ses.q[ses.i];
   app.innerHTML = `<div class="sx"><div class="sxtop"><button class="x" onclick="quitSession()" aria-label="Stop">✕</button>
-    <div class="bar">${ses.chk && ses.partEnd ? `<i class="tick" style="animation-duration:${Math.max(0, (ses.partEnd - Date.now()) / 1000)}s"></i>` : `<i style="width:${Math.round(100 * ses.i / ses.q.length)}%"></i>`}</div><span class="hint">${tone(HINT[ex.t] || '')}</span></div>
+    <div class="bar">${ses.chk && ses.partEnd ? `<i class="tick" style="animation-duration:${Math.max(0, (ses.partEnd - Date.now()) / 1000)}s"></i>` : `<i style="width:${Math.round(100 * ses.i / ses.q.length)}%"></i>`}</div><span class="hint">${tone(HINT[ex.t] || '')}</span>${ses.chk ? '' : '<button class="fb" onclick="fbOpen()" aria-label="Something wrong?">✎</button>'}</div>
     <div id="exb" class="exb"></div></div>`;
   EX[ex.t](ex, $('exb'));
 }

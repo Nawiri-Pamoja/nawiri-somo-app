@@ -8,7 +8,7 @@
 var REVQ = null;            // review items for this super-helper, null = not loaded (offline or no key)
 var SEND = null;            // the send in progress
 S.rev = S.rev || {ans: {}, sent: {}};
-function langName(l) { return l === 'luo' ? 'Dholuo' : 'English'; }
+function langName(l) { return l === 'luo' ? 'Dholuo' : l === 'en' ? 'English' : 'everyone'; }
 function mb(n) { return n < 1e6 ? Math.max(1, Math.round(n / 1e3)) + ' KB' : (n / 1e6).toFixed(n < 1e7 ? 1 : 0) + ' MB'; }
 
 /* ---------- what this device has that is new ---------- */
@@ -17,16 +17,16 @@ async function collect(since) {
   Object.keys(S.edits).forEach(k => { if ((S.edits[k].at || 1) > since) edits[k] = S.edits[k]; });
   let keys = []; try { keys = await DB.keys(); } catch (e) {}
   for (const k of keys) { const r = await DB.get(k); if (r && r.blob && (r.ts || 1) > since) audio[k] = {mime: r.mime, ts: r.ts, by: r.by || helperBy(), data: await b64(r.blob)}; }
-  return {edits, added, audio};
+  return {edits, added, audio, notes: (S.notes || []).filter(n => n.at > since)};
 }
 function contribHead(since) { return {app: 'nawiri-pamoja-contrib', v: 1, at: new Date().toISOString(), by: helperBy(), device: S.dev, consent: true, licence: 'CC BY-SA 4.0', since}; }
 function unsentAnswers() { return Object.keys(S.rev.ans).filter(c => !S.rev.sent[c]).map(c => ({c, a: S.rev.ans[c].a, v: S.rev.ans[c].v || '', at: S.rev.ans[c].at})); }
 /* big sends are split into parts of about 6 MB, so a weak connection only has to repeat a small part */
 function splitParts(data, dec, since) {
-  const parts = [], LIM = 6e6; let cur = {...contribHead(since), edits: data.edits, added: data.added, audio: {}, decisions: dec}, size = JSON.stringify(cur).length;
+  const parts = [], LIM = 6e6; let cur = {...contribHead(since), edits: data.edits, added: data.added, notes: data.notes || [], audio: {}, decisions: dec}, size = JSON.stringify(cur).length;
   for (const [k, v] of Object.entries(data.audio)) {
     const n = v.data.length + 200;
-    if (size + n > LIM && Object.keys(cur.audio).length) { parts.push(cur); cur = {...contribHead(since), edits: {}, added: [], audio: {}, decisions: []}; size = 300; }
+    if (size + n > LIM && Object.keys(cur.audio).length) { parts.push(cur); cur = {...contribHead(since), edits: {}, added: [], notes: [], audio: {}, decisions: []}; size = 300; }
     cur.audio[k] = v; size += n;
   }
   parts.push(cur);
@@ -49,13 +49,13 @@ async function sendAll() {
   sheet('<div class="pic lg">⏳</div><p>Getting everything ready …</p>', []);
   const now = Date.now(), since = S.lastExport || 0; let data;
   try { data = await collect(since); } catch (e) { closeModal(); toast('Could not read the recordings'); return; }
-  const dec = unsentAnswers(), n = Object.keys(data.edits).length + data.added.length + Object.keys(data.audio).length + dec.length;
+  const dec = unsentAnswers(), n = Object.keys(data.edits).length + data.added.length + Object.keys(data.audio).length + data.notes.length + dec.length;
   if (!n) { closeModal(); toast('Nothing new to send ✓'); return; }
   const parts = splitParts(data, dec, since), bytes = parts.reduce((a, p) => a + p.length, 0);
   SEND = {parts, now, dec, n, bytes, i: 0};
   const c = navigator.connection, type = c && c.type;
   const pl = (n, w) => n + ' ' + w + (n === 1 ? '' : 's'), ne = Object.keys(data.edits).length, na = Object.keys(data.audio).length;
-  const what = `<p class="note">${[ne && pl(ne, 'correction'), data.added.length && pl(data.added.length, 'word'), na && pl(na, 'recording'), dec.length && pl(dec.length, 'review answer')].filter(Boolean).join(' · ')}</p>`;
+  const what = `<p class="note">${[ne && pl(ne, 'correction'), data.added.length && pl(data.added.length, 'word'), na && pl(na, 'recording'), data.notes.length && pl(data.notes.length, 'note'), dec.length && pl(dec.length, 'review answer')].filter(Boolean).join(' · ')}</p>`;
   if (type === 'cellular') return sheet(`<div class="pic lg">📱</div><div class="tt">Mobile data</div><p>This is about <b>${mb(bytes)}</b>. Send it now with mobile data, or wait until you have Wi-Fi?</p>${what}`,
     [['📤 Send now', 'doSend()'], ['Wait for Wi-Fi', 'closeModal()', 'alt']]);
   if ((!type || type === 'unknown' || type === 'other') && bytes > 1e6) return sheet(`<div class="pic lg">📤</div><div class="tt">About ${mb(bytes)}</div><p>Are you on Wi-Fi? On mobile data this uses about <b>${mb(bytes)}</b>.</p>${what}`,
@@ -79,17 +79,49 @@ async function doSend() {
         [['↻ Try again', 'doSend()'], ['💾 Save as a file instead', 'closeModal();exportAll(false)', 'alt'], ['Close', 'closeModal()', 'alt']]);
     }
   }
-  S.lastExport = s.now; s.dec.forEach(d => S.rev.sent[d.c] = 1); S.lastSend = s.now; save(); SEND = null;
+  S.lastExport = s.now; s.dec.forEach(d => S.rev.sent[d.c] = 1); S.lastSend = s.now; S.notes = (S.notes || []).filter(n => n.at > s.now); save(); SEND = null;
   const mine = S.sup ? S.sup.langs.map(langName).join(' and ') : '';
   sheet(`<div class="pic lg">✅</div><div class="tt">Sent. Erokamano!</div><p>${S.sup ? `Your ${mine} work goes into the app with the next update (usually within an hour).${S.sup.langs.length < 2 ? ' Other things are checked by the other super-helper.' : ''}` : 'A super-helper checks it, then it goes into the app for everyone.'}</p>`,
     [['OK', 'closeModal();render()']]);
 }
 async function sendCount() {
   const el = $('sendn'); if (!el) return; const since = S.lastExport || 0;
-  let n = Object.keys(S.edits).filter(k => (S.edits[k].at || 1) > since).length + S.added.filter(w => (w.at || 1) > since).length + unsentAnswers().length;
+  let n = Object.keys(S.edits).filter(k => (S.edits[k].at || 1) > since).length + S.added.filter(w => (w.at || 1) > since).length + (S.notes || []).filter(x => x.at > since).length + unsentAnswers().length;
   try { for (const k of await DB.keys()) { const r = await DB.get(k); if (r && (r.ts || 1) > since) n++; } } catch (e) {}
   if ($('sendn')) $('sendn').textContent = n ? '(' + n + ' new)' : '– all sent ✓';
 }
+
+/* ---------- what will be sent: look, listen, take things out, or keep collecting ---------- */
+async function outboxLoad() {
+  const since = S.lastExport || 0, audio = [];
+  try { for (const k of await DB.keys()) { const r = await DB.get(k); if (r && r.blob && (r.ts || 1) > since) audio.push({k, ts: r.ts}); } } catch (e) {}
+  ctx.ob = {edits: Object.keys(S.edits).filter(k => (S.edits[k].at || 1) > since).sort((a, b) => S.edits[b].at - S.edits[a].at),
+    added: S.added.filter(w => (w.at || 1) > since), audio: audio.sort((a, b) => b.ts - a.ts), notes: (S.notes || []).filter(n => n.at > since), dec: unsentAnswers()};
+  if (view === 'outbox') render();
+}
+function obDrop(kind, k) {
+  if (!confirm(kind === 'audio' ? 'Delete this recording from this device?' : kind === 'edit' ? 'Take back this change? The app shows the old Dholuo again.' : 'Take this out?')) return;
+  if (kind === 'edit') delete S.edits[k];
+  if (kind === 'word') { S.added = S.added.filter(w => w.at + '' !== k); loadAdded(); }
+  if (kind === 'note') S.notes = (S.notes || []).filter(n => n.at + '' !== k);
+  if (kind === 'dec') delete S.rev.ans[k];
+  save(); if (kind === 'audio') { const [id, lang] = k.split('|'); delAudio(id, lang).then(outboxLoad); } else outboxLoad();
+}
+VIEWS.outbox = app => {
+  if (!ctx.ob) { app.innerHTML = '<div class="card"><div class="pic lg">⏳</div></div>'; outboxLoad(); return; }
+  const o = ctx.ob, n = o.edits.length + o.added.length + o.audio.length + o.notes.length + o.dec.length, x = (kind, k) => `<button class="spk sm" onclick="obDrop('${kind}','${esc(k)}')" aria-label="Take out">🗑</button>`;
+  const row = (pic, main, small, btns) => `<div class="ropt"><span class="pic sm">${esc(pic || '·')}</span><span class="rtx"><b>${main}</b><small>${small}</small></span>${btns}</div>`;
+  const sec = (title, rows) => rows.length ? `<h3>${title} (${rows.length})</h3>` + rows.join('') : '';
+  const live = S.sup ? `<p class="note">⭐ You are a super-helper: your ${S.sup.langs.map(langName).join(' and ')} work goes into the app directly. Everything else is checked first.</p>` : '<p class="note">A super-helper checks everything before it goes into the app.</p>';
+  app.innerHTML = `<button class="small-link" onclick="go('helper')">‹ Helpers</button><h2>To send</h2>` + (n ? live : '<div class="card"><div class="pic lg">✅</div><p>Nothing new. Everything is sent.</p></div>') +
+    sec('✎ Corrections', o.edits.map(k => { const it = I(k), e = S.edits[k]; return row(it && it.pic, esc(e.luo), esc(it ? it.en : k) + (e.status === 'confirmed' ? ' · “this is right”' : '') + (e.note ? ' · “' + esc(e.note) + '”' : ''), x('edit', k)); })) +
+    sec('+ New words', o.added.map(w => row(w.pic, esc(w.luo), esc(w.en), x('word', w.at)))) +
+    sec('🎙️ Recordings', o.audio.map(a => { const [id, lang] = a.k.split('|'), it = I(id); return row(it && it.pic, esc(it ? sayText(it, lang) : id), langName(lang) + ' · ' + new Date(a.ts).toLocaleDateString(),
+      `<button class="spk sm" onclick="playAudio('${id}','${lang}')">▶</button>` + x('audio', a.k)); })) +
+    sec('💬 Notes', o.notes.map(t => { const it = t.id && I(t.id); return row(it ? it.pic : '💬', esc(t.text), (it ? esc(it.en) + ' · ' : '') + 'for ' + langName(t.lang), x('note', t.at)); })) +
+    sec('🔔 Review answers', o.dec.map(d => row(d.a === 'ok' ? '✓' : d.a === 'fix' ? '✎' : '✗', d.a === 'ok' ? 'right / good' : d.a === 'fix' ? esc(d.v) : 'wrong / not good', '', x('dec', d.c)))) +
+    (n ? `<button class="btn wide" onclick="sendAll()">📤 Send ${n === 1 ? 'it' : 'all ' + n}</button><p class="note c">Not sure yet? Just leave it here and send later – nothing is lost.</p>` : '');
+};
 
 /* ---------- super-helper key ---------- */
 async function setKey(key) {
@@ -134,7 +166,7 @@ function pinTry(v) {
 }
 function pinCancel() { NEWSUP = null; go(P() ? 'home' : 'who'); }
 ['pointerdown', 'keydown'].forEach(e => document.addEventListener(e, () => { helperTouch = Date.now(); }, true));
-function helperIdle() { if (helper && S.sup && Date.now() - helperTouch > 600000) { helper = false; closeModal(); go(P() ? 'home' : 'who'); } }
+function helperIdle() { if (helper && S.sup && Date.now() - helperTouch > 600000) { helper = false; if (view === 'ses' || view === 'duel') return; closeModal(); go(P() ? 'home' : 'who'); } }   // never interrupt a child's lesson
 setInterval(helperIdle, 20000);
 
 function dropKey() { if (!confirm('Remove the super-helper key from this device?')) return; delete S.sup; delete S.pinTries; delete S.pinLock; REVQ = null; save(); render(); }
@@ -150,7 +182,7 @@ async function refreshQueue() {
     const r = await fetch(CONFIG.queueUrl + '?t=' + Date.now(), {cache: 'no-store'}); if (!r.ok) return;
     const q = await r.json(), all = q.items || [], inq = new Set([].concat(...all.map(i => i.opts.map(o => o.c))));
     Object.keys(S.rev.ans).forEach(c => { if (!inq.has(c) && S.rev.sent[c]) { delete S.rev.ans[c]; delete S.rev.sent[c]; } });   // decided and published
-    REVQ = all.filter(i => S.sup.langs.includes(i.lang)); save();
+    REVQ = all.filter(i => S.sup.langs.includes(i.lang) || i.lang === 'any'); save();
     if (['who', 'helper', 'rev'].includes(view) && !$('modal')) render();
   } catch (e) {}
 }
@@ -175,7 +207,13 @@ VIEWS.rev = app => {
   const base = it.id ? I(it.id) : null, o0 = it.opts[0], many = it.opts.length > 1, when = t => t ? new Date(t).toLocaleDateString() : '';
   const pic = esc((base && base.pic) || o0.pic || '⭐'), en = esc((base && base.en) || o0.en || it.id);
   let body = '';
-  if (it.kind === 'audio') {
+  if (it.kind === 'note') {
+    const lesson = o0.unit && PATH.find(u => u.id === o0.unit);
+    body = `<p class="note">Feedback from a helper${lesson ? ' in the lesson “' + esc(lesson.en) + '”' : ''}. Do what is needed, then tap “Done”.</p>
+      ${base ? `<div class="card"><div class="pic lg">${pic}</div><div class="tt">${en}</div><div class="nt">${esc(luoOf(base))}</div>${hasAudio(base.id, 'en') || hasAudio(base.id, 'luo') ? `<button class="chip" onclick="playAudio('${base.id}','luo')">▶ Dholuo</button> <button class="chip" onclick="playAudio('${base.id}','en')">▶ English</button>` : ''}</div>` : ''}
+      ${it.opts.map(o => `<div class="ropt"><span class="rtx"><b>💬 ${esc(o.text)}</b><small>${esc(o.by || '?')} · ${when(o.at)}</small></span></div>`).join('')}
+      <div class="row3">${base ? `<button class="btn alt" onclick="openEdit('${base.id}')">✎ Fix it now</button>` : ''}<button class="btn" onclick="revAnswer('pick','${it.opts[it.opts.length - 1].c}')">✓ Done</button><button class="btn warn" onclick="revAnswer('none')">✗ Dismiss</button><button class="btn alt" onclick="ctx.skip=(ctx.skip||[]).concat(ctx.q);render()">Later ›</button></div>`;
+  } else if (it.kind === 'audio') {
     const text = base ? (it.lang === 'en' ? base.en : luoOf(base)) : it.id;
     body = `<p class="note">${many ? 'Several recordings – which one sounds right and clear?' : 'Is this recording right and clear?'}</p>
       <div class="card"><div class="pic lg">${pic}</div><div class="tt">${esc(text)}</div>${it.now ? `<button class="chip" onclick="playAudio('${it.id}','${it.lang}')">▶ the one in the app now</button>` : ''}</div>
