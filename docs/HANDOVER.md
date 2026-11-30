@@ -1,4 +1,4 @@
-# Somo – handover for developers and coding agents (version 5.6, 30 Nov 2026)
+# Somo – handover for developers and coding agents (version 5.7, 1 Dec 2026)
 
 Written by the agent that designed and built the app with Philipp (Nawiri Pamoja). Read this before changing anything.
 Content, pedagogy and Dholuo questions are discussed in the claude.ai project “Nawiri Dholuo <> English App”;
@@ -38,7 +38,7 @@ worker/              the receiving Cloudflare Worker for "Send" + tests + local 
 config.json          Worker address (sendUrl) and review queue URL – injected as CONFIG by build.py
 sw.js                service worker (VERSION/AUDIO are set by the deploy workflow)
 tests/               pytest + Playwright, ~3 minutes, see tests/README.md
-.github/workflows/   deploy.yml (merge, build, tests, publish), tests.yml, inbox.yml (check + merge each send)
+.github/workflows/   deploy.yml (job build: merge, build, tests, upload · job deploy: publish, retries once), tests.yml, inbox.yml (check + merge each send, issues)
 index.html, audio/*, audio/manifest.json, review/queue.json, review/audio/, .cache/   generated, git-ignored
 MD/                  Philipp's private notes, git-ignored
 ```
@@ -82,7 +82,7 @@ MD/                  Philipp's private notes, git-ignored
   Super-helpers' apps fetch the queue when online, show “🔔 N”, and send answers with the next “Send”.
   **Contribution menu** (v5.6, `kmSheet()`): “✎ Jokony” top right of every exercise (behind the helper sum / PIN).
   It lists what is on the screen (tap → `openEdit(id,'km')`; save/cancel/back return to the menu), “💬 Something
-  else” (`kmOther`, note with `lang: 'admin'`), a “Quick edit” switch (`QUICK`: shows the ✎ in exercises,
+  else” (`kmOther`, note with `lang: 'admin'`), a small “Quick edit” switch with a “?” bubble (`QUICK`: shows the ✎ in exercises,
   `openEdit(id,'lesson')` returns straight to the lesson; off when helper mode ends) and the number of things to send
   (→ outbox, back returns to the lesson). The helper area has “Feedback and ideas” (same note) and the e-mail
   address from `config.json` (`feedbackMail`). Saving the word sheet with unchanged Dholuo but a note makes a
