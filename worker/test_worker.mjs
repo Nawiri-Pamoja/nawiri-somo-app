@@ -37,6 +37,8 @@ assert.equal(st, 200); assert.deepEqual(j.role, ['luo']); f = decode(); assert.d
 // whoami
 r = await worker.fetch(req('/whoami', 'GET', undefined, {'X-Somo-Key': KEY}), env); assert.equal(r.status, 200); assert.equal((await r.json()).name, 'Achieng');
 r = await worker.fetch(req('/whoami', 'GET', undefined, {'X-Somo-Key': 'wrong-key-wrong-key-123'}), env); assert.equal(r.status, 401);
+// feedback notes alone are a valid send
+[st] = await send({...base, edits: {}, notes: [{id: 'ani_dog', lang: 'luo', text: 'the voice is too quiet', at: 5}]}); assert.equal(st, 200); assert.equal(decode().notes[0].text, 'the voice is too quiet');
 // rejected: no consent, not from the app, empty, too big, foreign website, paused
 assert.equal((await send({...base, consent: false}))[0], 400);
 assert.equal((await send({...base, app: 'x'}))[0], 400);

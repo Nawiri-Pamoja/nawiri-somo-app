@@ -44,6 +44,11 @@ add the new line inside the braces, separated from the others by a comma → sav
 `{"3f2a…": {"name": "Achieng", "langs": ["luo"]}, "9c1b…": {"name": "Philipp", "langs": ["en"]}}`.
 Only fingerprints are stored; the keys themselves are nowhere. To switch a key off, delete its line.
 
+## When `somo-inbox.js` changes
+
+Cloudflare does not update itself from the repository. After a change to `worker/somo-inbox.js` (e.g. v5.5: feedback
+notes), open the Worker → *Edit code* → replace everything with the new file → *Deploy*. Variables stay as they are.
+
 ## Optional
 
 - **Archive copy on Hetzner Storage Share / Nextcloud:** create an app password for a user `somo` and a folder

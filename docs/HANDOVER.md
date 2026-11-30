@@ -1,4 +1,4 @@
-# Somo – handover for developers and coding agents (version 5.3, 29 Nov 2026)
+# Somo – handover for developers and coding agents (version 5.5, 30 Nov 2026)
 
 Written by the agent that designed and built the app with Philipp (Nawiri Pamoja). Read this before changing anything.
 Content, pedagogy and Dholuo questions are discussed in the claude.ai project “Nawiri Dholuo <> English App”;
@@ -25,7 +25,8 @@ src/                 the app (concatenated into one index.html by build.py)
   app_session.js     lesson runner + generic exercises (meet, pick, arr, match, say, type, q)
   app_write.js       handwriting engine (tracing), reading/writing course exercises, books, reading check
   app_views.js       screens (profiles, path, games, dictionary, me, helper area, recorder, export/import)
-  app_send.js        "Send", super-helper keys, review queue screen (runs after init: only var/function at top level)
+  app_send.js        "Send" + outbox (what will be sent), super-helper keys + PIN, review queue (only var/function at top level)
+  app_nav.js         Android back button (one extra history entry, backTarget()), ✎ feedback inside lessons (notes)
   app.css
 HELPERS.md           guide for village helpers; build.py also converts it to HTML (GUIDE) – shown offline in Helpers → 📖
 build.py             merges contributions, builds the font, writes index.html (self-contained, ~215 KB)
@@ -79,6 +80,11 @@ MD/                  Philipp's private notes, git-ignored
   with the site; the SW never caches `/review/`. Change ids `c` = sha1(kind|key|device|ts|value)[:12], so re-sends dedupe.
   Newest accepted version wins; pending suggestions older than or equal to the live one are dropped as superseded.
   Super-helpers' apps fetch the queue when online, show “🔔 N”, and send answers with the next “Send”.
+  **Feedback notes** (v5.5): the ✎ in every exercise (behind the helper sum / PIN) lets helpers correct or record
+  anything on the screen (`openEdit`) or write a note `{id, unit, ex, lang: luo|en|any, text, at, by}` (`S.notes`,
+  sent as `notes`). Notes never change the app; they wait in the queue for a super-helper of that language
+  (`any` = every super-helper) until marked done or dismissed; the report lists them.
+  **Outbox** (v5.5): “📤 Send” first shows everything new (`VIEWS.outbox`), with ▶ and 🗑 per entry.
   The key is stored per device (`S.sup`), not per learner profile: children may learn on a super-helper's shared device.
   So on such a device the helper area opens only with a 4-digit PIN (`VIEWS.pin`, chosen right after the key is
   verified; the key is not saved without it), 5 wrong tries → 1 minute wait, helper mode closes after 10 minutes

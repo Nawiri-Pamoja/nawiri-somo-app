@@ -45,7 +45,7 @@ def md_html(md):
     flush(); lists(0)
     return '\n'.join(out)
 guide = md_html(open(os.path.join(here, 'HELPERS.md'), encoding='utf-8').read())
-js = 'const CONFIG = %s;\nconst GUIDE = %s;\n' % (json.dumps(cfg), json.dumps(guide, ensure_ascii=False).replace('</', '<\\/')) + '\n'.join(src(n) for n in ['logo.js', 'data_hand.js', 'data_words.js', 'data_talk.js', 'data_read.js', 'data_books.js', 'data_community.js', 'app_core.js', 'app_session.js', 'app_write.js', 'app_views.js', 'app_send.js'])
+js = 'const CONFIG = %s;\nconst GUIDE = %s;\n' % (json.dumps(cfg), json.dumps(guide, ensure_ascii=False).replace('</', '<\\/')) + '\n'.join(src(n) for n in ['logo.js', 'data_hand.js', 'data_words.js', 'data_talk.js', 'data_read.js', 'data_books.js', 'data_community.js', 'app_core.js', 'app_session.js', 'app_write.js', 'app_views.js', 'app_send.js', 'app_nav.js'])
 html = f'''<!doctype html>
 <html lang="en">
 <head>

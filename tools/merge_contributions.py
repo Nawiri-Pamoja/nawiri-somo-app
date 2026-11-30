@@ -15,6 +15,8 @@
    - A change goes live only if it comes from a super-helper for that language (Dholuo: text, new words and
      Dholuo recordings; English: English recordings), from a trusted maintainer upload, or a super-helper
      approved it in the app ("decisions" in their sent files).
+   - Feedback notes (from the ✎ in a lesson) never change the app; they wait until a super-helper of that language
+     (or any super-helper for "other") marked them done or dismissed.
    - Everything else waits in review/queue.json. Super-helpers answer yes / no / "correct is: …" / pick the
      better recording. A super-helper's own work and decisions win over normal helpers.
    - Among accepted versions of the same entry the newest wins. Suggestions older than the live version, or
@@ -73,7 +75,8 @@ def main(root=ROOT, quiet=False):
         return {'luo', 'en'}, 'maintainer'
     def add(kind, key, lang, ts, by, dev, langs, val, h, src):
         c = hashlib.sha1(('%s|%s|%s|%s|%s' % (kind, key, dev, ts, h)).encode()).hexdigest()[:12]
-        cands.setdefault((kind, key), {})[c] = {'c': c, 'kind': kind, 'key': key, 'lang': lang, 'ts': ts, 'by': by, 'trusted': lang in langs, 'val': val, 'src': src}
+        trusted = lang in langs or (lang == 'any' and bool(langs))
+        cands.setdefault((kind, key), {})[c] = {'c': c, 'kind': kind, 'key': key, 'lang': lang, 'ts': ts, 'by': by, 'trusted': trusted, 'val': val, 'src': src}
     for f in files:
         rel = os.path.relpath(f, cdir)
         if rel.split(os.sep)[0] == 'audio': continue
@@ -99,6 +102,13 @@ def main(root=ROOT, quiet=False):
             if not ext: continue
             a = {'id': m.group(1), 'lang': m.group(2), 'ext': ext, 'data': v['data']}
             add('audio', k, m.group(2), int(v.get('ts') or fat or 0), txt(v.get('by'), 40) or fby, dev, langs, a, hashlib.sha1(v['data'].encode()).hexdigest()[:10], rel)
+        for n in d.get('notes') or []:              # feedback from inside a lesson: a message for super-helpers
+            if not isinstance(n, dict) or not txt(n.get('text'), 300): continue
+            nid = str(n.get('id') or '')
+            v = {'text': txt(n['text'], 300), 'id': nid if IDRE.match(nid) else '', 'unit': txt(n.get('unit'), 60), 'ex': txt(n.get('ex'), 12)}
+            lang = n.get('lang') if n.get('lang') in ('luo', 'en') else 'any'
+            ts = int(n.get('at') or fat or 0)
+            add('note', '%s|%s|%s' % (v['id'] or '-', dev, ts), lang, ts, txt(n.get('by'), 40) or fby, dev, langs, v, v['text'], rel)
         if langs:                                   # answers from a super-helper's review screen
             for x in d.get('decisions') or []:
                 if not isinstance(x, dict) or not re.match(r'^[0-9a-f]{12}$', str(x.get('c', ''))) or x.get('a') not in ('ok', 'no', 'fix'): continue
@@ -106,7 +116,7 @@ def main(root=ROOT, quiet=False):
                 if x['c'] not in decs or at >= decs[x['c']]['at']:
                     decs[x['c']] = {'a': x['a'], 'v': txt(x.get('v'), 300), 'at': at, 'by': sname or fby, 'langs': langs}
     # decide what is live, what waits, what was rejected
-    live, queue, rejected, superseded, people = {}, [], [], 0, {}
+    live, queue, rejected, superseded, people, done_notes = {}, [], [], 0, {}, []
     def credit(name, what):
         name = txt(name, 40)
         if name and name != 'maintainer': people.setdefault(name, {'edits': 0, 'words': 0, 'voices': 0, 'reviews': 0})[what] += 1
@@ -115,23 +125,28 @@ def main(root=ROOT, quiet=False):
         acc, wait = [], []
         for cd in cs.values():
             dec = decs.get(cd['c'])
-            if dec and cd['lang'] not in dec['langs']: dec = None
+            if dec and cd['lang'] not in dec['langs'] and cd['lang'] != 'any': dec = None
             if cd['trusted'] or (dec and dec['a'] == 'ok'): acc.append(cd)
             elif dec and dec['a'] == 'fix' and kind != 'audio' and dec['v']:
                 f2 = copy.deepcopy(cd); f2['val']['luo'] = dec['v']; f2['ts'] = max(cd['ts'], dec['at']); f2['fixed'] = dec['by']
                 if kind == 'edit': f2['val']['status'] = 'corrected'
                 acc.append(f2)
+            elif dec and kind == 'note': done_notes.append((cd, dec['by'], dec['a']))
             elif dec: rejected.append((cd, dec['by']))
             else: wait.append(cd)
+        if kind == 'note':                           # notes never change the app; they wait until a super-helper dealt with them
+            done_notes += [(cd, 'own note' if cd['trusted'] else decs[cd['c']]['by'], 'ok') for cd in acc]
+            acc = []
         best = max(acc, key=lambda x: x['ts']) if acc else None
         if best:
             live[(kind, key)] = best
             for cd in acc: credit(cd['by'], {'edit': 'edits', 'word': 'words', 'audio': 'voices'}[kind])
-        keep = [cd for cd in wait if not best or (cd['ts'] > best['ts'] and (kind == 'audio' or cd['val']['luo'] != best['val']['luo']))]
+        keep = [cd for cd in wait if not best or (cd['ts'] > best['ts'] and (kind in ('audio', 'note') or cd['val']['luo'] != best['val']['luo']))]
         superseded += len(wait) - len(keep)
         if keep:
             keep.sort(key=lambda x: x['ts'])
             item = {'q': kind + ':' + key, 'kind': kind, 'lang': keep[0]['lang'], 'id': key.split('|')[0] if kind != 'word' else '', 'opts': []}
+            if kind == 'note': item['id'] = keep[0]['val']['id']
             if kind == 'edit': item['now'] = best['val']['luo'] if best else ''
             if kind == 'audio': item['now'] = bool(best)
             for cd in keep:
@@ -174,7 +189,7 @@ def main(root=ROOT, quiet=False):
         manifest[dest][name] = ext + ':' + hashlib.sha1(data).hexdigest()[:8]    # fingerprint: devices fetch a file again only when it changed
     for lang in manifest: manifest[lang] = dict(sorted(manifest[lang].items()))
     open(os.path.join(root, 'audio', 'manifest.json'), 'w').write(json.dumps(manifest, indent=1) + '\n')
-    order = {'edit': 0, 'word': 1, 'audio': 2}
+    order = {'note': 0, 'edit': 1, 'word': 2, 'audio': 3}
     queue.sort(key=lambda i: (order[i['kind']], i['q']))
     open(os.path.join(root, 'review', 'queue.json'), 'w', encoding='utf-8').write(json.dumps({'v': 1, 'at': datetime.now(timezone.utc).isoformat()[:19] + 'Z', 'items': queue}, ensure_ascii=False, indent=0) + '\n')
     # the data file read by the app
@@ -188,28 +203,31 @@ def main(root=ROOT, quiet=False):
             [' },', ' added: ['] + ['  %s,' % js(w) for w in A] + [' ],', ' by: %s' % js(names), '};', '']
     open(os.path.join(root, 'src', 'data_community.js'), 'w', encoding='utf-8').write('\n'.join(lines))
     # report for the team
-    nq = {l: sum(len(i['opts']) for i in queue if i['lang'] == l) for l in ('luo', 'en')}
+    nq = {l: sum(len(i['opts']) for i in queue if i['lang'] == l) for l in ('luo', 'en', 'any')}
     rep = ['# Community contributions', '', 'Generated by `tools/merge_contributions.py` from `contributions/` – do not edit by hand.', '',
            '- Files read: %d' % nfiles, '- Live: %d checked or corrected entries, %d new words, %d Dholuo and %d English recordings' % (len(E), len(A), len(manifest['luo']), len(manifest['en'])),
-           '- Waiting for a super-helper: %d Dholuo, %d English' % (nq['luo'], nq['en']), '- Rejected by super-helpers: %d · superseded: %d' % (len(rejected), superseded), '']
+           '- Waiting for a super-helper: %d Dholuo, %d English, %d other notes' % (nq['luo'], nq['en'], nq['any']), '- Rejected by super-helpers: %d · superseded: %d' % (len(rejected), superseded), '']
     if names:
         rep += ['## Erokamano – thank you', '', '| Name | checked/corrected | words | recordings | reviews |', '|---|---|---|---|---|']
         rep += ['| %s | %d | %d | %d | %d |' % (n, people[n]['edits'], people[n]['words'], people[n]['voices'], people[n]['reviews']) for n in names] + ['']
     if queue:
         rep += ['## Waiting for review', '', '| Entry | Suggestions (oldest first) |', '|---|---|']
         for i in queue:
-            rep.append('| `%s` | %s |' % (i['q'], ' · '.join(('%s (%s)' % (o.get('luo', '🎙️'), o['by'] or '?')).replace('|', '/') for o in i['opts'])))
+            rep.append('| `%s` | %s |' % (i['q'].split('|')[0] if i['kind'] == 'note' else i['q'], ' · '.join(('%s (%s)' % ('💬 ' + o['text'] if i['kind'] == 'note' else o.get('luo', '🎙️'), o['by'] or '?')).replace('|', '/') for o in i['opts'])))
         rep.append('')
     notes = [(k, cd) for (kind, k), cd in sorted(live.items()) if kind == 'edit' and cd['val'].get('note')]
     if notes:
         rep += ['## Notes from helpers', '', '| Entry | Dholuo | Note | By |', '|---|---|---|---|']
         rep += ['| `%s` | %s | %s | %s |' % (k, cd['val']['luo'].replace('|', '/'), cd['val']['note'].replace('|', '/'), cd['by']) for k, cd in notes] + ['']
+    if done_notes:
+        rep += ['## Feedback notes dealt with', '', '| Entry | Note | By | Done by |', '|---|---|---|---|']
+        rep += ['| `%s` | %s | %s | %s |' % (cd['val']['id'] or '-', cd['val']['text'].replace('|', '/'), cd['by'], who + (' (dismissed)' if a == 'no' else '')) for cd, who, a in done_notes] + ['']
     if rejected:
         rep += ['## Rejected', '', '| Entry | Suggestion | By | Rejected by |', '|---|---|---|---|']
         rep += ['| `%s:%s` | %s | %s | %s |' % (cd['kind'], cd['key'], ('🎙️' if cd['kind'] == 'audio' else cd['val']['luo']).replace('|', '/'), cd['by'], who) for cd, who in rejected] + ['']
     if skipped: rep += ['## Skipped', ''] + ['- ' + s for s in skipped] + ['']
     open(os.path.join(root, 'review', 'community-report.md'), 'w', encoding='utf-8').write('\n'.join(rep))
-    say('contributions: %d files, live %d entries / %d words / %d recordings (%s), waiting %d, rejected %d, %d people' % (nfiles, len(E), len(A), len(manifest['luo']) + len(manifest['en']), 'polished' if FFMPEG else 'not polished: no ffmpeg', nq['luo'] + nq['en'], len(rejected), len(names)))
+    say('contributions: %d files, live %d entries / %d words / %d recordings (%s), waiting %d, rejected %d, %d people' % (nfiles, len(E), len(A), len(manifest['luo']) + len(manifest['en']), 'polished' if FFMPEG else 'not polished: no ffmpeg', sum(nq.values()), len(rejected), len(names)))
     return {'live': live, 'queue': queue, 'rejected': rejected}
 
 if __name__ == '__main__':

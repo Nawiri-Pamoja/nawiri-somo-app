@@ -91,3 +91,22 @@ def test_maintainer_uploads_and_unreviewed_folder(tmp_path):
             role={'name': 'Fake', 'langs': ['luo', 'en']}, decisions=[])                              # a role in a file is ignored here
     out = M.main(r, quiet=True)
     assert ('edit', 'ani_dog') in out['live'] and ('edit', 'ani_cat') not in out['live'] and ids(out['queue']) .keys() == {'edit:ani_cat'}
+
+def test_feedback_notes_wait_for_the_right_super_helper(tmp_path):
+    r = setup(tmp_path)
+    contrib(r, 'inbox', 'a.json', 'Teacher', 'd1', edits={}, added=[])
+    d = json.loads((r / 'contributions' / 'inbox' / 'a.json').read_text())
+    d['notes'] = [{'id': 'ani_dog', 'lang': 'luo', 'text': 'we say guok', 'at': 100}, {'id': 'ani_cat', 'lang': 'en', 'text': 'voice too quiet', 'at': 101},
+                  {'id': '', 'lang': 'other', 'text': 'the picture of the bus is strange', 'at': 102}]
+    (r / 'contributions' / 'inbox' / 'a.json').write_text(json.dumps(d))
+    q = {i['q'].split('|')[0]: i for i in M.main(r, quiet=True)['queue']}
+    assert {k: (i['lang'], i['id']) for k, i in q.items()} == {'note:ani_dog': ('luo', 'ani_dog'), 'note:ani_cat': ('en', 'ani_cat'), 'note:-': ('any', '')}
+    assert q['note:ani_cat']['opts'][0]['text'] == 'voice too quiet' and 'guok' not in (r / 'src' / 'data_community.js').read_text()
+    c = {k: i['opts'][0]['c'] for k, i in q.items()}
+    # the Dholuo super-helper: done with her note, tries the English one (not hers), dismisses the "other" one
+    contrib(r, 'inbox', 'b.json', 'Achieng', 'd2', role={'name': 'Achieng', 'langs': ['luo']},
+            decisions=[{'c': c['note:ani_dog'], 'a': 'ok', 'at': 500}, {'c': c['note:ani_cat'], 'a': 'ok', 'at': 500}, {'c': c['note:-'], 'a': 'no', 'at': 500}])
+    out = M.main(r, quiet=True)
+    assert [i['q'].split('|')[0] for i in out['queue']] == ['note:ani_cat'] and out['live'] == {} and out['rejected'] == []
+    rep = (r / 'review' / 'community-report.md').read_text()
+    assert 'Feedback notes dealt with' in rep and 'we say guok' in rep and '(dismissed)' in rep
