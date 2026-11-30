@@ -23,37 +23,60 @@ def test_back_button_goes_back_instead_of_closing(page):
     assert page.evaluate("()=>NAVTRAP") is False                                    # on the first screen back closes the app again
     assert page.errors == [], page.errors
 
-def test_feedback_in_a_lesson_and_the_outbox(page):
+def test_contribution_menu_in_a_lesson_and_the_outbox(page):
     start(page); page.evaluate("()=>{pickP('p1');S.helper.name='Teacher Mary';S.helper.ok=true;save()}")
     page.evaluate("()=>openUnit(PATH.find(u=>u.kind==='W').id)"); page.wait_for_timeout(300)
-    page.click('.sxtop .fb'); page.wait_for_timeout(100)
+    assert page.locator('#exb .pen').count() == 0                                    # no pen in the exercise for children
+    page.click('.sxtop .km'); page.wait_for_timeout(100)
     assert '× ' in page.inner_text('#modal')                                         # children meet the sum first
-    a, b = page.evaluate("()=>FBG"); page.fill('#fbsum', str(a * b)); page.click('#modal >> text=OK'); page.wait_for_timeout(100)
-    t = page.inner_text('#modal'); assert 'Something not right?' in t
+    a, b = page.evaluate("()=>KMG"); page.fill('#kmsum', str(a * b)); page.click('#modal >> text=OK'); page.wait_for_timeout(300)
+    t = page.inner_text('#modal'); assert 'Help make Somo better' in t and 'cannot break anything' in t and 'Nothing to send yet' in t
     first = page.evaluate("()=>fbItems()[0].id")
-    page.fill('#fbt', 'The voice says it too fast'); page.click('.fbl[data-l="en"]'); page.click('text=💬 Save the note'); page.wait_for_timeout(100)
-    n = page.evaluate("()=>S.notes[0]"); assert n['text'] == 'The voice says it too fast' and n['lang'] == 'en' and n['id'] == first and n['unit']
-    assert page.evaluate("()=>[view, !!$('modal')]") == ['ses', False]               # back in the lesson
-    page.click('.sxtop .fb'); page.wait_for_timeout(100)                              # helper mode now: straight to the sheet
-    page.click('.fbit >> nth=0'); page.wait_for_timeout(100)
-    page.fill('#eluo', 'guok matin'); page.evaluate("()=>saveEdit()"); page.wait_for_timeout(100)
-    assert page.evaluate("(id)=>S.edits[id].luo", first) == 'guok matin'
-    # the outbox shows both, one can be taken out again
-    page.evaluate("()=>{quitSession();go('helper')}"); page.wait_for_timeout(300)
-    page.click('text=📤 Send'); page.wait_for_timeout(500)
-    t = page.inner_text('#app'); assert 'To send' in t and 'Corrections (1)' in t and 'Notes (1)' in t and 'guok matin' in t and 'too fast' in t and 'Send all 2' in t
+    # a word on the screen: correct it, save → back in the menu
+    page.click('.fbit >> nth=0'); page.wait_for_timeout(100); page.fill('#eluo', 'guok matin'); page.click('#modal >> text=Save'); page.wait_for_timeout(300)
+    assert page.evaluate("(id)=>S.edits[id].luo", first) == 'guok matin' and 'Help make Somo better' in page.inner_text('#modal') and '1 to send' in page.inner_text('#modal')
+    # only a note, same Dholuo → a note for the Dholuo super-helper (not "this is right")
+    page.click('.fbit >> nth=0'); page.fill('#enote', 'in Siaya we say it differently'); page.click('#modal >> text=Save'); page.wait_for_timeout(200)
+    n = page.evaluate("()=>S.notes[0]"); assert n['lang'] == 'luo' and n['text'] == 'in Siaya we say it differently' and n['id'] == first
+    # cancel and the back gesture also lead back to the menu
+    page.click('.fbit >> nth=0'); page.click('#modal >> text=Cancel'); page.wait_for_timeout(100); assert 'Help make Somo better' in page.inner_text('#modal')
+    page.click('.fbit >> nth=0'); page.go_back(); page.wait_for_timeout(200); assert 'Help make Somo better' in page.inner_text('#modal')
+    # something else → for the admin
+    page.click('text=💬 Something else'); page.fill('#kmt', 'Lesson is too long for small children'); page.click('#modal >> text=✓ Save'); page.wait_for_timeout(200)
+    n = page.evaluate("()=>S.notes[1]"); assert n['lang'] == 'admin' and 'lesson' in n['ctx'] and n['unit']
+    assert 'Help make Somo better' in page.inner_text('#modal')
+    # quick edit: a pen on the exercise, straight to the word and back to the lesson
+    page.click('text=Quick edit'); page.click('#modal >> text=Back to the lesson'); page.wait_for_timeout(200)
+    assert page.locator('#exb .pen').count() >= 1
+    page.click('#exb .pen >> nth=0'); page.wait_for_timeout(100); page.click('#modal >> text=Cancel'); page.wait_for_timeout(100)
+    assert page.evaluate("()=>[view, !!$('modal')]") == ['ses', False]
+    # the outbox from the lesson, and back to the lesson
+    page.click('.sxtop .km'); page.wait_for_timeout(100); page.click('#modal .kmsend .chip'); page.wait_for_timeout(600)
+    t = page.inner_text('#app'); assert 'To send' in t and 'Corrections (1)' in t and 'Notes (2)' in t and 'Back to the lesson' in t
     page.on('dialog', lambda d: d.accept())
     page.click('.ropt:has-text("guok matin") >> button'); page.wait_for_timeout(400)
-    assert page.evaluate("(id)=>S.edits[id]", first) is None and 'Send it' in page.inner_text('#app')
-    data = page.evaluate("async()=>{const d=await collect(0);return {n:d.notes.length,e:Object.keys(d.edits).length}}")
-    assert data == {'n': 1, 'e': 0}
+    assert page.evaluate("(id)=>S.edits[id]", first) is None
+    page.go_back(); page.wait_for_timeout(200); assert page.evaluate("()=>view") == 'ses'
+    data = page.evaluate("async()=>{const d=await collect(0);return d.notes.map(n=>n.lang)}"); assert data == ['luo', 'admin']
+    assert page.errors == [], page.errors
+
+def test_feedback_from_the_helper_area(page):
+    start(page); page.evaluate("()=>{helper=true;go('helper')}")
+    t = page.inner_text('#app'); assert 'Feedback and ideas' in t and 'somo@nawiri-pamoja.org' in t
+    page.click('text=💬 Write to Nawiri Pamoja'); page.fill('#kmt', 'Can we have more stories?'); page.click('#modal >> text=✓ Save'); page.wait_for_timeout(200)
+    assert page.evaluate("()=>[S.notes.at(-1).lang, S.notes.at(-1).ctx, !!$('modal'), view]") == ['admin', 'helper area', False, 'helper']
     assert page.errors == [], page.errors
 
 def test_super_helper_sees_a_note(page):
-    start(page)
+    start(page); page.wait_for_timeout(1500)            # let the start-up queue check pass
     page.evaluate("""()=>{S.sup={key:'x',name:'Achieng',langs:['luo'],pin:'p'};helper=true;
       REVQ=[{q:'note:ani_dog|d1|5',kind:'note',lang:'luo',id:'ani_dog',opts:[{c:'abcdefabcdef',by:'Teacher Mary',at:5,text:'we say guok here',unit:PATH[0].id}]}];go('rev',{})}""")
-    t = page.inner_text('#app'); assert 'we say guok here' in t and 'Teacher Mary' in t and '✎ Fix it now' in t
-    page.click('text=✓ Done'); page.wait_for_timeout(100)
-    assert page.evaluate("()=>S.rev.ans.abcdefabcdef.a") == 'ok' and 'All checked' in page.inner_text('#app')
+    t = page.inner_text('#app'); assert 'we say guok here' in t and 'Teacher Mary' in t and '✎ Fix it now' in t and 'To the admin' in t
+    page.click('text=↪ To the admin'); page.wait_for_timeout(100)
+    assert page.evaluate("()=>S.rev.ans.abcdefabcdef.a") == 'fwd' and 'All checked' in page.inner_text('#app')
+    # the admin's view of a passed-on note: make an issue with a comment
+    page.evaluate("""()=>{S.sup.langs=['en','admin'];S.rev.ans={};REVQ=[{q:'note:ani_dog|d1|5',kind:'note',lang:'admin',id:'ani_dog',opts:[{c:'abcdefabcdef',by:'Teacher Mary',at:5,text:'we say guok here',fwd:'Achieng'}]}];go('rev',{})}""")
+    t = page.inner_text('#app'); assert 'Passed on to you by Achieng' in t and 'To the admin' not in t
+    page.click('text=🐙 Make an issue'); page.fill('#riss', 'Translation: we say guok here'); page.click('#rissgo'); page.wait_for_timeout(100)
+    assert page.evaluate("()=>S.rev.ans.abcdefabcdef") == {'a': 'issue', 'v': 'Translation: we say guok here', 'at': page.evaluate("()=>S.rev.ans.abcdefabcdef.at")}
     assert page.errors == [], page.errors

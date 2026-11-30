@@ -35,19 +35,20 @@ Cloudflare's free plan is enough. No server to look after.
 
 ```
 python3 tools/make_key.py "Achieng" luo        # Dholuo super-helper
-python3 tools/make_key.py "Philipp" en         # English super-helper
+python3 tools/make_key.py "Philipp" en,admin   # English super-helper + admin (feedback, GitHub issues)
 ```
 Each call prints a link (send it privately; they open it once on their device with internet and choose a PIN) and a
 line for `SUPER_KEYS`. To add someone later: Worker → *Settings* → *Variables and secrets* → `SUPER_KEYS` → edit →
 add the new line inside the braces, separated from the others by a comma → save.
 `SUPER_KEYS` is one JSON object with all lines, e.g.
-`{"3f2a…": {"name": "Achieng", "langs": ["luo"]}, "9c1b…": {"name": "Philipp", "langs": ["en"]}}`.
+`{"3f2a…": {"name": "Achieng", "langs": ["luo"]}, "9c1b…": {"name": "Philipp", "langs": ["en", "admin"]}}`.
+To make an existing key admin too, just add `"admin"` to its `langs` – no new key needed.
 Only fingerprints are stored; the keys themselves are nowhere. To switch a key off, delete its line.
 
 ## When `somo-inbox.js` changes
 
-Cloudflare does not update itself from the repository. After a change to `worker/somo-inbox.js` (e.g. v5.5: feedback
-notes), open the Worker → *Edit code* → replace everything with the new file → *Deploy*. Variables stay as they are.
+Cloudflare does not update itself from the repository. After a change to `worker/somo-inbox.js` (v5.5: feedback
+notes, v5.6: the `admin` role), open the Worker → *Edit code* → replace everything with the new file → *Deploy*. Variables stay as they are.
 
 ## Optional
 

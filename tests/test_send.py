@@ -94,7 +94,7 @@ def test_send_review_and_publish(browser, tmp_path):
         assert 'pi maembe' in pg.inner_text('#app'); pg.click('text=✗ Wrong'); pg.wait_for_timeout(200)   # the new word: wrong
         assert 'Is this recording' in pg.inner_text('#app'); pg.click('text=✓ Good'); pg.wait_for_timeout(200)
         assert 'All checked' in pg.inner_text('#app')
-        pg.evaluate("()=>{openEdit('ani_cat');$('eluo').value='paka';saveEdit()}")           # and her own correction
+        pg.evaluate("()=>confirmIt('ani_cat')")           # and her own check: “this Dholuo is right”
         pg.evaluate("()=>sendAll()"); pg.wait_for_timeout(300); assert 'Do you agree' in sheet_text(pg)   # asked once, explicitly
         assert pg.input_value('#aname') == 'Achieng'; pg.click('text=☑ Yes, I agree – send')
         t = wait_sent(pg); assert 'Sent.' in t and 'Dholuo work goes into the app' in t, t

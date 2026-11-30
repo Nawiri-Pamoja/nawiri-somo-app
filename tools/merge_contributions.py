@@ -60,8 +60,8 @@ def ms(iso):
     try: return int(datetime.fromisoformat(str(iso).replace('Z', '+00:00')).timestamp() * 1000)
     except Exception: return 0
 
-def main(root=ROOT, quiet=False):
-    say = (lambda *a: None) if quiet else print
+def read_all(root=ROOT):
+    """Everything in contributions/: candidates per entry and the super-helpers' decisions (also used by make_issues.py)."""
     cdir = os.path.join(root, 'contributions')
     files = sorted(glob.glob(os.path.join(cdir, '**', '*.txt'), recursive=True) + glob.glob(os.path.join(cdir, '**', '*.json'), recursive=True))
     cands, decs, skipped, nfiles = {}, {}, [], 0        # cands: (kind, key) -> {c: candidate}; decs: c -> decision
@@ -70,9 +70,9 @@ def main(root=ROOT, quiet=False):
         if top == 'unreviewed': return set(), ''
         if top == 'inbox':
             r = d.get('role')
-            if isinstance(r, dict) and isinstance(r.get('langs'), list): return {l for l in r['langs'] if l in ('luo', 'en')}, txt(r.get('name'), 40)
+            if isinstance(r, dict) and isinstance(r.get('langs'), list): return {l for l in r['langs'] if l in ('luo', 'en', 'admin')}, txt(r.get('name'), 40)
             return set(), ''
-        return {'luo', 'en'}, 'maintainer'
+        return {'luo', 'en', 'admin'}, 'maintainer'
     def add(kind, key, lang, ts, by, dev, langs, val, h, src):
         c = hashlib.sha1(('%s|%s|%s|%s|%s' % (kind, key, dev, ts, h)).encode()).hexdigest()[:12]
         trusted = lang in langs or (lang == 'any' and bool(langs))
@@ -103,18 +103,24 @@ def main(root=ROOT, quiet=False):
             a = {'id': m.group(1), 'lang': m.group(2), 'ext': ext, 'data': v['data']}
             add('audio', k, m.group(2), int(v.get('ts') or fat or 0), txt(v.get('by'), 40) or fby, dev, langs, a, hashlib.sha1(v['data'].encode()).hexdigest()[:10], rel)
         for n in d.get('notes') or []:              # feedback from inside a lesson: a message for super-helpers
-            if not isinstance(n, dict) or not txt(n.get('text'), 300): continue
+            if not isinstance(n, dict) or not txt(n.get('text'), 1000): continue
             nid = str(n.get('id') or '')
-            v = {'text': txt(n['text'], 300), 'id': nid if IDRE.match(nid) else '', 'unit': txt(n.get('unit'), 60), 'ex': txt(n.get('ex'), 12)}
-            lang = n.get('lang') if n.get('lang') in ('luo', 'en') else 'any'
+            v = {'text': txt(n['text'], 1000), 'id': nid if IDRE.match(nid) else '', 'unit': txt(n.get('unit'), 60), 'ex': txt(n.get('ex'), 12), 'ctx': txt(n.get('ctx'), 300)}
+            lang = n.get('lang') if n.get('lang') in ('luo', 'en', 'admin') else 'any'
             ts = int(n.get('at') or fat or 0)
             add('note', '%s|%s|%s' % (v['id'] or '-', dev, ts), lang, ts, txt(n.get('by'), 40) or fby, dev, langs, v, v['text'], rel)
         if langs:                                   # answers from a super-helper's review screen
             for x in d.get('decisions') or []:
-                if not isinstance(x, dict) or not re.match(r'^[0-9a-f]{12}$', str(x.get('c', ''))) or x.get('a') not in ('ok', 'no', 'fix'): continue
+                if not isinstance(x, dict) or not re.match(r'^[0-9a-f]{12}$', str(x.get('c', ''))) or x.get('a') not in ('ok', 'no', 'fix', 'fwd', 'issue'): continue
                 at = int(x.get('at') or fat or 0)
                 if x['c'] not in decs or at >= decs[x['c']]['at']:
                     decs[x['c']] = {'a': x['a'], 'v': txt(x.get('v'), 300), 'at': at, 'by': sname or fby, 'langs': langs}
+    return cands, decs, skipped, nfiles
+
+def main(root=ROOT, quiet=False):
+    say = (lambda *a: None) if quiet else print
+    cdir = os.path.join(root, 'contributions')
+    cands, decs, skipped, nfiles = read_all(root)
     # decide what is live, what waits, what was rejected
     live, queue, rejected, superseded, people, done_notes = {}, [], [], 0, {}, []
     def credit(name, what):
@@ -122,31 +128,41 @@ def main(root=ROOT, quiet=False):
         if name and name != 'maintainer': people.setdefault(name, {'edits': 0, 'words': 0, 'voices': 0, 'reviews': 0})[what] += 1
     for x in decs.values(): credit(x['by'], 'reviews')
     for (kind, key), cs in sorted(cands.items()):
+        if kind == 'note':
+            # Notes never change the app. "admin" notes (✎ → something else) become GitHub issues (make_issues.py).
+            # Others wait for a super-helper of their language; "↪ to admin" moves them to the admin's list,
+            # where the admin marks them done, dismisses them or makes an issue.
+            for cd in cs.values():
+                dec = decs.get(cd['c'])
+                if dec and not (cd['lang'] in dec['langs'] or cd['lang'] == 'any' or 'admin' in dec['langs']): dec = None
+                if cd['lang'] == 'admin': done_notes.append((cd, 'GitHub issue', 'issue')); continue
+                if dec and dec['a'] in ('ok', 'no', 'issue'): done_notes.append((cd, dec['by'], dec['a'])); continue
+                if cd['trusted'] and not dec: done_notes.append((cd, 'own note', 'ok')); continue
+                lang = 'admin' if dec and dec['a'] == 'fwd' else cd['lang']
+                o = {'c': cd['c'], 'by': cd['by'], 'at': cd['ts']}; o.update({k: v for k, v in cd['val'].items() if v})
+                if lang == 'admin' and dec: o['fwd'] = dec['by']
+                queue.append({'q': 'note:' + key, 'kind': 'note', 'lang': lang, 'id': cd['val']['id'], 'opts': [o]})
+            continue
         acc, wait = [], []
         for cd in cs.values():
             dec = decs.get(cd['c'])
-            if dec and cd['lang'] not in dec['langs'] and cd['lang'] != 'any': dec = None
+            if dec and (cd['lang'] not in dec['langs'] or dec['a'] not in ('ok', 'no', 'fix')): dec = None
             if cd['trusted'] or (dec and dec['a'] == 'ok'): acc.append(cd)
             elif dec and dec['a'] == 'fix' and kind != 'audio' and dec['v']:
                 f2 = copy.deepcopy(cd); f2['val']['luo'] = dec['v']; f2['ts'] = max(cd['ts'], dec['at']); f2['fixed'] = dec['by']
                 if kind == 'edit': f2['val']['status'] = 'corrected'
                 acc.append(f2)
-            elif dec and kind == 'note': done_notes.append((cd, dec['by'], dec['a']))
             elif dec: rejected.append((cd, dec['by']))
             else: wait.append(cd)
-        if kind == 'note':                           # notes never change the app; they wait until a super-helper dealt with them
-            done_notes += [(cd, 'own note' if cd['trusted'] else decs[cd['c']]['by'], 'ok') for cd in acc]
-            acc = []
         best = max(acc, key=lambda x: x['ts']) if acc else None
         if best:
             live[(kind, key)] = best
             for cd in acc: credit(cd['by'], {'edit': 'edits', 'word': 'words', 'audio': 'voices'}[kind])
-        keep = [cd for cd in wait if not best or (cd['ts'] > best['ts'] and (kind in ('audio', 'note') or cd['val']['luo'] != best['val']['luo']))]
+        keep = [cd for cd in wait if not best or (cd['ts'] > best['ts'] and (kind == 'audio' or cd['val']['luo'] != best['val']['luo']))]
         superseded += len(wait) - len(keep)
         if keep:
             keep.sort(key=lambda x: x['ts'])
             item = {'q': kind + ':' + key, 'kind': kind, 'lang': keep[0]['lang'], 'id': key.split('|')[0] if kind != 'word' else '', 'opts': []}
-            if kind == 'note': item['id'] = keep[0]['val']['id']
             if kind == 'edit': item['now'] = best['val']['luo'] if best else ''
             if kind == 'audio': item['now'] = bool(best)
             for cd in keep:
@@ -203,10 +219,10 @@ def main(root=ROOT, quiet=False):
             [' },', ' added: ['] + ['  %s,' % js(w) for w in A] + [' ],', ' by: %s' % js(names), '};', '']
     open(os.path.join(root, 'src', 'data_community.js'), 'w', encoding='utf-8').write('\n'.join(lines))
     # report for the team
-    nq = {l: sum(len(i['opts']) for i in queue if i['lang'] == l) for l in ('luo', 'en', 'any')}
+    nq = {l: sum(len(i['opts']) for i in queue if i['lang'] == l) for l in ('luo', 'en', 'admin', 'any')}
     rep = ['# Community contributions', '', 'Generated by `tools/merge_contributions.py` from `contributions/` – do not edit by hand.', '',
            '- Files read: %d' % nfiles, '- Live: %d checked or corrected entries, %d new words, %d Dholuo and %d English recordings' % (len(E), len(A), len(manifest['luo']), len(manifest['en'])),
-           '- Waiting for a super-helper: %d Dholuo, %d English, %d other notes' % (nq['luo'], nq['en'], nq['any']), '- Rejected by super-helpers: %d · superseded: %d' % (len(rejected), superseded), '']
+           '- Waiting for a super-helper: %d Dholuo, %d English, %d for the admin' % (nq['luo'], nq['en'], nq['admin'] + nq['any']), '- Rejected by super-helpers: %d · superseded: %d' % (len(rejected), superseded), '']
     if names:
         rep += ['## Erokamano – thank you', '', '| Name | checked/corrected | words | recordings | reviews |', '|---|---|---|---|---|']
         rep += ['| %s | %d | %d | %d | %d |' % (n, people[n]['edits'], people[n]['words'], people[n]['voices'], people[n]['reviews']) for n in names] + ['']
@@ -221,7 +237,7 @@ def main(root=ROOT, quiet=False):
         rep += ['| `%s` | %s | %s | %s |' % (k, cd['val']['luo'].replace('|', '/'), cd['val']['note'].replace('|', '/'), cd['by']) for k, cd in notes] + ['']
     if done_notes:
         rep += ['## Feedback notes dealt with', '', '| Entry | Note | By | Done by |', '|---|---|---|---|']
-        rep += ['| `%s` | %s | %s | %s |' % (cd['val']['id'] or '-', cd['val']['text'].replace('|', '/'), cd['by'], who + (' (dismissed)' if a == 'no' else '')) for cd, who, a in done_notes] + ['']
+        rep += ['| `%s` | %s | %s | %s |' % (cd['val']['id'] or '-', cd['val']['text'].replace('|', '/'), cd['by'], who + {'no': ' (dismissed)', 'issue': ' → GitHub issue'}.get(a, '')) for cd, who, a in done_notes] + ['']
     if rejected:
         rep += ['## Rejected', '', '| Entry | Suggestion | By | Rejected by |', '|---|---|---|---|']
         rep += ['| `%s:%s` | %s | %s | %s |' % (cd['kind'], cd['key'], ('🎙️' if cd['kind'] == 'audio' else cd['val']['luo']).replace('|', '/'), cd['by'], who) for cd, who in rejected] + ['']

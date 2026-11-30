@@ -1,4 +1,5 @@
 {
   "sendUrl": "https://somo-inbox.tight-flower-ff79.workers.dev",
-  "queueUrl": "review/queue.json"
+  "queueUrl": "review/queue.json",
+  "feedbackMail": "somo@nawiri-pamoja.org"
 }
