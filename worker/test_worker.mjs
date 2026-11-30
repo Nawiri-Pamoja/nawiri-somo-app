@@ -4,7 +4,8 @@ import worker from './somo-inbox.js';
 const crypto2 = globalThis.crypto;
 const h = async s => [...new Uint8Array(await crypto2.subtle.digest('SHA-256', new TextEncoder().encode(s)))].map(b => b.toString(16).padStart(2, '0')).join('');
 const KEY = 'achieng-test-key-0123456789';
-const env = {REPO: 'o/r', GITHUB_TOKEN: 't', SUPER_KEYS: JSON.stringify({[await h(KEY)]: {name: 'Achieng', langs: ['luo']}}), ALLOW_ORIGINS: 'https://somo.nawiri-pamoja.org', MAX_MB: '1'};
+const ADMIN = 'philipp-admin-key-0123456789';
+const env = {REPO: 'o/r', GITHUB_TOKEN: 't', SUPER_KEYS: JSON.stringify({[await h(KEY)]: {name: 'Achieng', langs: ['luo']}, [await h(ADMIN)]: {name: 'Philipp', langs: ['en', 'admin', 'xx']}}), ALLOW_ORIGINS: 'https://somo.nawiri-pamoja.org', MAX_MB: '1'};
 const calls = []; let blob = null;
 globalThis.fetch = async (url, o = {}) => {
   calls.push([o.method || 'GET', url]);
@@ -37,6 +38,7 @@ assert.equal(st, 200); assert.deepEqual(j.role, ['luo']); f = decode(); assert.d
 // whoami
 r = await worker.fetch(req('/whoami', 'GET', undefined, {'X-Somo-Key': KEY}), env); assert.equal(r.status, 200); assert.equal((await r.json()).name, 'Achieng');
 r = await worker.fetch(req('/whoami', 'GET', undefined, {'X-Somo-Key': 'wrong-key-wrong-key-123'}), env); assert.equal(r.status, 401);
+r = await worker.fetch(req('/whoami', 'GET', undefined, {'X-Somo-Key': ADMIN}), env); assert.deepEqual((await r.json()).langs, ['en', 'admin']);
 // feedback notes alone are a valid send
 [st] = await send({...base, edits: {}, notes: [{id: 'ani_dog', lang: 'luo', text: 'the voice is too quiet', at: 5}]}); assert.equal(st, 200); assert.equal(decode().notes[0].text, 'the voice is too quiet');
 // rejected: no consent, not from the app, empty, too big, foreign website, paused

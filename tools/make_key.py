@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Makes a super-helper key.  Usage:  python3 tools/make_key.py "Achieng" luo      (languages: luo, en or luo,en)
+"""Makes a super-helper key.  Usage:  python3 tools/make_key.py "Achieng" luo      (roles: luo, en, admin – several with commas)
 
    Prints three things:
    1. the link for the super-helper (send it privately, e.g. WhatsApp; opening it once on their device saves the key)
@@ -11,8 +11,8 @@ import hashlib, json, secrets, sys
 
 APP = 'https://somo.nawiri-pamoja.org/'
 if len(sys.argv) < 3: sys.exit(__doc__)
-name, langs = sys.argv[1][:40], [l for l in sys.argv[2].split(',') if l in ('luo', 'en')]
-if not langs: sys.exit('languages must be luo, en or luo,en')
+name, langs = sys.argv[1][:40], [l for l in sys.argv[2].split(',') if l in ('luo', 'en', 'admin')]
+if not langs: sys.exit('roles must be luo, en and/or admin, e.g. en,admin')
 key = secrets.token_urlsafe(24)
 print('1. Link for %s:\n   %s#superkey=%s\n' % (name, APP, key))
 print('2. Add to the variable SUPER_KEYS (Cloudflare → Worker → Settings → Variables and secrets → SUPER_KEYS → edit):')

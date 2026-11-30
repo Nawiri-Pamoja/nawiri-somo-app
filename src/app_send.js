@@ -8,7 +8,8 @@
 var REVQ = null;            // review items for this super-helper, null = not loaded (offline or no key)
 var SEND = null;            // the send in progress
 S.rev = S.rev || {ans: {}, sent: {}};
-function langName(l) { return l === 'luo' ? 'Dholuo' : l === 'en' ? 'English' : 'everyone'; }
+function langName(l) { return l === 'luo' ? 'Dholuo' : l === 'en' ? 'English' : l === 'admin' ? 'the admin' : 'everyone'; }
+function supLangs() { return S.sup ? S.sup.langs.filter(l => l !== 'admin').map(langName).join(' and ') : ''; }
 function mb(n) { return n < 1e6 ? Math.max(1, Math.round(n / 1e3)) + ' KB' : (n / 1e6).toFixed(n < 1e7 ? 1 : 0) + ' MB'; }
 
 /* ---------- what this device has that is new ---------- */
@@ -80,7 +81,7 @@ async function doSend() {
     }
   }
   S.lastExport = s.now; s.dec.forEach(d => S.rev.sent[d.c] = 1); S.lastSend = s.now; S.notes = (S.notes || []).filter(n => n.at > s.now); save(); SEND = null;
-  const mine = S.sup ? S.sup.langs.map(langName).join(' and ') : '';
+  const mine = supLangs();
   sheet(`<div class="pic lg">✅</div><div class="tt">Sent. Erokamano!</div><p>${S.sup ? `Your ${mine} work goes into the app with the next update (usually within an hour).${S.sup.langs.length < 2 ? ' Other things are checked by the other super-helper.' : ''}` : 'A super-helper checks it, then it goes into the app for everyone.'}</p>`,
     [['OK', 'closeModal();render()']]);
 }
@@ -112,14 +113,14 @@ VIEWS.outbox = app => {
   const o = ctx.ob, n = o.edits.length + o.added.length + o.audio.length + o.notes.length + o.dec.length, x = (kind, k) => `<button class="spk sm" onclick="obDrop('${kind}','${esc(k)}')" aria-label="Take out">🗑</button>`;
   const row = (pic, main, small, btns) => `<div class="ropt"><span class="pic sm">${esc(pic || '·')}</span><span class="rtx"><b>${main}</b><small>${small}</small></span>${btns}</div>`;
   const sec = (title, rows) => rows.length ? `<h3>${title} (${rows.length})</h3>` + rows.join('') : '';
-  const live = S.sup ? `<p class="note">⭐ You are a super-helper: your ${S.sup.langs.map(langName).join(' and ')} work goes into the app directly. Everything else is checked first.</p>` : '<p class="note">A super-helper checks everything before it goes into the app.</p>';
-  app.innerHTML = `<button class="small-link" onclick="go('helper')">‹ Helpers</button><h2>To send</h2>` + (n ? live : '<div class="card"><div class="pic lg">✅</div><p>Nothing new. Everything is sent.</p></div>') +
+  const live = S.sup && supLangs() ? `<p class="note">⭐ You are a super-helper: your ${supLangs()} work goes into the app directly. Everything else is checked first.</p>` : '<p class="note">A super-helper checks everything before it goes into the app.</p>';
+  app.innerHTML = (ctx.lesson && ses ? `<button class="small-link" onclick="go('ses')">‹ Back to the lesson</button>` : `<button class="small-link" onclick="go('helper')">‹ Helpers</button>`) + `<h2>To send</h2>` + (n ? live : '<div class="card"><div class="pic lg">✅</div><p>Nothing new. Everything is sent.</p></div>') +
     sec('✎ Corrections', o.edits.map(k => { const it = I(k), e = S.edits[k]; return row(it && it.pic, esc(e.luo), esc(it ? it.en : k) + (e.status === 'confirmed' ? ' · “this is right”' : '') + (e.note ? ' · “' + esc(e.note) + '”' : ''), x('edit', k)); })) +
     sec('+ New words', o.added.map(w => row(w.pic, esc(w.luo), esc(w.en), x('word', w.at)))) +
     sec('🎙️ Recordings', o.audio.map(a => { const [id, lang] = a.k.split('|'), it = I(id); return row(it && it.pic, esc(it ? sayText(it, lang) : id), langName(lang) + ' · ' + new Date(a.ts).toLocaleDateString(),
       `<button class="spk sm" onclick="playAudio('${id}','${lang}')">▶</button>` + x('audio', a.k)); })) +
     sec('💬 Notes', o.notes.map(t => { const it = t.id && I(t.id); return row(it ? it.pic : '💬', esc(t.text), (it ? esc(it.en) + ' · ' : '') + 'for ' + langName(t.lang), x('note', t.at)); })) +
-    sec('🔔 Review answers', o.dec.map(d => row(d.a === 'ok' ? '✓' : d.a === 'fix' ? '✎' : '✗', d.a === 'ok' ? 'right / good' : d.a === 'fix' ? esc(d.v) : 'wrong / not good', '', x('dec', d.c)))) +
+    sec('🔔 Review answers', o.dec.map(d => row({ok: '✓', fix: '✎', fwd: '↪', issue: '🐙'}[d.a] || '✗', {ok: 'right / good / done', fix: esc(d.v), fwd: 'passed on to the admin', issue: 'make a GitHub issue' + (d.v ? ': ' + esc(d.v) : '')}[d.a] || 'wrong / not good / dismissed', '', x('dec', d.c)))) +
     (n ? `<button class="btn wide" onclick="sendAll()">📤 Send ${n === 1 ? 'it' : 'all ' + n}</button><p class="note c">Not sure yet? Just leave it here and send later – nothing is lost.</p>` : '');
 };
 
@@ -166,7 +167,7 @@ function pinTry(v) {
 }
 function pinCancel() { NEWSUP = null; go(P() ? 'home' : 'who'); }
 ['pointerdown', 'keydown'].forEach(e => document.addEventListener(e, () => { helperTouch = Date.now(); }, true));
-function helperIdle() { if (helper && S.sup && Date.now() - helperTouch > 600000) { helper = false; if (view === 'ses' || view === 'duel') return; closeModal(); go(P() ? 'home' : 'who'); } }   // never interrupt a child's lesson
+function helperIdle() { if (helper && S.sup && Date.now() - helperTouch > 600000) { helper = false; QUICK = false; if (view === 'ses' || view === 'duel') return; closeModal(); go(P() ? 'home' : 'who'); } }   // never interrupt a child's lesson
 setInterval(helperIdle, 20000);
 
 function dropKey() { if (!confirm('Remove the super-helper key from this device?')) return; delete S.sup; delete S.pinTries; delete S.pinLock; REVQ = null; save(); render(); }
@@ -182,8 +183,10 @@ async function refreshQueue() {
     const r = await fetch(CONFIG.queueUrl + '?t=' + Date.now(), {cache: 'no-store'}); if (!r.ok) return;
     const q = await r.json(), all = q.items || [], inq = new Set([].concat(...all.map(i => i.opts.map(o => o.c))));
     Object.keys(S.rev.ans).forEach(c => { if (!inq.has(c) && S.rev.sent[c]) { delete S.rev.ans[c]; delete S.rev.sent[c]; } });   // decided and published
+    const first = REVQ === null;
     REVQ = all.filter(i => S.sup.langs.includes(i.lang) || i.lang === 'any'); save();
-    if (['who', 'helper', 'rev'].includes(view) && !$('modal')) render();
+    const typing = document.activeElement && /^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName);
+    if (!$('modal') && !typing && (['who', 'helper'].includes(view) || (view === 'rev' && first))) render();   // never wipe what someone is typing
   } catch (e) {}
 }
 function playUrl(u) { return new Promise(res => { try { if (curAudio) curAudio.pause(); const a = new Audio(u); curAudio = a; a.onended = a.onerror = () => res(true); a.play().catch(() => res(false)); } catch (e) { res(false); } }); }
@@ -192,7 +195,10 @@ function revAnswer(kind, arg) {
   item.opts.forEach(o => S.rev.ans[o.c] = {a: 'no', at});
   if (kind === 'pick') S.rev.ans[arg] = {a: 'ok', at};
   if (kind === 'fix') { const v = String(arg || '').trim().slice(0, 300); if (!v) return; S.rev.ans[item.opts[item.opts.length - 1].c] = {a: 'fix', v, at}; }
-  save(); ctx.fix = false; stopSound(); render();
+  if (kind === 'fwd') S.rev.ans[item.opts[0].c] = {a: 'fwd', at};
+  if (kind === 'issue') S.rev.ans[item.opts[0].c] = {a: 'issue', v: String(arg || '').trim().slice(0, 1000), at};
+  if (kind === 'fwd' || kind === 'issue') toast(kind === 'fwd' ? '↪ Goes to the admin with your next “Send”' : '🐙 Becomes an issue with your next “Send”');
+  save(); ctx.fix = false; ctx.iss = false; stopSound(); render();
 }
 function revUndo() { const last = Object.keys(S.rev.ans).filter(c => !S.rev.sent[c]).sort((a, b) => S.rev.ans[b].at - S.rev.ans[a].at)[0]; if (!last) return;
   const at = S.rev.ans[last].at; Object.keys(S.rev.ans).forEach(c => { if (S.rev.ans[c].at === at && !S.rev.sent[c]) delete S.rev.ans[c]; }); save(); render(); }
@@ -208,11 +214,12 @@ VIEWS.rev = app => {
   const pic = esc((base && base.pic) || o0.pic || '⭐'), en = esc((base && base.en) || o0.en || it.id);
   let body = '';
   if (it.kind === 'note') {
-    const lesson = o0.unit && PATH.find(u => u.id === o0.unit);
-    body = `<p class="note">Feedback from a helper${lesson ? ' in the lesson “' + esc(lesson.en) + '”' : ''}. Do what is needed, then tap “Done”.</p>
+    const lesson = o0.unit && PATH.find(u => u.id === o0.unit), adm = it.lang === 'admin';
+    body = `<p class="note">${adm ? (o0.fwd ? 'Passed on to you by ' + esc(o0.fwd) + '.' : 'Feedback for the admin.') + ' Make a GitHub issue of it, or mark it done.' : 'A note from a helper' + (lesson ? ' in the lesson “' + esc(lesson.en) + '”' : '') + '. Do what is needed, then tap “Done”. Not about ' + langName(it.lang) + '? Pass it on to the admin.'}</p>
       ${base ? `<div class="card"><div class="pic lg">${pic}</div><div class="tt">${en}</div><div class="nt">${esc(luoOf(base))}</div>${hasAudio(base.id, 'en') || hasAudio(base.id, 'luo') ? `<button class="chip" onclick="playAudio('${base.id}','luo')">▶ Dholuo</button> <button class="chip" onclick="playAudio('${base.id}','en')">▶ English</button>` : ''}</div>` : ''}
-      ${it.opts.map(o => `<div class="ropt"><span class="rtx"><b>💬 ${esc(o.text)}</b><small>${esc(o.by || '?')} · ${when(o.at)}</small></span></div>`).join('')}
-      <div class="row3">${base ? `<button class="btn alt" onclick="openEdit('${base.id}')">✎ Fix it now</button>` : ''}<button class="btn" onclick="revAnswer('pick','${it.opts[it.opts.length - 1].c}')">✓ Done</button><button class="btn warn" onclick="revAnswer('none')">✗ Dismiss</button><button class="btn alt" onclick="ctx.skip=(ctx.skip||[]).concat(ctx.q);render()">Later ›</button></div>`;
+      ${it.opts.map(o => `<div class="ropt"><span class="rtx"><b>💬 ${esc(o.text)}</b><small>${esc(o.by || '?')} · ${when(o.at)}${o.ctx ? ' · ' + esc(o.ctx) : ''}</small></span></div>`).join('')}
+      ${adm && ctx.iss ? `<div class="card"><label class="note">Your comment for the issue (optional, e.g. a translation):</label><textarea id="riss" rows="3"></textarea><button id="rissgo" class="btn wide" onclick="revAnswer('issue',$('riss').value)">🐙 Make the issue</button></div>` : ''}
+      <div class="row3">${adm ? (ctx.iss ? '' : `<button class="btn" onclick="ctx.iss=true;render()">🐙 Make an issue</button>`) : base ? `<button class="btn alt" onclick="openEdit('${base.id}')">✎ Fix it now</button>` : ''}<button class="btn ${adm ? 'alt' : ''}" onclick="revAnswer('pick','${o0.c}')">✓ Done</button><button class="btn warn" onclick="revAnswer('none')">✗ Dismiss</button>${adm ? '' : `<button class="btn alt" onclick="revAnswer('fwd')">↪ To the admin</button>`}<button class="btn alt" onclick="ctx.skip=(ctx.skip||[]).concat(ctx.q);render()">Later ›</button></div>`;
   } else if (it.kind === 'audio') {
     const text = base ? (it.lang === 'en' ? base.en : luoOf(base)) : it.id;
     body = `<p class="note">${many ? 'Several recordings – which one sounds right and clear?' : 'Is this recording right and clear?'}</p>
@@ -229,7 +236,7 @@ VIEWS.rev = app => {
       ${ctx.fix ? `<div class="card"><label class="note">Correct is:</label><input id="rfix" value="${esc(it.opts[it.opts.length - 1].luo)}" onkeydown="if(event.key==='Enter')revAnswer('fix',this.value)"><button class="btn wide" onclick="revAnswer('fix',$('rfix').value)">✓ Save</button></div>` : ''}
       <div class="row3"><button class="btn warn" onclick="revAnswer('none')">✗ ${many ? 'None' : 'Wrong'}</button><button class="btn alt" onclick="ctx.fix=true;render();setTimeout(()=>{try{$('rfix').focus()}catch(e){}},50)">✎ Correct is …</button><button class="btn alt" onclick="ctx.skip=(ctx.skip||[]).concat(ctx.q);render()">Later ›</button></div>`;
   }
-  app.innerHTML = back + `<p class="note c">${langName(it.lang)} · ${items.length} to check</p>` + body;
+  app.innerHTML = back + `<p class="note c">${it.lang === 'admin' ? 'Admin' : langName(it.lang)} · ${items.length} to check</p>` + body;
   if (it.kind === 'audio' && ctx.played !== it.q) { ctx.played = it.q; setTimeout(() => playUrl(it.opts[0].url), 300); }
 };
 

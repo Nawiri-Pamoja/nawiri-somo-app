@@ -1,4 +1,4 @@
-# Somo – handover for developers and coding agents (version 5.5, 30 Nov 2026)
+# Somo – handover for developers and coding agents (version 5.6, 30 Nov 2026)
 
 Written by the agent that designed and built the app with Philipp (Nawiri Pamoja). Read this before changing anything.
 Content, pedagogy and Dholuo questions are discussed in the claude.ai project “Nawiri Dholuo <> English App”;
@@ -26,7 +26,7 @@ src/                 the app (concatenated into one index.html by build.py)
   app_write.js       handwriting engine (tracing), reading/writing course exercises, books, reading check
   app_views.js       screens (profiles, path, games, dictionary, me, helper area, recorder, export/import)
   app_send.js        "Send" + outbox (what will be sent), super-helper keys + PIN, review queue (only var/function at top level)
-  app_nav.js         Android back button (one extra history entry, backTarget()), ✎ feedback inside lessons (notes)
+  app_nav.js         Android back button (one extra history entry, backTarget()), contribution menu “✎ Jokony” in lessons
   app.css
 HELPERS.md           guide for village helpers; build.py also converts it to HTML (GUIDE) – shown offline in Helpers → 📖
 build.py             merges contributions, builds the font, writes index.html (self-contained, ~215 KB)
@@ -80,10 +80,18 @@ MD/                  Philipp's private notes, git-ignored
   with the site; the SW never caches `/review/`. Change ids `c` = sha1(kind|key|device|ts|value)[:12], so re-sends dedupe.
   Newest accepted version wins; pending suggestions older than or equal to the live one are dropped as superseded.
   Super-helpers' apps fetch the queue when online, show “🔔 N”, and send answers with the next “Send”.
-  **Feedback notes** (v5.5): the ✎ in every exercise (behind the helper sum / PIN) lets helpers correct or record
-  anything on the screen (`openEdit`) or write a note `{id, unit, ex, lang: luo|en|any, text, at, by}` (`S.notes`,
-  sent as `notes`). Notes never change the app; they wait in the queue for a super-helper of that language
-  (`any` = every super-helper) until marked done or dismissed; the report lists them.
+  **Contribution menu** (v5.6, `kmSheet()`): “✎ Jokony” top right of every exercise (behind the helper sum / PIN).
+  It lists what is on the screen (tap → `openEdit(id,'km')`; save/cancel/back return to the menu), “💬 Something
+  else” (`kmOther`, note with `lang: 'admin'`), a “Quick edit” switch (`QUICK`: shows the ✎ in exercises,
+  `openEdit(id,'lesson')` returns straight to the lesson; off when helper mode ends) and the number of things to send
+  (→ outbox, back returns to the lesson). The helper area has “Feedback and ideas” (same note) and the e-mail
+  address from `config.json` (`feedbackMail`). Saving the word sheet with unchanged Dholuo but a note makes a
+  **note** for the Dholuo super-helper (not a confirmation); unchanged without a note saves nothing.
+  **Notes** `{id, unit, ex, ctx, lang: luo|en|admin, text, at, by}` never change the app. `admin` notes become
+  GitHub issues (`tools/make_issues.py`, run by `inbox.yml` after merging, label `feedback`, deduplicated by the
+  note id). Other notes wait for the super-helper of their language: ✓ Done / ✗ Dismiss / **↪ To the admin**
+  (decision `fwd`) → then in the admin's list: 🐙 Make an issue (decision `issue` + comment) / Done / Dismiss.
+  Roles in `SUPER_KEYS`: `luo`, `en`, `admin` (Philipp: `["en", "admin"]`).
   **Outbox** (v5.5): “📤 Send” first shows everything new (`VIEWS.outbox`), with ▶ and 🗑 per entry.
   The key is stored per device (`S.sup`), not per learner profile: children may learn on a super-helper's shared device.
   So on such a device the helper area opens only with a 4-digit PIN (`VIEWS.pin`, chosen right after the key is
@@ -153,11 +161,11 @@ answer the full sentence with all punctuation is shown. Distractors are compared
 - Progress lives only in the browser storage of one device; clearing browser data deletes it.
 
 ## 8. Tasks for a coding agent (in this order)
-1. **Merge v5.0 and verify the deploy.** Actions green, live site works offline (airplane mode), voices counter in
-   Helpers shows ✓. Clean up: `git rm --cached index.html audio/manifest.json`, `git rm tools/pack_to_audio.py` if still there.
-2. **Set up the Worker with Philipp** (worker/README.md), put its address into `config.json`, make the two super-helper
-   keys, send one test correction and one test recording from a phone on mobile data, check the whole path.
-   (Tests already gate the deploy since v5.0.)
+(Done: deploy verified, Worker set up, sending works since v5.3. More ideas, collected with Philipp, are in the
+claude.ai project doc `claude/todo-somo.md`, e.g. “settled” entries that need no more submissions.)
+1. **Check the issue path once for real** (v5.6): a “Something else” note from a phone → merged → issue with label
+   `feedback`; a passed-on note → admin's list → 🐙 → issue with comment.
+2. **Test the back gesture and the contribution menu on a real Android phone** (installed app, not only Chrome tab).
 3. **Independent review with fresh eyes** (report findings, fix what is clearly a bug):
    performance on low-end Android (2 GB RAM, Chrome), memory of the tracing canvas, IndexedDB/storage quota with
    thousands of recordings, service-worker update edge cases, export file size limits, accessibility (contrast,
@@ -178,4 +186,7 @@ See “Community data – send and review” in section 3, README.md and worker/
   deterministic. A Claude GitHub Action could later summarise or flag, but must not decide (prompt injection risk from
   untrusted submissions). The receiving point is a stateless Worker, not a polling agent.
 - **Notification = “🔔 N to check”** in the super-helper's app when online (no push service).
+- **Admin feedback as GitHub issues** (v5.6, Philipp's decision): can be read, translated and discussed from
+  anywhere and handed to a coding agent; public like the repo (text and helper name), accepted for that.
+  Dholuo/English super-helpers only get what they can answer with yes/no; nothing about app design lands on them.
 - **PIN on super-helper devices** (v5.2, Philipp's decision): those devices are shared with children, who play around.

@@ -216,6 +216,10 @@ VIEWS.helper = app => {
    <p class="note">${CONFIG.sendUrl ? 'No internet for a long time? Save a file and send it by WhatsApp or e-mail, or bring it to another device with “Import”.' : 'Save one file with everything new and send it by WhatsApp or e-mail to Nawiri Pamoja, or open it on another device with “Import”.'}</p>
    <div class="hl"><button class="btn ${CONFIG.sendUrl ? 'alt' : ''}" onclick="exportAll(false)">💾 Save as a file</button><label class="btn alt">📥 Import<input type="file" hidden onchange="importAny(this.files[0])"></label></div>
    <p class="note"><button class="chip" onclick="exportAll(true)">📦 Everything again as a file</button> (only if a file got lost)</p>
+   <h3>Feedback and ideas</h3>
+   <p class="note">A mistake, an idea, something hard to understand, a technical problem – tell us. Dholuo or English.</p>
+   <button class="btn alt wide" onclick="kmOther('helper')">💬 Write to Nawiri Pamoja</button>
+   ${CONFIG.feedbackMail ? `<p class="note">Pictures or something longer? E-mail <a href="mailto:${esc(CONFIG.feedbackMail)}?subject=Somo">${esc(CONFIG.feedbackMail)}</a></p>` : ''}
    <h3>Super-helpers</h3>
    ${S.sup ? `<p class="note">⭐ <b>${esc(S.sup.name)}</b> – super-helper for ${S.sup.langs.map(langName).join(' and ')}. You check what others send.${REVQ === null ? ' Connect to the internet to see it.' : ''}</p>
      <div class="hl"><button class="btn ${openItems().length ? '' : 'alt'}" onclick="go('rev',{})">🔔 ${openItems().length} to check</button><button class="chip" onclick="dropKey()">Remove key from this device</button></div>`
@@ -241,7 +245,7 @@ VIEWS.helper = app => {
        ${p.dir === 'en' ? `<button class="spk sm" onclick="startCheck('${p.id}')">📏</button>` : ''}<button class="spk sm" onclick="delP('${p.id}')">🗑</button></div>`; }).join('') || '<p class="note">none yet</p>'}
    ${COMMUNITY.by && COMMUNITY.by.length ? `<h3>Erokamano!</h3><p class="note">${COMMUNITY.by.map(esc).join(' · ')}</p>` : ''}
    ${deferredInstall ? `<button class="btn wide" onclick="installApp()">📲 Install on this device</button>` : ''}
-   <button class="btn alt wide" onclick="helper=false;go(P()?'home':'who')">Leave helper mode</button>`;
+   <button class="btn alt wide" onclick="helper=false;QUICK=false;go(P()?'home':'who')">Leave helper mode</button>`;
   offlineVoices(); sendCount(); if (S.sup) refreshQueue();      // every visit (throttled), so new things show up
 };
 /* HELPERS.md, built into the app by build.py, so it is there without internet too */
@@ -270,17 +274,22 @@ VIEWS.check = app => {
 function confirmIt(id) { S.edits[id] = {luo: luoOf(I(id)), status: 'confirmed', note: (S.edits[id] || {}).note || '', at: Date.now(), by: helperBy()}; save(); if (view === 'check') ctx.i++; render(); }
 let curEditId = null;
 function closeModal() { cancelRec(); curEditId = null; const m = $('modal'); if (m) m.remove(); }
-function openEdit(id) {
+function openEdit(id, ret) {          // ret: 'km' = back to the contribution menu, 'lesson' = straight back to the lesson
   const it = I(id); if (!it) return; closeModal(); curEditId = id; const e = S.edits[id] || {};
-  const d = document.createElement('div'); d.id = 'modal'; d.className = 'modal';
+  const d = document.createElement('div'); d.id = 'modal'; d.className = 'modal'; d.dataset.back = ret || '';
   d.innerHTML = `<div class="sheet"><h3>${esc(it.pic)} ${esc(it.en)}</h3><label>Dholuo</label><input id="eluo" value="${esc(luoOf(it))}">
     <label>Note (other word, dialect, how to say it …)</label><input id="enote" value="${esc(e.note || '')}"><div id="recbox">${recBox(id)}</div>
-    <div class="row3"><button class="btn" onclick="saveEdit()">Save</button><button class="btn alt" onclick="closeModal()">Cancel</button></div></div>`;
+    <div class="row3"><button class="btn" onclick="saveEdit()">Save</button><button class="btn alt" onclick="editDone()">Cancel</button></div></div>`;
   document.body.appendChild(d);
 }
+function editDone() { const m = $('modal'), back = m && m.dataset.back; closeModal(); if (back === 'km') kmSheet(); }
 function saveEdit() {
-  const it = I(curEditId), v = $('eluo').value.trim(), note = $('enote').value.trim(); if (!v) return toast('Please write the Dholuo');
-  S.edits[it.id] = {luo: v, status: v === it.luo ? 'confirmed' : 'corrected', note, at: Date.now(), by: helperBy()}; save(); closeModal(); toast('Saved ✓'); if (view === 'check') ctx.i++; render();
+  const it = I(curEditId), v = $('eluo').value.trim(), note = $('enote').value.trim(), old = S.edits[it.id] || {}; if (!v) return toast('Please write the Dholuo');
+  if (v !== luoOf(it)) { S.edits[it.id] = {luo: v, status: v === it.luo ? 'confirmed' : 'corrected', note, at: Date.now(), by: helperBy()}; toast('Saved ✓'); }
+  else if (note && note !== (old.note || '')) {          // same Dholuo, only a note: a message for the Dholuo super-helper, not "this is right"
+    S.notes = S.notes || []; S.notes.push({id: it.id, lang: 'luo', text: note, ctx: itemCtx(it), at: Date.now(), by: helperBy()}); toast('Saved 💬');
+  }
+  save(); editDone(); if (view === 'check') ctx.i++; render();
 }
 function openAdd() {
   closeModal(); const d = document.createElement('div'); d.id = 'modal'; d.className = 'modal';

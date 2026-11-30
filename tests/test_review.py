@@ -110,3 +110,27 @@ def test_feedback_notes_wait_for_the_right_super_helper(tmp_path):
     assert [i['q'].split('|')[0] for i in out['queue']] == ['note:ani_cat'] and out['live'] == {} and out['rejected'] == []
     rep = (r / 'review' / 'community-report.md').read_text()
     assert 'Feedback notes dealt with' in rep and 'we say guok' in rep and '(dismissed)' in rep
+
+def test_admin_notes_forwarding_and_issues(tmp_path):
+    import make_issues as MI
+    r = setup(tmp_path)
+    contrib(r, 'inbox', 'a.json', 'Teacher', 'd1')
+    p = r / 'contributions' / 'inbox' / 'a.json'; d = json.loads(p.read_text())
+    d['notes'] = [{'id': 'ani_dog', 'lang': 'admin', 'text': 'Lesson 3 is too long for small children', 'ctx': '🐕 dog · guok · lesson “Animals”', 'unit': 'B_w3', 'ex': 'pick', 'at': 100},
+                  {'id': 'ani_cat', 'lang': 'luo', 'text': 'the picture is not a cat', 'at': 101}]
+    p.write_text(json.dumps(d))
+    out = M.main(r, quiet=True)
+    assert [(i['q'].split('|')[0], i['lang']) for i in out['queue']] == [('note:ani_cat', 'luo')]       # the admin note is not queued: it becomes an issue
+    t = MI.wanted([str(p)], r); assert len(t) == 1 and t[0][0]['val']['text'].startswith('Lesson 3')
+    title, body = MI.issue(*t[0]); assert title.startswith('Feedback from the app: Lesson 3') and 'Animals' in body and 'B_w3' in body and t[0][0]['c'] in body
+    cat = out['queue'][0]['opts'][0]['c']
+    # the Dholuo super-helper passes the cat note on to the admin
+    contrib(r, 'inbox', 'b.json', 'Achieng', 'd2', role={'name': 'Achieng', 'langs': ['luo']}, decisions=[{'c': cat, 'a': 'fwd', 'at': 500}])
+    q = M.main(r, quiet=True)['queue']; assert [(i['lang'], i['opts'][0].get('fwd')) for i in q] == [('admin', 'Achieng')]
+    # the admin makes an issue of it, with a comment
+    contrib(r, 'inbox', 'c.json', 'Philipp', 'd3', role={'name': 'Philipp', 'langs': ['en', 'admin']}, decisions=[{'c': cat, 'a': 'issue', 'v': 'Picture shows a tiger?', 'at': 600}])
+    assert M.main(r, quiet=True)['queue'] == []
+    t = MI.wanted([str(r / 'contributions' / 'inbox' / 'c.json')], r); assert len(t) == 1
+    title, body = MI.issue(*t[0]); assert 'the picture is not a cat' in body and 'Picture shows a tiger?' in body and 'Philipp' in body and 'passed on' in body
+    assert MI.wanted([str(r / 'contributions' / 'inbox' / 'b.json')], r) == []        # a normal forward makes no issue
+    assert 'GitHub issue' in (r / 'review' / 'community-report.md').read_text()

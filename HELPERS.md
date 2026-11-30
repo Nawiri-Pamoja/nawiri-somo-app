@@ -33,13 +33,17 @@ Tap **Record Dholuo** or **Record English**.
 ## 4. Add your own words
 **Add our own word** – a word from your village, a food, a game, a place. It appears as “Our own words”.
 
-## 4b. Something wrong in a lesson? Tap ✎
-Go through the lessons like a child. In the top right corner of every exercise there is a small **✎**.
-(Children who tap it get the helper sum – or the PIN on a super-helper's device.) It shows everything on the screen:
-- tap a word to **correct the Dholuo** or **record a better voice** (Dholuo or English);
-- or write a short **note** – the picture is wrong, the voice is too fast, the exercise is confusing … – and choose
-  whether it is about Dholuo, English or something else. The right super-helper gets it.
-Then you are back in the lesson. Teachers: this is the best way to check the app.
+## 4b. In a lesson: “✎ Jokony” (top right)
+Go through the lessons like a child. In the top right corner of every exercise there is a small **✎ Jokony**.
+(Children who tap it get the helper sum – or the PIN on a super-helper's device.) It opens a small menu:
+- **A word or a voice on this screen**: tap it to correct the Dholuo, write a note about it, or record a better voice
+  (Dholuo or English). Save or Cancel brings you back to the menu.
+- **💬 Something else**: a mistake in the lesson, an idea, something hard to understand, a technical problem –
+  write it in Dholuo or English. It goes to the Nawiri Pamoja team.
+- **✎ Quick edit**: turn it on, and every exercise shows a ✎ that takes you straight to the word and back to
+  the lesson. Good for going through many lessons.
+- At the bottom you see how many things wait to be sent; tap it to look at them.
+You cannot break anything: everything is checked before children see it. Teachers: this is the best way to check the app.
 
 ## 5. Send your work
 Tap **📤 Send**. First you see everything that is new on this device: corrections, new words, recordings
@@ -77,9 +81,16 @@ There are super-helpers for **Dholuo** and for **English**.
   - a recording: listen, then **✓ Good** or **✗ Not good**; if several people recorded the same thing,
     listen to all and tap **✓ This one** at the best;
   - **Later** if you are not sure; **↶ undo** if you tapped wrong.
+  - a note from a helper: do what is needed (**✎ Fix it now**), then **✓ Done** – or **✗ Dismiss**. If it is not about
+    your language but about the app, tap **↪ To the admin**;
 - At the end tap **📤 Send my answers**. With the next update the good things are in the app for everyone.
 - The key belongs to the **device**, not to a child's profile. Everything done in the helper area of this device
   counts as yours and goes into the app directly – so keep your PIN for yourself.
 - Your key is personal. Do not share it. If a device is lost, tell Nawiri Pamoja: the key can be switched off.
+
+- **Admin** (one person, at the moment Philipp): gets everything from “Something else”, and the notes passed on with
+  “↪ To the admin”. Things from “Something else” become GitHub issues by themselves; for passed-on notes the admin
+  taps **🐙 Make an issue** (with a comment or translation if needed), **✓ Done** or **✗ Dismiss**.
+- Pictures or something longer: e-mail **somo@nawiri-pamoja.org**.
 
 Erokamano ahinya!

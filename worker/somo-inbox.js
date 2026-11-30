@@ -9,6 +9,7 @@
      GITHUB_TOKEN   fine-grained token for ONE repository: Contents read/write, Pull requests read/write
    Variables (not secret):
      SUPER_KEYS     JSON: {"<sha256 of key>": {"name": "Achieng", "langs": ["luo"]}, ...}  (tools/make_key.py)
+                    langs: "luo" (Dholuo), "en" (English), "admin" (feedback notes, GitHub issues)
                     Only fingerprints of the keys, so it is a plain (readable, editable) Text variable.
      REPO           e.g. Nawiri-Pamoja/nawiri-somo-app
      ALLOW_ORIGINS  e.g. https://somo.nawiri-pamoja.org  (comma-separated)
@@ -32,7 +33,7 @@ async function roleOf(req, env) {
   let keys = {}; try { keys = typeof env.SUPER_KEYS === 'object' && env.SUPER_KEYS ? env.SUPER_KEYS : JSON.parse(env.SUPER_KEYS || '{}'); } catch (e) {}
   const r = keys[await sha256(key)];
   if (!r || !Array.isArray(r.langs)) return null;
-  return {name: String(r.name || '').slice(0, 40), langs: r.langs.filter(l => l === 'luo' || l === 'en')};
+  return {name: String(r.name || '').slice(0, 40), langs: r.langs.filter(l => l === 'luo' || l === 'en' || l === 'admin')};
 }
 
 function check(d) {
