@@ -92,3 +92,16 @@ def test_app_open_twice_does_not_lose_answers(browser, app_url):
     a.reload(); a.wait_for_timeout(500)
     assert a.evaluate("()=>[!!S.rev.ans.abcdefabcdef, S.notes.some(n=>n.text==='from A')]") == [True, True]
     c.close()
+
+
+def test_notes_know_the_exact_screen_and_sending_returns_to_the_lesson(page):
+    start(page); page.evaluate("()=>{pickP('p1');S.helper.name='T';S.helper.ok=true;save();helper=true}")
+    page.evaluate("()=>{openUnit(PATH.find(u=>u.kind==='LT').id);ses.i=ses.q.findIndex(e=>e.t==='write');render()}"); page.wait_for_timeout(300)
+    page.evaluate("()=>{kmOther('km');$('kmt').value='the a is hard';kmOtherSave('km')}"); page.wait_for_timeout(100)
+    n = page.evaluate("()=>S.notes.at(-1)")
+    assert n['screen'] >= 2 and ('screen %d of' % n['screen']) in n['ctx'] and 'guided tracing' in n['ctx'] and 'letter' in n['ctx'], n
+    page.evaluate("()=>{closeModal();go('outbox',{lesson:true})}"); page.wait_for_timeout(300)
+    page.evaluate("()=>afterSend()"); page.wait_for_timeout(100)
+    assert page.evaluate("()=>view") == 'ses'                                      # after sending: back to the exercise
+    page.evaluate("()=>{quitSession();go('outbox')}"); page.evaluate("()=>afterSend()"); assert page.evaluate("()=>view") == 'helper'
+    assert page.errors == [], page.errors

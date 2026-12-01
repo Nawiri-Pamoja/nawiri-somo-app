@@ -43,7 +43,7 @@ def issue(cd, comment, admin):
     body = ['> ' + line for line in v['text'].splitlines()] + ['']
     body.append('- From: %s (sent with the Somo app%s)' % (cd['by'] or 'a helper', ', ' + when if when else ''))
     if v.get('ctx'): body.append('- Where: %s' % v['ctx'])
-    if v.get('id') or v.get('unit'): body.append('- Entry: `%s` · lesson: `%s` · exercise: `%s`' % (v.get('id') or '-', v.get('unit') or '-', v.get('ex') or '-'))
+    if v.get('id') or v.get('unit'): body.append('- Entry: `%s` · lesson: `%s`%s · exercise: `%s`' % (v.get('id') or '-', v.get('unit') or '-', ' · screen ' + v['screen'] if v.get('screen') and v['screen'] != '0' else '', v.get('ex') or '-'))
     if cd['lang'] != 'admin': body.append('- Sent to the %s super-helper first, passed on to the admin' % {'luo': 'Dholuo', 'en': 'English'}.get(cd['lang'], ''))
     if comment or admin: body += ['', '**%s:** %s' % (admin or 'Admin', comment or '(no comment)')]
     body += ['', '<sub>Somo note %s · may be in Dholuo · answer here; the helper does not see GitHub.</sub>' % cd['c']]

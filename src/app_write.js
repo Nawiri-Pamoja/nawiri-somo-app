@@ -69,7 +69,7 @@ function writer(box, ex, done) {
   const shift = () => { if (!st.ink.length) return [0, 0]; const all = [].concat(...st.ink), m = [].concat(...strokes);
     if (lvl === 'copy') return [Math.min(...all.map(p => p[0])) - Math.min(...m.map(p => p[0])), 0];
     return [(Math.min(...all.map(p => p[0])) + Math.max(...all.map(p => p[0]))) / 2 - (Math.min(...m.map(p => p[0])) + Math.max(...m.map(p => p[0]))) / 2, 0]; };
-  function paint(extra) {
+  function paint(extra, clean) {
     g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, cv.width, cv.height); T();
     const X0 = x0, X1 = x0 + lw;
     [[0, '#a9c8e8', 1.4], [100, '#5d8fc9', 2.2], [150, '#a9c8e8', 1.4]].forEach(([y, c, w]) => line([[X0, y], [X1, y]], w, c));
@@ -80,16 +80,16 @@ function writer(box, ex, done) {
     if (!free && st.cur < strokes.length && !anim) { const s = strokes[st.cur];
       if (lvl === 1) { line(s, 24, '#fde2b8'); arrows(s); }
       dot(s[0], 8.5, '#138a40'); g.fillStyle = '#fff'; g.font = 'bold 11px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(st.cur + 1), s[0][0], s[0][1] + .5); }
-    st.done.forEach(s => line(s, HW_SW, '#138a40'));
-    st.ink.forEach(s => line(s, HW_SW, st.ok ? '#138a40' : '#24508f'));
+    if (!clean) { st.done.forEach(s => line(s, HW_SW, '#138a40'));
+      st.ink.forEach(s => line(s, HW_SW, st.ok ? '#138a40' : '#24508f')); }
     if (live) line(live, HW_SW, '#24508f');
     if (extra) extra();
   }
-  function demo(from, to, then) {
+  function demo(from, to, then, clean) {
     cancelAnimationFrame(anim); const list = strokes.slice(from, to); let k = 0, t = 0, last = performance.now();
     const step = now => { t += (now - last) / 1000 * 140; last = now; const s = list[k]; let n = Math.max(1, Math.min(s.length, Math.floor(t / 3) + 1));
       paint(() => { list.slice(0, k).forEach(q => line(q, HW_SW, '#e08a1e')); line(s.slice(0, n), HW_SW, '#e08a1e'); dot(s[n - 1], 6.5, '#c9502c');
-        list.forEach((q, i) => { if (i >= k) { dot(q[0], 7, i === k ? '#138a40' : '#9b937f'); g.fillStyle = '#fff'; g.font = 'bold 10px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(from + i + 1), q[0][0], q[0][1] + .5); } }); });
+        list.forEach((q, i) => { if (i >= k) { dot(q[0], 7, i === k ? '#138a40' : '#9b937f'); g.fillStyle = '#fff'; g.font = 'bold 10px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(from + i + 1), q[0][0], q[0][1] + .5); } }); }, clean);
       if (n >= s.length) { k++; t = -60; if (k >= list.length) { anim = null; setTimeout(() => { if (cv.isConnected) { paint(); if (then) then(); } }, 500); return; } }
       anim = requestAnimationFrame(step); };
     anim = requestAnimationFrame(step);
@@ -108,17 +108,26 @@ function writer(box, ex, done) {
       showCheck(); return;
     }
     const s = strokes[st.cur], ink = [].concat(...st.ink), first = st.ink[0], tol = lvl === 1 ? TOL * 1.15 : TOL;
-    if (s.length === 1) { if (near(s[0], ink, tol * 1.4)) return acceptStroke(); if (precision(ink, s, tol * 2) < .5) wrong(); return; }
-    if (ink.length > 6 && precision(ink, s, tol * 1.8) < .55) return wrong();
-    if (coverage(s, ink, tol) >= .8) { if (!rightWay(s, first, tol) && st.miss < 2) return wrong(); acceptStroke(); }
+    if (s.length === 1) { if (near(s[0], ink, tol * 1.4)) return acceptStroke(1); if (precision(ink, s, tol * 2) < .5) wrong(); return; }
+    // how many of the next strokes does the ink cover? (children often write "a" in one go, without lifting)
+    const plen = a => a.reduce((t, p, i) => i ? t + Math.hypot(p[0] - a[i - 1][0], p[1] - a[i - 1][1]) : 0, 0), drawn = st.ink.reduce((t, q) => t + plen(q), 0);
+    let k = 0, need = 0;
+    while (st.cur + k < strokes.length && strokes[st.cur + k].length > 1 && coverage(strokes[st.cur + k], ink, tol) >= .8 &&
+      (k === 0 || drawn >= .8 * (need + plen(strokes[st.cur + k])))) { need += plen(strokes[st.cur + k]); k++; }   // a later stroke counts only if it was really drawn too
+    const target = [].concat(...strokes.slice(st.cur, st.cur + Math.max(k, 1)));
+    if (!k) { if (ink.length > 6 && precision(ink, s, tol * 1.8) < .55) wrong(); return; }
+    if (precision(ink, target, tol * 1.8) < .8) return wrong();          // the letter, but with scribbles beyond it
+    if (!rightWay(s, first, tol) && st.miss < 2) return wrong();
+    acceptStroke(k);
   }
-  function acceptStroke() { st.done.push(...st.ink); st.ink = []; st.cur++; beep(true);
+  function acceptStroke(k) { st.done.push(...st.ink); st.ink = []; st.cur += k; beep(true);
     if (st.cur >= strokes.length) { st.ink = st.done; st.done = []; finish(st.miss === 0); } }
-  function wrong() { st.miss++; st.ink = []; beep(false); demo(st.cur, st.cur + 1); }
+  function wrong() { st.miss++; st.ink = []; beep(false); demo(st.cur, st.cur + 1);
+    if (st.miss >= 3) { const nb = box.parentNode && box.parentNode.querySelector('.wnext'); if (nb) nb.style.display = 'block'; } }   // never stuck: ▶ goes on
   function showCheck() { const b = box.parentNode && box.parentNode.querySelector('.wchk'); if (b) b.style.visibility = st.ink.length && !st.ok ? 'visible' : 'hidden'; }
   const api = {
-    demo: () => { if (st.ok) return; if (free) { st.overlay = true; demo(0, strokes.length, () => { st.overlay = false; paint(); }); } else demo(st.cur, strokes.length); },
-    clear: () => { if (st.ok) return; st.ink = []; paint(); showCheck(); },
+    demo: () => { if (st.ok) return; if (free) { st.overlay = true; demo(0, strokes.length, () => { st.overlay = false; paint(); }, true); } else demo(0, strokes.length, null, true); },
+    clear: () => { if (st.ok) return; cancelAnimationFrame(anim); anim = null; st.ink = []; st.done = []; st.cur = 0; paint(); showCheck(); },
     check: () => {
       if (!st.ink.length || st.ok) return;
       if (lvl === 'copy') { st.overlay = true; paint(); finish(true); return; }

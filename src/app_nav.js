@@ -51,9 +51,16 @@ function fbItems() {
   [ex.items, ex.st && ex.st.opts].forEach(a => Array.isArray(a) && a.forEach(add));
   return out.slice(0, 12);
 }
-function itemCtx(it) {      // a short description of where a note was written, for the people who read it later
+function exDesc(ex) {        // what the exercise on the screen is, in words
+  if (!ex) return '';
+  if (ex.t === 'write') return 'write' + (ex.shape ? ' a shape' : ex.text ? ' “' + ex.text + '”' : '') + ' – ' + ({0: 'watch', 1: 'guided tracing', 2: 'on dots', 3: 'free on the lines', copy: 'copy'}[ex.lvl] || 'level ' + ex.lvl);
+  if (ex.t === 'pick' && ex.mode) return 'choose (' + ex.mode + ')';
+  return {meet: 'new word', arr: 'build', match: 'match', say: 'speak', type: 'type', lintro: 'new letter', eintro: 'new English letter', ch: 'choose', find: 'find the letter', blend: 'join sounds', kb: 'keyboard', tf: 'true or false', book: 'reading booklet'}[ex.t] || ex.t;
+}
+function itemCtx(it) {      // where exactly a note was written: lesson, screen, exercise – for the people who read it later
   const ex = view === 'ses' && ses && ses.q[ses.i];
-  return [it ? [it.pic, it.en, luoOf(it)].filter(Boolean).join(' ') : '', ex && ses.u && ses.u.en ? 'lesson “' + ses.u.en + '”' : '', ex ? 'exercise ' + ex.t : ''].filter(Boolean).join(' · ').slice(0, 300);
+  return [it ? [it.pic, it.en, luoOf(it)].filter(Boolean).join(' ') : '', ex && ses.u && ses.u.en ? 'lesson “' + ses.u.en + '”' : '',
+    ex ? 'screen ' + (ses.i + 1) + ' of ' + ses.q.length : '', ex ? exDesc(ex) : ''].filter(Boolean).join(' · ').slice(0, 300);
 }
 function kmOpen() {
   if (helper) return kmSheet();
@@ -100,7 +107,7 @@ function kmOtherSave(from) {
   const text = ($('kmt').value || '').trim().slice(0, 1000); if (!text) { toast('Please write something'); return; }
   const its = from === 'km' ? fbItems() : [], ex = from === 'km' && ses && ses.q[ses.i];
   S.notes = S.notes || [];
-  S.notes.push({id: its[0] ? its[0].id : '', unit: ex && ses.u ? ses.u.id || '' : '', ex: ex ? ex.t : '', lang: 'admin', ctx: from === 'km' ? itemCtx(its[0]) : 'helper area', text, at: Date.now(), by: helperBy()});
+  S.notes.push({id: its[0] ? its[0].id : '', unit: ex && ses.u ? ses.u.id || '' : '', ex: ex ? ex.t : '', screen: ex ? ses.i + 1 : 0, lang: 'admin', ctx: from === 'km' ? itemCtx(its[0]) : 'helper area', text, at: Date.now(), by: helperBy()});
   save(); toast('Saved 💬 Erokamano!');
   if (from === 'km') kmSheet(); else { closeModal(); render(); }
 }
