@@ -73,3 +73,12 @@ def test_clear_starts_the_letter_again_and_nobody_gets_stuck(page):
     for _ in range(3): draw(page, [[-5, 140], [60, 140], [60, 10]]); page.wait_for_timeout(1500)
     assert page.evaluate("()=>getComputedStyle(document.querySelector('#exb .wnext')).display") == 'block'   # a way on after 3 misses
     page.click('#exb .wnext'); page.wait_for_timeout(200); assert state(page)['i'] == 1
+
+def test_an_o_is_not_an_a(page):
+    import math
+    circle = [[25 + 25 * math.cos(math.radians(a)), 75 - 25 * math.sin(math.radians(a))] for a in range(30, 400, 8)]
+    for lvl in [1, 2]:
+        setup(page, 'a', lvl); draw(page, circle); page.wait_for_timeout(900)
+        assert state(page)['i'] == 0 and page.evaluate("()=>cur().st.cur") <= 1      # at most the round part counts, the stem is still missing
+    setup(page, 'a', 3); draw(page, circle); page.evaluate("()=>WR.check()"); page.wait_for_timeout(300)
+    assert state(page)['i'] == 0

@@ -104,7 +104,7 @@ function writer(box, ex, done) {
   function check() {
     if (free) {
       const [dx] = shift(), m = [].concat(...strokes).map(p => [p[0] + dx, p[1]]), ink = [].concat(...st.ink);
-      if (lvl === 3 && coverage(m, ink, TOL * 1.25) >= .82 && precision(ink, m, TOL * 1.6) >= .75) finish(st.fails === 0);
+      if (lvl === 3 && coverage(m, ink, TOL * 1.25) >= .82 && precision(ink, m, TOL * 1.6) >= .75 && allEnds(dx, ink, TOL * 1.25)) finish(st.fails === 0);
       showCheck(); return;
     }
     const s = strokes[st.cur], ink = [].concat(...st.ink), first = st.ink[0], tol = lvl === 1 ? TOL * 1.15 : TOL;
@@ -112,7 +112,7 @@ function writer(box, ex, done) {
     // how many of the next strokes does the ink cover? (children often write "a" in one go, without lifting)
     const plen = a => a.reduce((t, p, i) => i ? t + Math.hypot(p[0] - a[i - 1][0], p[1] - a[i - 1][1]) : 0, 0), drawn = st.ink.reduce((t, q) => t + plen(q), 0);
     let k = 0, need = 0;
-    while (st.cur + k < strokes.length && strokes[st.cur + k].length > 1 && coverage(strokes[st.cur + k], ink, tol) >= .8 &&
+    while (st.cur + k < strokes.length && strokes[st.cur + k].length > 1 && coverage(strokes[st.cur + k], ink, tol) >= .8 && ends(strokes[st.cur + k], ink, tol) &&
       (k === 0 || drawn >= .8 * (need + plen(strokes[st.cur + k])))) { need += plen(strokes[st.cur + k]); k++; }   // a later stroke counts only if it was really drawn too
     const target = [].concat(...strokes.slice(st.cur, st.cur + Math.max(k, 1)));
     if (!k) { if (ink.length > 6 && precision(ink, s, tol * 1.8) < .55) wrong(); return; }
@@ -120,6 +120,9 @@ function writer(box, ex, done) {
     if (!rightWay(s, first, tol) && st.miss < 2) return wrong();
     acceptStroke(k);
   }
+  // a stroke only counts if the ink reaches its start and its end: an "o" covers most of the stem of an "a", but not its foot
+  function ends(s, ink, tol) { return near(s[0], ink, tol) && near(s[s.length - 1], ink, tol); }
+  function allEnds(dx, ink, tol) { return strokes.every(s => s.length === 1 || ends(s.map(p => [p[0] + dx, p[1]]), ink, tol)); }
   function acceptStroke(k) { st.done.push(...st.ink); st.ink = []; st.cur += k; beep(true);
     if (st.cur >= strokes.length) { st.ink = st.done; st.done = []; finish(st.miss === 0); } }
   function wrong() { st.miss++; st.ink = []; beep(false); demo(st.cur, st.cur + 1);
@@ -132,7 +135,7 @@ function writer(box, ex, done) {
       if (!st.ink.length || st.ok) return;
       if (lvl === 'copy') { st.overlay = true; paint(); finish(true); return; }
       const [dx] = shift(), m = [].concat(...strokes).map(p => [p[0] + dx, p[1]]), ink = [].concat(...st.ink);
-      if (coverage(m, ink, TOL * 1.35) >= .7 && precision(ink, m, TOL * 1.7) >= .68) return finish(st.fails === 0);
+      if (coverage(m, ink, TOL * 1.35) >= .7 && precision(ink, m, TOL * 1.7) >= .68 && allEnds(dx, ink, TOL * 1.35)) return finish(st.fails === 0);
       st.fails++; beep(false); st.overlay = true; paint();
       if (st.fails >= 2) { const nb = box.parentNode.querySelector('.wnext'); if (nb) nb.style.display = 'block'; }
       setTimeout(() => { if (!cv.isConnected || st.ok) return; st.ink = []; demo(0, strokes.length, () => { st.overlay = false; paint(); showCheck(); }); }, 900);

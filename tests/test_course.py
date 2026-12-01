@@ -27,3 +27,6 @@ def test_reading_check_runs_on_time_and_is_saved(page):
     for _ in range(4): page.evaluate("()=>{const ex=cur();LG(luoOf(ex.it)).forEach(g=>X.kb(g))}"); page.wait_for_timeout(1500)
     c = page.evaluate("()=>[view,P().checks.length,P().checks[0].r.letters.ok,P().checks[0].r.writing.ok]")
     assert c == ['chkres', 1, 1, 4]
+
+def test_changed_english_word_keeps_its_id(page):
+    assert page.evaluate("()=>[I('go_bicycle') && I('go_bicycle').en, !!I('go_bike'), I('sch_book').pic]") == ['bike', False, '📖']

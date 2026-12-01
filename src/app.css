@@ -156,3 +156,4 @@ textarea{width:100%;box-sizing:border-box;font:inherit;font-size:18px;line-heigh
 .kmpen{font-size:28px;flex:none}.kmq{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:12px}.kmq .chip.on{background:var(--green);color:#fff}
 .qhelp{width:34px;height:34px;border-radius:50%;border:2px solid var(--line);background:#fff;font-weight:800;font-size:18px;color:#6b665a;flex:none;padding:0}
 .kmsend .chip{white-space:nowrap}
+.pic.dig,.dp.dig{transform:translateY(.155em)}   /* the school font puts digits high in the line (room for descenders): centre them like emoji */
