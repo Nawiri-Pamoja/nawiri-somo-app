@@ -46,8 +46,9 @@ Go through the lessons like a child. In the top right corner of every exercise t
 You cannot break anything: everything is checked before children see it. Teachers: this is the best way to check the app.
 
 ## 5. Send your work
-Tap **📤 Send**. First you see everything that is new on this device: corrections, new words, recordings
-(▶ to listen), notes and review answers. Tap 🗑 to take something out. Not sure yet? Just leave it and send
+Tap **📤 Review and send**. First you see everything that is new on this device: corrections, new words,
+recordings (▶ to listen), notes and your review answers. Tap 🗑 to take something out (↶ takes back a review
+answer: the item comes back to your list). Not sure yet? Just leave it and send
 another day – nothing is lost. **📤 Send all** sends it straight to Nawiri Pamoja.
 - **No internet?** The app tells you. Nothing is lost – it stays on the device until you send it.
 - **Mobile data?** The app tells you how big it is (for example “about 4 MB”) and asks: send now, or wait for Wi-Fi.

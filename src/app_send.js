@@ -101,7 +101,7 @@ async function outboxLoad() {
   if (view === 'outbox') render();
 }
 function obDrop(kind, k) {
-  if (!confirm(kind === 'audio' ? 'Delete this recording from this device?' : kind === 'edit' ? 'Take back this change? The app shows the old Dholuo again.' : 'Take this out?')) return;
+  if (!confirm(kind === 'audio' ? 'Delete this recording from this device?' : kind === 'edit' ? 'Take back this change? The app shows the old Dholuo again.' : kind === 'dec' ? 'Take back this answer? The item comes back to your list to check.' : 'Take this out?')) return;
   if (kind === 'edit') delete S.edits[k];
   if (kind === 'word') { S.added = S.added.filter(w => w.at + '' !== k); loadAdded(); }
   if (kind === 'note') S.notes = (S.notes || []).filter(n => n.at + '' !== k);
@@ -110,7 +110,7 @@ function obDrop(kind, k) {
 }
 VIEWS.outbox = app => {
   if (!ctx.ob) { app.innerHTML = '<div class="card"><div class="pic lg">⏳</div></div>'; outboxLoad(); return; }
-  const o = ctx.ob, n = o.edits.length + o.added.length + o.audio.length + o.notes.length + o.dec.length, x = (kind, k) => `<button class="spk sm" onclick="obDrop('${kind}','${esc(k)}')" aria-label="Take out">🗑</button>`;
+  const o = ctx.ob, n = o.edits.length + o.added.length + o.audio.length + o.notes.length + o.dec.length, x = (kind, k) => kind === 'dec' ? `<button class="spk sm" onclick="obDrop('dec','${esc(k)}')" aria-label="Take back this answer">↶</button>` : `<button class="spk sm" onclick="obDrop('${kind}','${esc(k)}')" aria-label="Take out">🗑</button>`;
   const row = (pic, main, small, btns) => `<div class="ropt"><span class="pic sm">${esc(pic || '·')}</span><span class="rtx"><b>${main}</b><small>${small}</small></span>${btns}</div>`;
   const sec = (title, rows) => rows.length ? `<h3>${title} (${rows.length})</h3>` + rows.join('') : '';
   const live = S.sup && supLangs() ? `<p class="note">⭐ You are a super-helper: your ${supLangs()} work goes into the app directly. Everything else is checked first.</p>` : '<p class="note">A super-helper checks everything before it goes into the app.</p>';
@@ -120,7 +120,7 @@ VIEWS.outbox = app => {
     sec('🎙️ Recordings', o.audio.map(a => { const [id, lang] = a.k.split('|'), it = I(id); return row(it && it.pic, esc(it ? sayText(it, lang) : id), langName(lang) + ' · ' + new Date(a.ts).toLocaleDateString(),
       `<button class="spk sm" onclick="playAudio('${id}','${lang}')">▶</button>` + x('audio', a.k)); })) +
     sec('💬 Notes', o.notes.map(t => { const it = t.id && I(t.id); return row(it ? it.pic : '💬', esc(t.text), (it ? esc(it.en) + ' · ' : '') + 'for ' + langName(t.lang), x('note', t.at)); })) +
-    sec('🔔 Review answers', o.dec.map(d => row({ok: '✓', fix: '✎', fwd: '↪', issue: '🐙'}[d.a] || '✗', {ok: 'right / good / done', fix: esc(d.v), fwd: 'passed on to the admin', issue: 'make a GitHub issue' + (d.v ? ': ' + esc(d.v) : '')}[d.a] || 'wrong / not good / dismissed', '', x('dec', d.c)))) +
+    sec('🔔 Your review answers', o.dec.map(d => row({ok: '✓', fix: '✎', fwd: '↪', issue: '🐙'}[d.a] || '✗', {ok: 'right / good / done', fix: esc(d.v), fwd: 'passed on to the admin', issue: 'make a GitHub issue' + (d.v ? ': ' + esc(d.v) : '')}[d.a] || 'wrong / not good / dismissed', '', x('dec', d.c)))) +
     (n ? `<button class="btn wide" onclick="sendAll()">📤 Send ${n === 1 ? 'it' : 'all ' + n}</button><p class="note c">Not sure yet? Just leave it here and send later – nothing is lost.</p>` : '');
 };
 
