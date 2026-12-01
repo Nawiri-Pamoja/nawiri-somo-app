@@ -26,7 +26,11 @@ def browser():
     with sync_playwright() as p:
         kw = {'args': ['--no-sandbox', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream']}
         if os.environ.get('CHROME'): kw['executable_path'] = os.environ['CHROME']
-        b = p.chromium.launch(**kw)
+        try: b = p.chromium.launch(**kw)
+        except Exception:                        # Playwright's own browser not downloaded: use an installed Chrome
+            ch = 'executable_path' not in kw and (shutil.which('google-chrome') or shutil.which('chromium'))
+            if not ch: raise
+            b = p.chromium.launch(executable_path=ch, **kw)
         yield b
         b.close()
 
