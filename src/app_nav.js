@@ -104,3 +104,15 @@ function kmOtherSave(from) {
   save(); toast('Saved 💬 Erokamano!');
   if (from === 'km') kmSheet(); else { closeModal(); render(); }
 }
+
+/* The app open twice (installed app and a browser tab, or two windows) must not overwrite each other: every change
+   is saved at once, so a copy takes over what another copy saved, and reads the newest state when it comes back. */
+function adoptStored(v) {
+  if (!v || typeof v !== 'object') return false;
+  if (JSON.stringify(v) === JSON.stringify(S)) return false;
+  Object.keys(S).forEach(k => { if (!(k in v)) delete S[k]; });
+  Object.assign(S, v); S.rev = S.rev || {ans: {}, sent: {}}; S.notes = S.notes || [];
+  return true;
+}
+window.addEventListener('storage', e => { if (e.key === 'np2' && e.newValue) { try { if (adoptStored(JSON.parse(e.newValue)) && !$('modal')) render(); } catch (x) {} } });
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && adoptStored(LS.get('np2', null)) && !$('modal')) render(); });

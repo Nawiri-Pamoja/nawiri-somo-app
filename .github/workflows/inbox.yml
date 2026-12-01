@@ -43,7 +43,7 @@ jobs:
       - name: Install
         run: |
           pip install --quiet pytest playwright fonttools
-          python -m playwright install --with-deps chromium
+          bash tools/ci_browser.sh
       - name: Build and run all tests
         run: |
           python3 build.py

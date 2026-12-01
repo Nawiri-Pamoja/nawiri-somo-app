@@ -141,7 +141,7 @@ helper taps “Send” ─▶ receiving Worker ─▶ pull request in contributi
    them privately; opening it once on their device is enough. Keys are checked by the Worker, never stored in the app.
 5. Teachers and helpers tap **✎ Jokony** in any exercise: correct what is on the screen, record a better voice, or
    write “something else” (mistakes, ideas, problems) – that becomes a GitHub issue with the label `feedback`.
-   Before sending, **📤 Send** shows everything that would go out.
+   **📤 Review and send** first shows everything that would go out.
 6. Without internet for a long time, helpers can still **Save as a file** and send it by WhatsApp. Put such files into
    `contributions/unreviewed/` (they then wait for review) – or anywhere else in `contributions/` if you trust them.
 

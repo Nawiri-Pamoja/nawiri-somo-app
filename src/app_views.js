@@ -211,7 +211,7 @@ VIEWS.helper = app => {
    <input placeholder="Your name (for the thank-you list)" value="${esc(S.helper.name)}" maxlength="40" oninput="S.helper.name=this.value;save()">
    <button class="chip agree ${S.helper.ok ? 'on' : ''}" onclick="S.helper.ok=!S.helper.ok;save();render()">${S.helper.ok ? '☑' : '☐'} We agree that our corrections, words and voices are published freely in the Nawiri Pamoja app (licence CC BY-SA 4.0), with our names in the thank-you list.</button>
    <h3>Send to Nawiri Pamoja</h3>
-   ${CONFIG.sendUrl ? `<button class="btn wide" onclick="go('outbox')">📤 Send <span id="sendn"></span></button>
+   ${CONFIG.sendUrl ? `<button class="btn wide" onclick="go('outbox')">📤 Review and send <span id="sendn"></span></button>
    <p class="note">Everything new from this device goes straight to Nawiri Pamoja${S.lastExport ? ' (last time: ' + new Date(S.lastExport).toLocaleString() + ')' : ''}. ${S.sup ? 'You are a super-helper: your ' + S.sup.langs.map(langName).join(' and ') + ' work goes into the app directly.' : 'A super-helper checks it, then it goes into the app for everyone.'}</p>` : ''}
    <p class="note">${CONFIG.sendUrl ? 'No internet for a long time? Save a file and send it by WhatsApp or e-mail, or bring it to another device with “Import”.' : 'Save one file with everything new and send it by WhatsApp or e-mail to Nawiri Pamoja, or open it on another device with “Import”.'}</p>
    <div class="hl"><button class="btn ${CONFIG.sendUrl ? 'alt' : ''}" onclick="exportAll(false)">💾 Save as a file</button><label class="btn alt">📥 Import<input type="file" hidden onchange="importAny(this.files[0])"></label></div>

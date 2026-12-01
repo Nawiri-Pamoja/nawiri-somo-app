@@ -48,7 +48,7 @@ jobs:
       - name: Run all tests before publishing
         run: |
           pip install --quiet pytest playwright
-          python -m playwright install --with-deps chromium
+          bash tools/ci_browser.sh
           python -m pytest -q tests
 
       - name: Assemble site (only the files the app needs)

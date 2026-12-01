@@ -80,3 +80,15 @@ def test_super_helper_sees_a_note(page):
     page.click('text=🐙 Make an issue'); page.fill('#riss', 'Translation: we say guok here'); page.click('#rissgo'); page.wait_for_timeout(100)
     assert page.evaluate("()=>S.rev.ans.abcdefabcdef") == {'a': 'issue', 'v': 'Translation: we say guok here', 'at': page.evaluate("()=>S.rev.ans.abcdefabcdef.at")}
     assert page.errors == [], page.errors
+
+def test_app_open_twice_does_not_lose_answers(browser, app_url):
+    from conftest import open_page
+    c, a = open_page(browser, app_url)
+    a.evaluate("()=>{S.sup={key:'x',name:'Philipp',langs:['en','admin'],pin:pinHash('1234')};S.helper={name:'Philipp',ok:true};save()}")
+    b = c.new_page(); b.goto(app_url); b.wait_for_timeout(800)                       # the same app open a second time
+    a.evaluate("()=>{S.rev.ans.abcdefabcdef={a:'no',at:Date.now()};S.notes.push({id:'',lang:'admin',text:'from A',at:Date.now()});save()}")
+    b.wait_for_timeout(300)
+    b.evaluate("()=>{S.set.openAll=!S.set.openAll;save()}")                          # the other copy saves something else
+    a.reload(); a.wait_for_timeout(500)
+    assert a.evaluate("()=>[!!S.rev.ans.abcdefabcdef, S.notes.some(n=>n.text==='from A')]") == [True, True]
+    c.close()
