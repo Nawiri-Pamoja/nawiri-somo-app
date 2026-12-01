@@ -56,3 +56,20 @@ def test_shaky_childrens_strokes_are_accepted(page):
             if lvl == 3 and state(page)['i'] == 0: page.evaluate("()=>WR.check()")
             page.wait_for_timeout(900); ok += state(page)['i'] == 1
     assert ok / tot >= 0.9, f'{ok}/{tot}'
+
+def test_a_in_one_go_is_fine_but_scribbles_beyond_are_not(page):
+    st = setup(page, 'a', 1)
+    draw(page, st[0] + st[1]); page.wait_for_timeout(900)                     # bowl and stem without lifting the finger
+    assert state(page)['i'] == 1
+    st = setup(page, 'a', 1)
+    draw(page, st[0] + [[80, 140], [-10, 150], [90, 20], [0, 120]]); page.wait_for_timeout(300)   # the bowl, then wild scribbling
+    s = state(page); assert s['i'] == 0 and s['miss'] >= 1
+    assert page.evaluate("()=>cur().st.cur") == 0
+
+def test_clear_starts_the_letter_again_and_nobody_gets_stuck(page):
+    st = setup(page, 'a', 1)
+    draw(page, st[0]); page.wait_for_timeout(200); assert page.evaluate("()=>cur().st.cur") == 1
+    page.evaluate("()=>WR.clear()"); assert page.evaluate("()=>[cur().st.cur, cur().st.done.length]") == [0, 0]
+    for _ in range(3): draw(page, [[-5, 140], [60, 140], [60, 10]]); page.wait_for_timeout(1500)
+    assert page.evaluate("()=>getComputedStyle(document.querySelector('#exb .wnext')).display") == 'block'   # a way on after 3 misses
+    page.click('#exb .wnext'); page.wait_for_timeout(200); assert state(page)['i'] == 1

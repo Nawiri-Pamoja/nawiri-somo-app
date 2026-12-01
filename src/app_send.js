@@ -83,7 +83,10 @@ async function doSend() {
   S.lastExport = s.now; s.dec.forEach(d => S.rev.sent[d.c] = 1); S.lastSend = s.now; S.notes = (S.notes || []).filter(n => n.at > s.now); save(); SEND = null;
   const mine = supLangs();
   sheet(`<div class="pic lg">✅</div><div class="tt">Sent. Erokamano!</div><p>${S.sup ? `Your ${mine} work goes into the app with the next update (usually within an hour).${S.sup.langs.length < 2 ? ' Other things are checked by the other super-helper.' : ''}` : 'A super-helper checks it, then it goes into the app for everyone.'}</p>`,
-    [['OK', 'closeModal();render()']]);
+    [['OK', 'closeModal();afterSend()']]);
+}
+function afterSend() {          // sent: leave the overview – back to the lesson it was opened from, or to the helper area
+  if (view === 'outbox') { ctx.ob = null; if (ctx.lesson && ses) go('ses'); else go('helper'); } else render();
 }
 async function sendCount() {
   const el = $('sendn'); if (!el) return; const since = S.lastExport || 0;

@@ -116,13 +116,13 @@ def test_admin_notes_forwarding_and_issues(tmp_path):
     r = setup(tmp_path)
     contrib(r, 'inbox', 'a.json', 'Teacher', 'd1')
     p = r / 'contributions' / 'inbox' / 'a.json'; d = json.loads(p.read_text())
-    d['notes'] = [{'id': 'ani_dog', 'lang': 'admin', 'text': 'Lesson 3 is too long for small children', 'ctx': '🐕 dog · guok · lesson “Animals”', 'unit': 'B_w3', 'ex': 'pick', 'at': 100},
+    d['notes'] = [{'id': 'ani_dog', 'lang': 'admin', 'text': 'Lesson 3 is too long for small children', 'ctx': '🐕 dog · guok · lesson “Animals”', 'unit': 'B_w3', 'ex': 'pick', 'screen': 4, 'at': 100},
                   {'id': 'ani_cat', 'lang': 'luo', 'text': 'the picture is not a cat', 'at': 101}]
     p.write_text(json.dumps(d))
     out = M.main(r, quiet=True)
     assert [(i['q'].split('|')[0], i['lang']) for i in out['queue']] == [('note:ani_cat', 'luo')]       # the admin note is not queued: it becomes an issue
     t = MI.wanted([str(p)], r); assert len(t) == 1 and t[0][0]['val']['text'].startswith('Lesson 3')
-    title, body = MI.issue(*t[0]); assert title.startswith('Feedback from the app: Lesson 3') and 'Animals' in body and 'B_w3' in body and t[0][0]['c'] in body
+    title, body = MI.issue(*t[0]); assert title.startswith('Feedback from the app: Lesson 3') and 'Animals' in body and 'B_w3' in body and 'screen 4' in body and t[0][0]['c'] in body
     cat = out['queue'][0]['opts'][0]['c']
     # the Dholuo super-helper passes the cat note on to the admin
     contrib(r, 'inbox', 'b.json', 'Achieng', 'd2', role={'name': 'Achieng', 'langs': ['luo']}, decisions=[{'c': cat, 'a': 'fwd', 'at': 500}])

@@ -105,7 +105,7 @@ def read_all(root=ROOT):
         for n in d.get('notes') or []:              # feedback from inside a lesson: a message for super-helpers
             if not isinstance(n, dict) or not txt(n.get('text'), 1000): continue
             nid = str(n.get('id') or '')
-            v = {'text': txt(n['text'], 1000), 'id': nid if IDRE.match(nid) else '', 'unit': txt(n.get('unit'), 60), 'ex': txt(n.get('ex'), 12), 'ctx': txt(n.get('ctx'), 300)}
+            v = {'text': txt(n['text'], 1000), 'id': nid if IDRE.match(nid) else '', 'unit': txt(n.get('unit'), 60), 'ex': txt(n.get('ex'), 12), 'screen': txt(n.get('screen'), 6), 'ctx': txt(n.get('ctx'), 300)}
             lang = n.get('lang') if n.get('lang') in ('luo', 'en', 'admin') else 'any'
             ts = int(n.get('at') or fat or 0)
             add('note', '%s|%s|%s' % (v['id'] or '-', dev, ts), lang, ts, txt(n.get('by'), 40) or fby, dev, langs, v, v['text'], rel)

@@ -1,4 +1,4 @@
-# Somo – handover for developers and coding agents (version 5.8, 1 Dec 2026)
+# Somo – handover for developers and coding agents (version 5.9, 1 Dec 2026)
 
 Written by the agent that designed and built the app with Philipp (Nawiri Pamoja). Read this before changing anything.
 Content, pedagogy and Dholuo questions are discussed in the claude.ai project “Nawiri Dholuo <> English App”;
@@ -61,6 +61,11 @@ MD/                  Philipp's private notes, git-ignored
 - **Handwriting.** `data_hand.js` strokes (coordinates: 0 top line, 50 middle, 100 base, 150 descender) feed both
   `tools/make_font.py` (font) and `writer()` in app_write.js (tracing). Levels: 0 demo, 1 guided (start dot, arrows,
   stroke order, direction check), 2 dots, 3 free on four lines (shape + position checked), `copy` (self-compare).
+  Guided/dots (v5.9): one continuous movement may cover several strokes (“a” without lifting the finger) – a later
+  stroke counts only if it was really drawn (path length); ink beyond the strokes (scribbling on) is rejected
+  (precision ≥ 0.8). ↺ starts the whole letter again; 👀 shows the whole letter on a clean board; after 3 misses
+  ▶ appears, so nobody gets stuck. The first guided “a” of a letter lesson has no automatic demo on purpose (the
+  intro screen before it shows it).
 - **Voices.** Recording (IndexedDB on the device, or shipped in `audio/`) always wins; otherwise device TTS for English
   (`S.set.entts`) and the Swahili voice for Dholuo (`S.set.sw`). Shipped files carry a fingerprint (`ext:hash` in the
   manifest, `?v=hash` in the URL), so updates only download changed recordings.
@@ -87,7 +92,8 @@ MD/                  Philipp's private notes, git-ignored
   (→ outbox, back returns to the lesson). The helper area has “Feedback and ideas” (same note) and the e-mail
   address from `config.json` (`feedbackMail`). Saving the word sheet with unchanged Dholuo but a note makes a
   **note** for the Dholuo super-helper (not a confirmation); unchanged without a note saves nothing.
-  **Notes** `{id, unit, ex, ctx, lang: luo|en|admin, text, at, by}` never change the app. `admin` notes become
+  **Notes** `{id, unit, ex, screen, ctx, lang: luo|en|admin, text, at, by}` (ctx e.g. “lesson “letter a” · screen 4 of 14 ·
+  write “a” – guided tracing”) never change the app. `admin` notes become
   GitHub issues (`tools/make_issues.py`, run by `inbox.yml` after merging, label `feedback`, deduplicated by the
   note id). Other notes wait for the super-helper of their language: ✓ Done / ✗ Dismiss / **↪ To the admin**
   (decision `fwd`) → then in the admin's list: 🐙 Make an issue (decision `issue` + comment) / Done / Dismiss.
