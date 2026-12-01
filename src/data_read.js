@@ -33,7 +33,7 @@ const SIGHT = [
  {id: 'sw2', words: 'you:in|he:en|she:en|we:wan|my:mara|can:nyalo|go:dhi|like:hero|in:e|on:e wi', pat: ['I like the #.', 'We can see a #.', 'My # is big.']},
  {id: 'sw3', words: 'are:|have:|to:|do:timo|look:ng\'iyo|come:bi|here:kae|what:ang\'o|where:kanye|said:', pat: ['Look at the #.', 'Here is a #.', 'I have a #.']}
 ];
-const TRICKY = [['🚢','ship'],['👟','shoe'],['🪑','chair'],['🧀','cheese'],['3','three'],['🦷','tooth'],['🌳','tree'],['🐝','bee'],['🌙','moon'],['📚','book'],['🦆','duck'],['💍','ring'],['🐳','whale'],['📱','phone']];
+const TRICKY = [['🚢','ship'],['👟','shoe'],['🪑','chair'],['🧀','cheese'],['3','three'],['🦷','tooth'],['🌳','tree'],['🐝','bee'],['🌙','moon'],['📖','book'],['🦆','duck'],['💍','ring'],['🐳','whale'],['📱','phone']];
 
 /* ---------- the path ----------
    L listen · PW pre-writing · LIT the whole Dholuo reading-and-writing course · ENG English letters and first English reading

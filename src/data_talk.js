@@ -329,7 +329,7 @@ const PLURALS = `🐕|dog|dogs|guok|guogi
 🐦|bird|birds|winyo|winy
 🐟|fish|fish|rech|rech
 🧒|child|children|nyathi|nyithindo
-📚|book|books|buk|buge
+📖|book|books|buk|buge
 🏠|house|houses|ot|udi
 🌳|tree|trees|yath|yien
 ~🪨|stone|stones|kidi|kite
