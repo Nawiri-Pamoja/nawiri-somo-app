@@ -21,8 +21,10 @@ function wordsSession(its) {
   shuffle(its).slice(0, 2).forEach(it => q.push({t: 'say', it}));
   return q;
 }
-function listenSession(its) {
-  const q = [];
+function listenSession(all) {
+  /* stage A is about hearing: an item without a voice is skipped, never shown as text instead */
+  const its = all.filter(canT), q = [];
+  if (its.length < 2) return q;
   grp(its, 3).forEach(g => { g.forEach(it => q.push({t: 'meet', it, noText: true})); shuffle(g).forEach(it => q.push(pk(it, 'a>p', its, 2))); });
   shuffle(its).forEach(it => q.push(pk(it, 'a>p', its, 4)));
   shuffle(its).slice(0, 2).forEach(it => q.push({t: 'say', it, noText: true}));
@@ -77,7 +79,7 @@ function reviewSession(p) {
       if (r < .65 && f) return Object.assign(f, {lt: it.id});
       return W(l, 3, {lt: it.id}); }
     const pool = (TOPICS[it.topic] ? TOPICS[it.topic].ids.map(I) : KIND[it.kind] || []).filter(usable);
-    if (it.kind === 'w') { const c = ['n>t', 'a>t']; if (it.picOk) c.push('p>t', 'a>p'); if (spellable(it, dir())) c.push('sp'); const m = c[Math.floor(Math.random() * c.length)];
+    if (it.kind === 'w') { const c = ['n>t', 'a>t']; if (it.picOk) c.push('p>t'); if (it.picOk && canT(it)) c.push('a>p'); if (spellable(it, dir())) c.push('sp'); const m = c[Math.floor(Math.random() * c.length)];
       if (!nText(it) && m === 'n>t') return pk(it, 'p>t', pool); return m === 'sp' ? arrSpell(it, dir()) : pk(it, m, pool); }
     if (it.kind === 'abc') return pk(it, 'p>t', KIND.abc);
     return buildable(it) && Math.random() < .5 ? arrBuild(it, pool) : pk(it, 'n>t', pool);

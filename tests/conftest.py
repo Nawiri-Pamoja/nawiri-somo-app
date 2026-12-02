@@ -36,6 +36,8 @@ def browser():
 
 def open_page(browser, url, **ctx):
     c = browser.new_context(**{'viewport': {'width': 412, 'height': 860}, 'accept_downloads': True, **ctx})
+    # headless Chrome has no voices; a real device needs an English one for stage A, so the tests pretend to have one
+    c.add_init_script("try{speechSynthesis.getVoices=()=>[{name:'Test English',lang:'en-GB'}]}catch(e){}")
     pg = c.new_page(); pg.errors = []
     pg.on('pageerror', lambda e: pg.errors.append(str(e)))
     pg.goto(url); pg.wait_for_timeout(500)

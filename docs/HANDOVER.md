@@ -87,6 +87,10 @@ MD/                  Philipp's private notes, git-ignored
 - **Voices.** Recording (IndexedDB on the device, or shipped in `audio/`) always wins; otherwise device TTS for English
   (`S.set.entts`) and the Swahili voice for Dholuo (`S.set.sw`). Shipped files carry a fingerprint (`ext:hash` in the
   manifest, `?v=hash` in the URL), so updates only download changed recordings.
+  English device voice counts only if `speechSynthesis.getVoices()` really has an `en*` voice (`hasEnVoice()`, `V.en`).
+  Stage A (listening) never falls back to text: `listenSession` skips items without a voice (`canT`), the session is empty
+  if fewer than 2 remain. The helper area shows the voice status and how many stage-A words have recordings (`voiceInfo()`).
+  Plan: record all voices, English too, early; device voices are only a stop-gap. Tests fake an English voice (conftest).
 - **Storage.** `localStorage['np2']`: profiles, settings, local edits, added words, helper name/consent, device id,
   last export/send, super-helper key (`S.sup`), review answers (`S.rev`). IndexedDB `np_audio` / store `a`: recordings
   keyed `id|lang`. Nothing leaves the device except an explicit send or export by a helper. No accounts, no analytics,
