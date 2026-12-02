@@ -4,6 +4,23 @@ Written by the agent that designed and built the app with Philipp (Nawiri Pamoja
 Content, pedagogy and Dholuo questions are discussed in the claude.ai project “Nawiri Dholuo <> English App”;
 code, tests and deployment happen here.
 
+## 0. Current phase: no learners yet (Dec 2026)
+No child uses Somo yet. Until Philipp says otherwise, **learners' progress does not need to be kept**.
+
+**Free to change:**
+- Units can be split, merged, reordered or given new ids.
+- The path can be restructured.
+- The progress data in `np2` (stars, seeds, review schedule, streaks, profiles) can change format. No migration is needed.
+
+Old stored progress may simply be reset. It must not crash the app.
+
+**Still binding:**
+- **Item ids** are never renamed or reused. Recordings, corrections and helpers' contributions already exist and depend on them.
+- **Helpers' work on the device** is never lost: unsent edits, added words, recordings and notes, the super-helper key and the PIN.
+- **The contribution formats** (what the app sends, `contributions/`, `review/queue.json`) stay compatible.
+
+When real learners start, Philipp will say so. This section is then removed, and unit ids become stable again.
+
 ## 1. What Somo is
 A free, offline learning app (installable web app) for Luo children in Boro, Siaya County, Kenya, who speak only Dholuo.
 It takes them from first listening to reading and writing in Dholuo, then to everyday English and the English needed
@@ -49,9 +66,10 @@ MD/                  Philipp's private notes, git-ignored
 - **Items** (`ITEMS`): every word, phrase, sentence, syllable, letter, built sentence, booklet line has a stable `id`
   (e.g. `ani_dog`, `syl_ma`, `bk_b03_0`, `pat_this_ani_dog`). Kinds: `w` word, `p` phrase, `s` sentence, `syl` syllable,
   `abc` English letter, `sw` sight word, `lt` Dholuo letter (for review), `g` built sentence/name/question.
-  **Never rename or reuse ids**: progress, recordings, corrections and helpers' exports are keyed by them.
+  **Never rename or reuse ids**: progress, recordings, corrections and helpers' exports are keyed by them
+  (for unit ids and progress, see section 0: not binding while there are no learners).
 - **Path** (`PATH`): generated at load time from `PATH_SPEC`, `LIT_SEQ`, `BOOKS`, `ABC_PAIRS`. Unit ids are stable
-  (progress = `p.stars[unitId]`). Unit kinds: `L` listen, `PW` pre-writing, `LT` letter, `LR` review, `BK` booklet,
+  (progress = `p.stars[unitId]`; see section 0 for the current phase). Unit kinds: `L` listen, `PW` pre-writing, `LT` letter, `LR` review, `BK` booklet,
   `CAP` capitals, `NUM` digits, `FL` fluency, `EL` English letters, `CVC`, `SW` sight words, `W` words, `P` phrases,
   `S` sentences, `PAT` pattern drill, `DO` doing-words, `D` dialogue, `ST` story, `T` typing.
 - **Exercises** (`EX[type]`): meet, pick (modes like `n>p` = known language → picture), arr (tiles: letters, syllables,
