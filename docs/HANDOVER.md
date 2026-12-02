@@ -161,6 +161,7 @@ MD/                  Philipp's private notes, git-ignored
 | ✅ | lessons done (at least one star). |
 | Badges | first lesson; 10/50/100 lessons; 3/7/30 days in a row (🔥 ☄️ 🌈); 50/200/500 words known well; used the microphone 5×; played together (two-player); one per finished stage. |
 The helper area has the same explanations (“What the symbols mean”).
+The seed economy has never been checked (pace, long-term goals, profiles, Pamoja): see `docs/seed-economy-review.md` and issue #39.
 
 **For children there are no text labels.** On “Me” the stats show only icon + number, badges only the icon. Tapping
 any of them (also 🔥 and the plant in the header) opens a small speech bubble (`tip()` / `tipText()` in
