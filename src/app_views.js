@@ -66,11 +66,14 @@ function startReview() { const p = P(), q = reviewSession(p); startSession({id: 
 VIEWS.res = app => {
   const r = ses.res, p = P(), pl = plantOf(p.seeds), u = ses.u && ses.u.id && PATH.find(x => x.id === ses.u.id), again = u && gated(u) && !passed(p, u);
   const redo = `${ses.u && ses.u.id ? `openUnit('${ses.u.id}')` : 'startReview()'}`;
+  const nx = u && !again && PATH[u.idx + 1], more = nx && unlocked(p, nx);      // ▶ = go on: the next lesson, as in every exercise
   app.innerHTML = `<div class="card res"><div class="stars">${'⭐'.repeat(r.stars)}<span class="off">${'⭐'.repeat(3 - r.stars)}</span></div>
+    ${r.goal ? '<div class="sungoal"><span class="sun">☀️</span><span>🎉 3/3</span></div>' : ''}
     <div class="tt">${again ? 'Tem kendo! ' + tone('💪') : dir() === 'en' ? 'Ber ahinya!' : 'Well done!'}</div>${again ? '<div class="nt">Once more – you are getting it!</div>' : ''}<div class="gain">+${r.gain} 🌱</div><div class="plant">${pl[1]}</div>
     <div class="nt">${p.seeds} 🌱 · 🔥 ${p.streak}</div></div>
     ${again ? `<div class="row2"><button class="go alt" onclick="go('home')">✕</button><button class="go pulse" onclick="${redo}">↻</button></div>`
-      : `<div class="row2"><button class="go alt" onclick="${redo}">↻</button><button class="go" onclick="go('home')">▶</button></div>`}`;
+      : `<div class="row2"><button class="go alt" onclick="${redo}">↻</button><button class="go" onclick="${more ? `openUnit('${nx.id}')` : "go('home')"}">▶</button></div>
+        ${more ? `<button class="skip" onclick="go('home')">🛤️</button>` : ''}`}`;
 };
 
 /* ---------- dialogue + story ---------- */

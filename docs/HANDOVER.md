@@ -154,7 +154,7 @@ MD/                  Philipp's private notes, git-ignored
 |---|---|
 | 🌱 seeds | 5 + one per right answer per lesson; memory game +5, two-player win +10. Plant grows at 30 🌱, 120 🌿, 300 🪴, 700 🌳, 1500 🌳🍊, 3000 forest. “Pamoja” on the first screen adds up all children on the device (cooperation, not ranking). |
 | 🔥 | days in a row with at least one lesson. Header and “Me”: current streak (0 once a day is missed); the bubble also tells the best streak. |
-| ☀️ ●●● | today's goal: 3 lessons. |
+| ☀️ ●●● | today's goal: 3 lessons. When the third is done, the result screen shows a rising ☀️ 🎉 3/3 (▶ still goes on). |
 | 🔁 N | words and letters due for review today; tap = review session (max 12, up to 4 letters). |
 | ⭐ | stars, 1–3 per lesson (best result counts). |
 | 📚 | “known well”: items in box ≥ 3, i.e. answered right on several different days. |

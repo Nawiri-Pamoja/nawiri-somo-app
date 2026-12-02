@@ -107,7 +107,7 @@ function finishSession() {
   const old = ses.u && ses.u.id ? (p.stars[ses.u.id] || 0) : 0;
   if (ses.u && ses.u.id) { p.stars[ses.u.id] = Math.max(old, stars); p.tries = p.tries || {}; p.tries[ses.u.id] = (p.tries[ses.u.id] || 0) + 1; }
   touchDay(p); p.best = Math.max(p.best || 0, p.streak || 0); save();
-  ses.res = {stars, gain, first: !old}; beep(true); go('res');
+  ses.res = {stars, gain, first: !old, goal: p.today === 3}; beep(true); go('res');
 }
 function quitSession() { stopSound(); cancelSayRec(); ses = null; go('home'); }
 
