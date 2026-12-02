@@ -134,6 +134,8 @@ function initVoices() {
   } catch (e) {}
 }
 const hasTTS = () => typeof speechSynthesis !== 'undefined';
+/* true only when the device really has an English voice (speechSynthesis alone can exist and stay silent) */
+const hasEnVoice = () => hasTTS() && !!V.en;
 if (hasTTS()) { initVoices(); try { speechSynthesis.onvoiceschanged = initVoices; } catch (e) {} }
 let spk = 0;
 function tts(text, lang) {
@@ -169,7 +171,7 @@ async function playAudio(id, lang) {
     return blob ? await playBlob(blob) : false;
   } catch (e) { return false; }
 }
-const canEn = it => !!it.en && (hasAudio(it.id, 'en') || (S.set.entts !== false && hasTTS()));
+const canEn = it => !!it.en && (hasAudio(it.id, 'en') || (S.set.entts !== false && hasEnVoice()));
 const canLuo = it => !!luoOf(it) && (hasAudio(it.id, 'luo') || (S.set.sw && !!V.sw));
 const canT = it => dir() === 'en' ? canEn(it) : canLuo(it);
 async function sayEn(it, text) { if (it && it.id && hasAudio(it.id, 'en') && await playAudio(it.id, 'en')) return true; if (S.set.entts === false) return false; return tts(cleanEn(text || (it && it.en) || ''), 'en'); }

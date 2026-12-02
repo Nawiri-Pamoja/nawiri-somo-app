@@ -202,10 +202,15 @@ function gateTry() {
   helper = true; go('helper');
 }
 const checkable = () => KIND.w.concat(KIND.p, KIND.s).filter(it => it.luo || S.edits[it.id]);
+/* what a child hears on this device: English voice found? How much of stage A (listening) has a recording? */
+function voiceInfo() {
+  const ids = [...new Set([].concat(...PATH.filter(u => u.stage === 'A').map(u => u.ids)))].map(I).filter(it => it && it.pic), n = ids.length, en = ids.filter(it => hasAudio(it.id, 'en')).length, luo = ids.filter(it => hasAudio(it.id, 'luo')).length;
+  return `<p class="note voiceinfo">🔊 English voice on this device: <b>${V.en ? esc(V.en.name) : '⚠ none'}</b>${V.en ? '' : ' – only recorded English can be heard here'}. Stage A (listen), ${n} words: <b>${en}</b> with English recording, <b>${luo}</b> with Dholuo recording. Words without a voice are skipped in stage A.</p>`;
+}
 VIEWS.helper = app => {
   const all = checkable(), chk = all.filter(it => S.edits[it.id] || it.chk).length, uns = all.filter(it => statusOf(it) === 'unsure').length, rec = all.concat(KIND.syl).filter(it => hasAudio(it.id, 'luo')).length;
   const tg = (k, lab) => `<button class="chip ${S.set[k] ? 'on' : ''}" onclick="S.set.${k}=!S.set.${k};save();render()">${S.set[k] ? '☑' : '☐'} ${lab}</button>`;
-  app.innerHTML = `<h2>Helpers</h2><button class="btn alt wide" onclick="go('guide')">📖 The full guide for helpers</button>${S.sup && openItems().length ? `<button class="btn wide" onclick="go('rev',{})">🔔 ${openItems().length} to check</button>` : ''}
+  app.innerHTML = `<h2>Helpers</h2>${voiceInfo()}<button class="btn alt wide" onclick="go('guide')">📖 The full guide for helpers</button>${S.sup && openItems().length ? `<button class="btn wide" onclick="go('rev',{})">🔔 ${openItems().length} to check</button>` : ''}
    <p class="note">The Dholuo in this app was written without a native speaker. <b>${chk}</b> of ${all.length} entries are checked, <b>${uns}</b> are marked “not sure”. <b>${rec}</b> of ${all.length + KIND.syl.length} have a recorded Dholuo voice, <b>${recPool('path', 'en').filter(it => hasAudio(it.id, 'en')).length}</b> of ${recPool('path', 'en').length} a recorded English voice.</p>
    <div class="hl"><button class="btn" onclick="go('check',{})">✓ Check the Dholuo</button><button class="btn" onclick="go('recorder',{lang:'luo'})">🎙️ Record Dholuo</button><button class="btn" onclick="go('recorder',{lang:'en'})">🎙️ Record English</button>
    <button class="btn alt" onclick="openAdd()">+ Add our own word</button><button class="btn alt" onclick="go('dict')">📖 Find a word and fix it</button></div>
@@ -239,7 +244,7 @@ VIEWS.helper = app => {
      <span>🏅</span><span>Badges on “Me”: first lesson, 10/50/100 lessons, 3/7/30 days in a row (30 = 🌈), 50/200/500 words known well, used the microphone, played together, and one for each finished stage.</span>
    </div>
    <h3>Settings</h3><div class="chips">${tg('openAll', 'All lessons open')}<button class="chip ${S.set.entts !== false ? 'on' : ''}" onclick="S.set.entts=S.set.entts===false;save();render()">${S.set.entts !== false ? '☑' : '☐'} Use the device's voice for English that is not recorded yet</button><button class="chip ${S.set.tone !== false ? 'on' : ''}" onclick="S.set.tone=S.set.tone===false;save();location.reload()">${S.set.tone !== false ? '☑' : '☐'} Dark skin tone for people (switch off if you see squares)</button>${tg('sw', 'Read Dholuo with the Swahili voice until recorded')}</div>
-   <p class="note">English voice: <b>${V.en ? esc(V.en.name) : hasTTS() ? 'default' : 'none'}</b> · Swahili voice: <b>${V.sw ? esc(V.sw.name) : 'not found'}</b>
+   <p class="note">English voice: <b>${V.en ? esc(V.en.name) : '⚠ none'}</b> · Swahili voice: <b>${V.sw ? esc(V.sw.name) : 'not found'}</b>
      <button class="chip" onclick="tts('Good morning. How are you?','en')">▶ test English</button><button class="chip" onclick="tts('Oyawore. Idhi nade?','sw').then(ok=>ok||toast('No Swahili voice'))">▶ test Dholuo</button></p>
    <h3>Learners</h3><p class="note">📏 = reading check (5 minutes, the child does it alone). Do it every few weeks: the numbers show if the child really learns to read.</p>
    ${S.profiles.map(p => { const cs = p.checks || [];
