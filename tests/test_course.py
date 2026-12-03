@@ -30,3 +30,9 @@ def test_reading_check_runs_on_time_and_is_saved(page):
 
 def test_changed_english_word_keeps_its_id(page):
     assert page.evaluate("()=>[I('go_bicycle') && I('go_bicycle').en, !!I('go_bike'), I('sch_book').pic]") == ['bike', False, '📖']
+
+def test_letter_f_is_taught_last_and_no_f_word_comes_before_it(page):
+    r = page.evaluate("""()=>{const B=PATH.filter(u=>u.stage==='B'),i=B.findIndex(u=>u.id==='B_l_f');
+      const bad=[];B.slice(0,Math.max(i,0)).forEach(u=>(u.ids||[]).forEach(id=>{const t=I(id).luo;if(t&&LG(t).includes('f'))bad.push(u.id+':'+id)}));
+      return {i,last:LIT_SEQ[LIT_SEQ.length-1],prev:LIT_SEQ[LIT_SEQ.length-2],kw:KEYW.f,bad}}""")
+    assert r['i'] > 0 and r['last'] == 'f' and r['prev'] == 'h' and r['kw'] == 'home_bag' and r['bad'] == []

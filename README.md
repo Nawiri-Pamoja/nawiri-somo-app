@@ -45,7 +45,7 @@ Three ways in, chosen when a child's profile is made:
 
 1. **Before letters:** tracing lines, slants, zigzags, circles, cups, humps and waves, the movements every letter is made of.
 2. **One letter per lesson,** in an order chosen so that real words appear early:
-   *a m o t i k u n l e p r b d g w y ch s ny dh th ng' ng j h*. Every letter lesson has these steps:
+   *a m o t i k u n l e p r b d g w y ch s ny dh th ng' ng j h f*. Every letter lesson has these steps:
    - meet the letter: it draws itself stroke by stroke, with its key word and picture (*m · mama*);
    - **first sound:** which picture starts with this letter? (Children know the Dholuo words, so this works without audio);
    - **guided tracing:** numbered start dot, arrows, one stroke at a time. A wrong direction gets a gentle demonstration;

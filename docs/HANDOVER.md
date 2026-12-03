@@ -133,8 +133,8 @@ MD/                  Philipp's private notes, git-ignored
 
 ## 4. Decisions and why (please keep unless there is a good reason)
 - **Dholuo literacy first, then English.** Dholuo is written almost as spoken; children learn decoding with words they
-  know, then transfer. Letter order `a m o t i k u n l e p r b d g w y ch s ny dh th ng' ng j h` was chosen so real
-  picture words appear early.
+  know, then transfer. Letter order `a m o t i k u n l e p r b d g w y ch s ny dh th ng' ng j h f` was chosen so real
+  picture words appear early. `f` comes last: not traditional Dholuo spelling, but it appears in real words (*ofuko*, *ofis*, *fuyo*), so children learn it (issue #37). Its key word `home_bag` (*ofuko*) is provisional until the Dholuo speaker confirms it.
 - **Decodability is computed, not hand-curated.** Lessons, reviews and booklets only use words made of letters already
   taught. Helpers' corrections and new words automatically become reading material.
 - **Picture-based checks work without audio.** Children know the Dholuo names of pictures, so first-sound and
