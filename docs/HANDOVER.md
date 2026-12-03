@@ -145,6 +145,9 @@ MD/                  Philipp's private notes, git-ignored
   read-and-choose-the-picture tasks work even before recordings exist.
 - **Mastery.** In stages B/B2 a lesson counts with 2 of 3 stars (stars: ≥90 % right = 3, ≥70 % = 2, else 1); after 3 tries
   it opens anyway – nobody gets stuck. “Tem kendo! 💪🏿” instead of failure.
+- **One profile = one learning path** (issue #21, decided in #19). Direction (`p.dir`) and start stage (`p.start`) are
+  set only in `mkP()` when the profile is made and never change. There is no direction switch anywhere (not on “Me”,
+  not in the helper area or settings). A wrong pick → delete the profile in the helper area (🗑, `delP()`) and make a new one.
 - **Spaced repetition** for words and letters: box 0–6, intervals 0/1/2/4/8/16/32 days, right → up, wrong → down.
 - **Reading check** modelled on EGRA (the Early Grade Reading Assessment used in Kenya): correct per minute for letter
   sounds, words, sentences, plus 4 spelling words. Stored per child with date.

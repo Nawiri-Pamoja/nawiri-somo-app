@@ -35,6 +35,8 @@ VIEWS.newp = app => {
       <button onclick="mkP('luo','C')"><span>🔁</span><b>I speak English</b><small>I want to learn Dholuo.</small></button>
     </div><button class="small-link" onclick="ctx.step=1;render()">‹</button>`;
 };
+/* one profile = one learning path: dir and start are set here only and never change (issue #21).
+   A wrong pick → delete the profile in the helper area (🗑) and make a new one. */
 function mkP(d, start) {
   const p = {id: 'p' + Date.now().toString(36), av: ctx.av, name: (ctx.name || '').trim().slice(0, 16), dir: d, start, seeds: 0, stars: {}, prog: {}, streak: 0};
   S.profiles.push(p); S.cur = p.id; save(); go('home');
@@ -161,7 +163,6 @@ VIEWS.me = app => {
     <div class="stats">${[['stars', '⭐', stars], ['known', '📚', mastered(p)], ['streak', '🔥', streakNow(p)], ['lessons', '✅', Object.keys(p.stars).length]]
       .map(x => `<button onclick="tip('${x[0]}')">${x[1]}<b>${x[2]}</b></button>`).join('')}</div></div>
     <div class="badges">${badges(p).map((b, i) => `<button class="${b[2] ? 'on' : ''}" onclick="tip('b${i}')">${b[0]}</button>`).join('')}</div>
-    <div class="chips"><button class="chip ${p.dir === 'en' ? 'on' : ''}" onclick="setDir('en')">Dholuo → English</button><button class="chip ${p.dir === 'luo' ? 'on' : ''}" onclick="setDir('luo')">English → Dholuo</button></div>
     <button class="btn alt wide" onclick="go('who')">👥 ${TT('Change learner', 'Japuonjre machielo')}</button>
     <button class="small-link" onclick="helperGate()">✎ Helpers / Jokony</button>`;
 };
@@ -189,7 +190,6 @@ function tip(k) {
   document.body.appendChild(d);
 }
 function tipClose() { const d = $('tip'); if (d) d.remove(); tip.k = ''; }
-function setDir(d) { const p = P(); p.dir = d; if (d === 'luo' && p.start === 'A') p.start = 'C'; save(); render(); }
 
 /* ================= HELPERS (adults, native speakers) ================= */
 function helperGate() { if (helper) return go('helper'); if (S.sup && S.sup.pin) return go('pin', {mode: 'open'}); const a = 6 + Math.floor(Math.random() * 4), b = 6 + Math.floor(Math.random() * 4); go('gate', {a, b}); }
@@ -246,7 +246,7 @@ VIEWS.helper = app => {
    <h3>Settings</h3><div class="chips">${tg('openAll', 'All lessons open')}<button class="chip ${S.set.entts !== false ? 'on' : ''}" onclick="S.set.entts=S.set.entts===false;save();render()">${S.set.entts !== false ? '☑' : '☐'} Use the device's voice for English that is not recorded yet</button><button class="chip ${S.set.tone !== false ? 'on' : ''}" onclick="S.set.tone=S.set.tone===false;save();location.reload()">${S.set.tone !== false ? '☑' : '☐'} Dark skin tone for people (switch off if you see squares)</button>${tg('sw', 'Read Dholuo with the Swahili voice until recorded')}</div>
    <p class="note">English voice: <b>${V.en ? esc(V.en.name) : '⚠ none'}</b> · Swahili voice: <b>${V.sw ? esc(V.sw.name) : 'not found'}</b>
      <button class="chip" onclick="tts('Good morning. How are you?','en')">▶ test English</button><button class="chip" onclick="tts('Oyawore. Idhi nade?','sw').then(ok=>ok||toast('No Swahili voice'))">▶ test Dholuo</button></p>
-   <h3>Learners</h3><p class="note">📏 = reading check (5 minutes, the child does it alone). Do it every few weeks: the numbers show if the child really learns to read.</p>
+   <h3>Learners</h3><p class="note">📏 = reading check (5 minutes, the child does it alone). Do it every few weeks: the numbers show if the child really learns to read. 🗑 = delete. The way in (new / can read / learns Dholuo) is chosen when a child's profile is made and cannot be changed: if it was wrong, delete the profile and make a new one.</p>
    ${S.profiles.map(p => { const cs = p.checks || [];
      return `<div class="dr"><span class="dp">${p.av}</span><span class="dt"><b>${esc(p.name || '–')}</b><i>${p.seeds || 0} 🌱 · ${Object.keys(p.stars).length} lessons · ${mastered(p)} words · ${p.dir === 'en' ? 'learns English' : 'learns Dholuo'}</i>
        ${cs.slice(-3).reverse().map(c => `<small>${new Date(c.at).toLocaleDateString()}: ${chkLine(c)}</small>`).join('')}</span>
