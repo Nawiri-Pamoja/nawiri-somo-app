@@ -75,8 +75,9 @@ Early Grade Reading Assessment used in Kenyan schools: letter–sound knowledge,
 each counted as correct answers in one minute, plus spelling 4 words. Results are kept per child with the date,
 so helpers can see over weeks whether a child is really learning to read.
 
-Which words a lesson uses is computed from the letters a child has learned. Every word a native speaker corrects
-or adds becomes reading material automatically.
+Which words a lesson uses is computed from the letters a child has learned: every task where the child has to read
+uses only letters already learned. Words shown as feedback after an answer (like the word under each picture after a
+first-sound task) may contain any letter. Every word a native speaker corrects or adds becomes reading material automatically.
 
 ### English letters and first English reading (stage B2)
 
