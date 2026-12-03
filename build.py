@@ -59,7 +59,7 @@ html = f'''<!doctype html>
 {css}</style>
 </head>
 <body>
-<header><img id="hlogo" class="logo" alt=""><h1>Nawiri Pamoja</h1><div id="hstat"></div></header>
+<header id="hdr"><button id="hhome" onclick="go('who')" aria-label="Main menu: choose a learner"><img id="hlogo" class="logo" alt=""><span id="hme"></span></button><h1>Nawiri Pamoja</h1><div id="hstat"></div></header>
 <main id="app"></main>
 <nav id="nav"></nav>
 <div id="toast"></div>

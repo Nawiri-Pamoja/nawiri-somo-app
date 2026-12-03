@@ -41,7 +41,7 @@ src/                 the app (concatenated into one index.html by build.py)
   app_core.js        content index (ITEMS), storage, sound, skin tone, path generation, progress, mastery
   app_session.js     lesson runner + generic exercises (meet, pick, arr, match, say, type, q)
   app_write.js       handwriting engine (tracing), reading/writing course exercises, books, reading check
-  app_views.js       screens (profiles, path, games, dictionary, me, helper area, recorder, export/import)
+  app_views.js       header, screens (profiles, path, games, dictionary, me, adults' area, recorder, export/import)
   app_send.js        "Send" + outbox (what will be sent), super-helper keys + PIN, review queue (only var/function at top level)
   app_nav.js         Android back button (one extra history entry, backTarget()), contribution menu “✎ Jokony” in lessons
   app.css
@@ -149,7 +149,18 @@ MD/                  Philipp's private notes, git-ignored
   it opens anyway – nobody gets stuck. “Tem kendo! 💪🏿” instead of failure.
 - **One profile = one learning path** (issue #21, decided in #19). Direction (`p.dir`) and start stage (`p.start`) are
   set only in `mkP()` when the profile is made and never change. There is no direction switch anywhere (not on “Me”,
-  not in the helper area or settings). A wrong pick → delete the profile in the helper area (🗑, `delP()`) and make a new one.
+  not in the helper area or settings). A wrong pick → delete the profile in the adults' area (⚙ → Learners → ⋯ → Delete, `delP()`) and make a new one.
+- **Header and adults' area** (issue #51, decided in #19). Left: the logo is a button to the main menu (`go('who')`,
+  which also ends helper mode); inside a profile the child's animal sits next to it and “Nawiri Pamoja” is hidden.
+  Right, inside a profile only: 🔥, 🌱 and ☀️ (today's goal; tap = bubble). Right, always (not in lessons or two-player,
+  which are full screen): ⚙ → `helperGate()` (sum or PIN), with the super-helper 🔔 count as a badge. “Inside a profile”
+  = a profile is chosen and the screen is not in `NOKID` (main menu, new profile, the adults' screens). Must fit 320 px.
+  The adults' area (`VIEWS.helper`) has three parts: Helpers, Learners (per child: ☀️ today, 🔁 due, big 📏 Reading
+  check, small ⋯ → `pMenu()`: rename, change animal, delete), Settings. Back/“Leave helper mode” return to where ⚙ was
+  tapped (`adultLeave()` → `adultBack()`); leaving the adults' area for a child's screen, also with the Android back key, ends
+  helper mode (Philipp's decision in #55); back inside the area (from recording, checking, the dictionary … to the overview) keeps it on. “Me” shows only the child's own things. 🔁 stays a button on the path. No dead ends: `list`
+  and `memory` keep the bottom bar (Play active), dialogues and stories have a ✕ top left, the dictionary opened from
+  the helper area has “‹ Helpers” (`tests/test_header_adults.py` checks every screen).
 - **Spaced repetition** for words and letters: box 0–6, intervals 0/1/2/4/8/16/32 days, right → up, wrong → down.
 - **Reading check** modelled on EGRA (the Early Grade Reading Assessment used in Kenya): correct per minute for letter
   sounds, words, sentences, plus 4 spelling words. Stored per child with date.
@@ -166,8 +177,8 @@ MD/                  Philipp's private notes, git-ignored
 | | |
 |---|---|
 | 🌱 seeds | 5 + one per right answer per lesson; memory game +5, two-player win +10. Plant grows at 30 🌱, 120 🌿, 300 🪴, 700 🌳, 1500 🌳🍊, 3000 forest. “Pamoja” on the first screen adds up all children on the device (cooperation, not ranking). |
-| 🔥 | days in a row with at least one lesson. Header and “Me”: current streak (0 once a day is missed); the bubble also tells the best streak. |
-| ☀️ ●●● | today's goal: 3 lessons. When the third is done, the result screen shows a rising ☀️ 🎉 3/3 (▶ still goes on). |
+| 🔥 | days in a row with at least one lesson. Header (inside a profile) and “Me”: current streak (0 once a day is missed); the bubble also tells the best streak. |
+| ☀️ ●●● | today's goal: 3 lessons, in the header (tap = bubble). When the third is done, the result screen shows a rising ☀️ 🎉 3/3 (▶ still goes on). |
 | ▶ / 🛤️ (result screen) | ▶ starts the next unlocked lesson (B/B2: only once passed, otherwise ↻ pulses). The white pill “🛤️ Yo / Path” below, with the same word as the bottom bar, goes back to the path. |
 | 🔁 N | words and letters due for review today; tap = review session (max 12, up to 4 letters). |
 | ⭐ | stars, 1–3 per lesson (best result counts). |
@@ -178,7 +189,7 @@ The helper area has the same explanations (“What the symbols mean”).
 The seed economy has never been checked (pace, long-term goals, profiles, Pamoja): see `docs/seed-economy-review.md` and issue #39.
 
 **For children there are no text labels.** On “Me” the stats show only icon + number, badges only the icon. Tapping
-any of them (also 🔥 and the plant in the header) opens a small speech bubble (`tip()` / `tipText()` in
+any of them (also 🔥, the plant and ☀️ in the header) opens a small speech bubble (`tip()` / `tipText()` in
 `app_views.js`) with one short Dholuo line (marked `?` until checked) and a kid-friendly English sentence, e.g.
 “You collected 16 stars in your lessons”, “Not yet: 7 days in a row. You can do it!”. Tap the bubble to close it.
 Dholuo lines to check: *Iseyudo sulwe N! · Ing'eyo weche N maber! · Ndalo N maluwore! · Puonjri kawuono! ·

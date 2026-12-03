@@ -40,7 +40,12 @@ It runs in the browser of an Android phone or tablet, is installed once, and the
 Three ways in, chosen when a child's profile is made:
 **“Achako”** (new: start by listening, then learn to read), **“Anyalo somo”** (I can read: start with words),
 **“I speak English”** (learn Dholuo). One profile is one learning path: the way in cannot be changed later.
-If it was wrong, a helper deletes the profile (Helpers → Learners → 🗑) and the child makes a new one.
+If it was wrong, a helper deletes the profile (⚙ → Learners → ⋯ → Delete) and the child makes a new one.
+
+**Header.** The Nawiri logo (with the child's animal inside a profile) goes back to the first screen, where a child
+chooses their profile. Inside a profile, the right side shows 🔥 days in a row, 🌱 seeds and ☀️ today's goal
+(3 lessons); tap any of them for a short explanation. **⚙** opens the adults' area (helpers, learners, settings)
+behind a small sum or the super-helper PIN. “An / Me” in the bottom bar shows only the child's own plant, stats and badges.
 
 ### The reading and writing course (stage B)
 
@@ -71,7 +76,7 @@ With fewer, the child sees “Tem kendo! 💪” and repeats it; after 3 tries t
 Letters are part of the daily review (🔁) like words: letters a child found hard come back sooner
 (find the letter, first sound, write it from memory).
 
-**Reading check (📏).** In Helpers → Learners, a 5-minute check the child does alone, modelled on the
+**Reading check (📏).** In ⚙ → Learners, a 5-minute check the child does alone, modelled on the
 Early Grade Reading Assessment used in Kenyan schools: letter–sound knowledge, word reading and sentence reading,
 each counted as correct answers in one minute, plus spelling 4 words. Results are kept per child with the date,
 so helpers can see over weeks whether a child is really learning to read.
@@ -101,7 +106,7 @@ also contain mistakes, other dialect forms or unusual spellings. The helper mode
 
 ## For helpers (native speakers)
 
-Open **Helpers / Jokony** on the first screen. See [HELPERS.md](HELPERS.md).
+Tap **⚙** at the top right (on the first screen or inside a profile). See [HELPERS.md](HELPERS.md).
 Check and correct the Dholuo, record your voice (start with the 110 syllables: the reading course needs them most),
 and add your own words. `review/dholuo-review.csv` lists every entry for checking outside the app.
 
@@ -110,7 +115,7 @@ and add your own words. `review/dholuo-review.csv` lists every entry for checkin
 Every word, sentence, letter, name and question the app speaks is a fixed entry that can be **recorded by a person**,
 in English as well as in Dholuo (about 1,900 English and 1,600 Dholuo entries).
 Recorded voices are shipped with the app and always win. Where nothing is recorded yet, the device's own
-text-to-speech voice reads English (and the Swahili voice reads Dholuo); both can be switched off in Helpers → Settings.
+text-to-speech voice reads English (and the Swahili voice reads Dholuo); both can be switched off in ⚙ → Settings.
 
 - **Record:** Helpers → *Record English* / *Record Dholuo*. “In lesson order” starts with what children meet first.
 - **Polished automatically:** when the app is built, every recording is trimmed (silence at start and end),
@@ -157,7 +162,7 @@ Setting up the Worker: [worker/README.md](worker/README.md).
 2. Android Settings → System → Languages → Text-to-speech (Speech Services by Google) → install the voice data for
    **English** (Kenya or UK) and **Swahili (Kenya)** while internet is available.
    English words are spoken by this voice. Until real Dholuo recordings exist, the Swahili voice reads Dholuo
-   syllables and words (the spelling is very similar). It can be switched off in Helpers → Settings.
+   syllables and words (the spelling is very similar). It can be switched off in ⚙ → Settings.
 3. Allow the microphone when asked. Test: airplane mode on, open the app.
 
 Progress and recordings stay on the device. “Clear browser data” deletes them.

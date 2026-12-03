@@ -7,7 +7,14 @@ small{display:block;font-weight:400;font-size:.68em;opacity:.75;line-height:1.2}
 h2{margin:10px 0;font-size:24px}h2 small{font-size:.6em}h3{margin:20px 0 6px}.c{text-align:center}
 header{background:var(--green);color:#fff;padding:8px 14px;display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:5}
 header h1{margin:0;font-size:18px;line-height:1.1;flex:1}header .logo{width:42px;height:42px;border-radius:12px;background:#fff;padding:3px;flex:none}
-#hstat{display:flex;gap:10px;align-items:center;font-weight:700;font-size:17px;white-space:nowrap}.hav{font-size:28px;background:#fff;border-radius:50%;width:44px;height:44px}
+#hstat{display:flex;gap:10px;align-items:center;font-weight:700;font-size:17px;white-space:nowrap;margin-left:auto}
+/* header (issue #51): logo (+ the child's animal) → main menu · 🔥 🌱 ☀️ inside a profile · ⚙ → adults' area. Fits 320 px. */
+#hhome{display:flex;align-items:center;gap:4px;flex:none;padding:0}#hme{font-size:28px;line-height:1}#hme:empty{display:none}
+header.kid h1{display:none}
+.hgear{position:relative;font-size:24px;width:40px;height:40px;flex:none;border-radius:50%;background:rgba(255,255,255,.15)}
+.gbadge{position:absolute;top:-4px;right:-6px;background:var(--clay);color:#fff;border-radius:10px;font-size:12px;padding:0 5px;line-height:18px;min-width:18px}
+.hday{display:inline-flex;align-items:center;gap:3px}.hday i{width:9px;height:9px;border-radius:50%;background:rgba(255,255,255,.45);display:inline-block}.hday i.on{background:var(--sun)}
+@media (max-width:360px){header{padding:6px 8px;gap:6px}#hstat{gap:7px;font-size:15px}header .logo{width:38px;height:38px}#hme{font-size:24px}.hgear{width:36px;height:36px;font-size:21px}.hday{gap:2px}.hday i{width:7px;height:7px}}
 main{max-width:760px;margin:0 auto;padding:14px 14px 96px}
 body.full header,body.full #nav{display:none!important}body.full main{padding:0;max-width:none}
 #nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:2px solid var(--line);justify-content:space-around;z-index:5;padding:4px 0}
@@ -119,7 +126,7 @@ input,button{font-family:inherit}
 .bp{font-size:40px;margin-right:12px;flex:none}.story button{display:flex;align-items:center}.nt2.en{color:#8a8473;font-size:15px;font-weight:500}
 table.chk{width:100%;border-collapse:collapse;font-size:20px}table.chk td{padding:8px 4px;border-bottom:1px solid var(--line)}table.chk td:first-child{font-size:28px;width:40px}
 .dt small{display:block;color:#6b665a;font-size:13px;opacity:1}
-.day{flex-wrap:wrap}.dg{display:flex;align-items:center;gap:5px}.dg small,.due small{display:inline;margin-left:6px;font-size:13px;opacity:.8}.stats span{text-align:center;flex:1}.stats small{font-size:12px;line-height:1.15;margin-top:2px}
+.day{flex-wrap:wrap}.due small{display:inline;margin-left:6px;font-size:13px;opacity:.8}.stats span{text-align:center;flex:1}.stats small{font-size:12px;line-height:1.15;margin-top:2px}
 .legend{display:grid;grid-template-columns:36px 1fr;gap:6px 8px;align-items:start;font-size:15px}.legend span:nth-child(odd){font-size:22px;text-align:center}
 .slots .pm{font-size:34px;font-weight:800;color:#a39d8c;align-self:center;margin-left:2px}
 .av .avn{display:block;font-weight:700;line-height:1.3;padding-bottom:4px}.av small{display:block;line-height:1.2}
@@ -159,3 +166,9 @@ textarea{width:100%;box-sizing:border-box;font:inherit;font-size:18px;line-heigh
 .qhelp{width:34px;height:34px;border-radius:50%;border:2px solid var(--line);background:#fff;font-weight:800;font-size:18px;color:#6b665a;flex:none;padding:0}
 .kmsend .chip{white-space:nowrap}
 .pic.dig,.dp.dig{transform:translateY(.155em)}   /* the school font puts digits high in the line (room for descenders): centre them like emoji */
+/* dialogues and stories: ✕ top left, as in lessons · adults' area (issue #51) */
+.xtop{display:block;margin:-4px 0 0 -8px}.small-link.back{margin:0 0 6px;padding:6px 0}
+.ajump{position:sticky;top:58px;z-index:4;background:var(--cream);margin:0 -2px;padding:6px 2px}main h2[id^="a-"]{scroll-margin-top:120px;margin-top:26px;border-bottom:3px solid var(--line);padding-bottom:4px}
+.lrn{align-items:flex-start}.lrn .lday{display:block;font-size:16px;font-weight:700;margin:2px 0}.lrn .hday i{width:12px;height:12px;background:var(--line)}.lrn .hday i.on{background:var(--sun)}
+.chkb{display:block;margin:8px 0 2px;font-size:17px;padding:10px 14px;white-space:nowrap}.lrn .dt i{display:block;font-size:14px}.lrn .more{font-size:22px;padding:2px 12px}
+.sheet .avs{grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:8px}.sheet .av{min-height:0;padding:4px}.sheet .av span{font-size:40px}.av.on{outline:3px solid var(--sun)}

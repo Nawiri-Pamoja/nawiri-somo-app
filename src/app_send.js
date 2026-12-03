@@ -181,7 +181,7 @@ function sendPin() {          // before "Send" on a super-helper's device: a chi
   setTimeout(() => { try { $('sendpin').focus(); } catch (e) {} }, 50);
 }
 function sendPinTry(v) { if (pinOk(v)) { helperTouch = Date.now(); closeModal(); sendAll(true); } else sendPin(); }
-function pinCancel() { NEWSUP = null; go(P() ? 'home' : 'who'); }
+function pinCancel() { NEWSUP = null; adultLeave(); }
 ['pointerdown', 'keydown'].forEach(e => document.addEventListener(e, () => { helperTouch = Date.now(); }, true));
 function helperIdle() { if (helper && S.sup && Date.now() - helperTouch > 600000) { helper = false; QUICK = false; if (view === 'ses' || view === 'duel') return; closeModal(); go(P() ? 'home' : 'who'); } }   // never interrupt a child's lesson
 setInterval(helperIdle, 20000);
