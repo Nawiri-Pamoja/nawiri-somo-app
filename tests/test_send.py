@@ -88,6 +88,7 @@ def test_send_review_and_publish(browser, tmp_path):
         pg.evaluate("()=>{helperTouch=Date.now()-11*60000;helperIdle()}"); assert pg.evaluate("()=>[view, helper]") == ['who', False]   # left lying around
         pg.evaluate("()=>{helperGate()}"); pg.fill('#pin', '2580'); pg.wait_for_timeout(200)
         pg.evaluate("()=>go('who')"); pg.wait_for_timeout(300); assert '🔔 3' in pg.inner_text('#app'); shot(pg, '0-start-bell')
+        assert pg.evaluate("()=>helper") is False                                  # back on the start screen: helper mode is closed
         pg.evaluate("()=>go('rev',{})"); pg.wait_for_timeout(300); shot(pg, '3-review-text')
         assert 'kich mathindo' in pg.inner_text('#app') and 'small black ant' in pg.inner_text('#app')
         pg.click('text=✓ Right'); pg.wait_for_timeout(200)                                  # the correction: right
@@ -96,8 +97,10 @@ def test_send_review_and_publish(browser, tmp_path):
         assert 'All checked' in pg.inner_text('#app')
         pg.evaluate("()=>confirmIt('ani_cat')")           # and her own check: “this Dholuo is right”
         pg.evaluate("()=>sendAll()"); pg.wait_for_timeout(300); assert 'Do you agree' in sheet_text(pg)   # asked once, explicitly
-        assert pg.input_value('#aname') == 'Achieng'; pg.click('text=☑ Yes, I agree – send')
-        t = wait_sent(pg); assert 'Sent.' in t and 'Dholuo work goes into the app' in t, t
+        assert pg.input_value('#aname') == 'Achieng'; pg.click('text=☑ Yes, I agree – send'); pg.wait_for_timeout(200)
+        assert 'Super-helper PIN' in sheet_text(pg); n0 = len(inbox(root))           # what she sends goes live: the PIN right before
+        pg.fill('#sendpin', '1111'); pg.wait_for_timeout(500); assert 'Super-helper PIN' in sheet_text(pg) and len(inbox(root)) == n0
+        pg.fill('#sendpin', '2580'); t = wait_sent(pg); assert 'Sent.' in t and 'Dholuo work goes into the app' in t, t
         assert pg.errors == [], pg.errors; c.close()
 
         # 3. the English super-helper types his key in the helper area and checks the English recording
@@ -108,7 +111,7 @@ def test_send_review_and_publish(browser, tmp_path):
         pg.evaluate("()=>go('rev',{})"); pg.wait_for_timeout(500); shot(pg, '4-review-audio-ab')
         assert 'Several recordings' in pg.inner_text('#app'); pg.click('.ropt >> nth=1 >> text=✓ This one'); pg.wait_for_timeout(200)
         assert 'All checked' in pg.inner_text('#app'); shot(pg, '5-review-done')
-        pg.evaluate("()=>sendAll()"); t = wait_sent(pg); assert 'Sent.' in t, t
+        pg.evaluate("()=>sendAll()"); pg.wait_for_timeout(200); pg.fill('#sendpin', '0471'); t = wait_sent(pg); assert 'Sent.' in t, t
         assert pg.errors == [], pg.errors; c.close()
 
         roles = [json.load(open(x)).get('role') for x in inbox(root)]

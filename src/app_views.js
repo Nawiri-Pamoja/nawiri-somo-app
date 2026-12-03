@@ -1,6 +1,7 @@
 /* ================= SCREENS ================= */
 let view = 'who', ctx = {}, deferredInstall = null;
-function go(v, c) { tipClose(); stopSound(); cancelRec(); cancelSayRec(); view = v; ctx = c || {}; render(); window.scrollTo(0, 0); }
+function go(v, c) { tipClose(); stopSound(); cancelRec(); cancelSayRec(); if (v === 'who') lockHelper(); view = v; ctx = c || {}; render(); window.scrollTo(0, 0); }
+function lockHelper() { helper = false; QUICK = false; }    // the device goes to another learner: helper mode ends (issue #49)
 const VIEWS = {};
 function render() {
   const p = P(), full = view === 'ses' || view === 'duel';
@@ -23,7 +24,7 @@ VIEWS.who = app => {
     ${S.profiles.length ? `<div class="village"><b>Pamoja</b> · ${'🌳'.repeat(trees) || '🌱'} · ${sum}</div>` : ''}
     <button class="small-link" onclick="helperGate()">✎ Helpers / Jokony${revBadge()}</button>`;
 };
-function pickP(id) { S.cur = id; save(); go('home'); }
+function pickP(id) { lockHelper(); S.cur = id; save(); go('home'); }
 VIEWS.newp = app => {
   if (ctx.step === 1) { app.innerHTML = `<h2 class="c">${tone('👋')}</h2><div class="avs">${AVS.filter(a => !S.profiles.some(p => p.av === a)).map(a => `<button class="av" onclick="ctx.av='${a}';ctx.step=2;render()"><span>${a}</span></button>`).join('')}</div>
     <button class="small-link" onclick="go('who')">‹</button>`; return; }
@@ -253,7 +254,7 @@ VIEWS.helper = app => {
        ${p.dir === 'en' ? `<button class="spk sm" onclick="startCheck('${p.id}')">📏</button>` : ''}<button class="spk sm" onclick="delP('${p.id}')">🗑</button></div>`; }).join('') || '<p class="note">none yet</p>'}
    ${COMMUNITY.by && COMMUNITY.by.length ? `<h3>Erokamano!</h3><p class="note">${COMMUNITY.by.map(esc).join(' · ')}</p>` : ''}
    ${deferredInstall ? `<button class="btn wide" onclick="installApp()">📲 Install on this device</button>` : ''}
-   <button class="btn alt wide" onclick="helper=false;QUICK=false;go(P()?'home':'who')">Leave helper mode</button>`;
+   <button class="btn alt wide" onclick="lockHelper();go(P()?'home':'who')">Leave helper mode</button>`;
   offlineVoices(); sendCount(); if (S.sup) refreshQueue();      // every visit (throttled), so new things show up
 };
 /* HELPERS.md, built into the app by build.py, so it is there without internet too */
