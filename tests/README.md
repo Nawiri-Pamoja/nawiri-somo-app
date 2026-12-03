@@ -14,7 +14,7 @@ python -m pytest -q tests          # about 3 minutes
 | `test_contributions.py` | two helper devices export → merge → build → a fresh device gets corrections, new words, voices and the thank-you list; works offline; an update downloads only the changed recording |
 | `test_guide.py` | the helper guide (HELPERS.md) is built into the app and opens offline |
 | `test_nav_feedback.py` | Android back button, the contribution menu in a lesson (sum gate, word sheet and back, something else, quick edit, outbox and back), helper-area feedback, notes in the review screen (forward, make an issue), a super-helper device locks when the learner changes and asks for the PIN before sending |
-| `test_header_adults.py` | header (logo → main menu, 🔥 🌱 ☀️ inside a profile, ⚙ with 🔔 badge, fits 320 px), the adults' area (helpers · learners with ⋯ rename/animal/delete · settings), “Me” only for the child, no dead end on any screen |
+| `test_header_adults.py` | header (logo → main menu, 🔥 🌱 ☀️ inside a profile, ⚙ with 🔔 badge, fits 320 px), the adults' area (helpers · learners with ⋯ rename/animal/delete · settings), “Me” only for the child, no dead end on any screen, the back key ends helper mode only when it leaves the adults' area |
 | `test_review.py` | review rules: normal helpers wait, super-helpers of the right language go live and decide, superseded suggestions drop, hand uploads |
 | `test_worker.py` | the receiving Worker alone (`worker/test_worker.mjs`): roles, limits, CORS, errors |
 | `test_send.py` | the full path with the real Worker: send on mobile data / offline → Dholuo and English super-helpers review (A/B recordings) → only approved things go live |

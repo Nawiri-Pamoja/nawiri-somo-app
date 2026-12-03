@@ -204,6 +204,7 @@ function tipClose() { const d = $('tip'); if (d) d.remove(); tip.k = ''; }
 /* ⚙ in the header (issue #51) opens the adults' area: helpers, learners (profiles), settings. Back/leave returns to where ⚙ was tapped. */
 let adultFrom = 'home';
 const adultBack = () => go(adultFrom === 'home' && P() ? 'home' : 'who');
+function adultLeave() { lockHelper(); adultBack(); }   // leaving the adults' area for a child's screen ends helper mode (button and back key)
 function helperGate() { if (!NOKID.includes(view) && P()) adultFrom = 'home'; else if (['who', 'newp'].includes(view) || !P()) adultFrom = 'who';
   if (helper) return go('helper'); if (S.sup && S.sup.pin) return go('pin', {mode: 'open'}); const a = 6 + Math.floor(Math.random() * 4), b = 6 + Math.floor(Math.random() * 4); go('gate', {a, b}); }
 VIEWS.gate = app => { app.innerHTML = `<div class="card"><p class="note">For helpers. Type the answer:</p><div class="tt">${ctx.a} × ${ctx.b} = ?</div>
@@ -268,7 +269,7 @@ VIEWS.helper = app => {
      <button class="chip" onclick="tts('Good morning. How are you?','en')">▶ test English</button><button class="chip" onclick="tts('Oyawore. Idhi nade?','sw').then(ok=>ok||toast('No Swahili voice'))">▶ test Dholuo</button></p>
    ${COMMUNITY.by && COMMUNITY.by.length ? `<h3>Erokamano!</h3><p class="note">${COMMUNITY.by.map(esc).join(' · ')}</p>` : ''}
    ${deferredInstall ? `<button class="btn wide" onclick="installApp()">📲 Install on this device</button>` : ''}
-   <button class="btn alt wide" onclick="lockHelper();adultBack()">Leave helper mode</button>`;
+   <button class="btn alt wide" onclick="adultLeave()">Leave helper mode</button>`;
   offlineVoices(); sendCount(); if (S.sup) refreshQueue();      // every visit (throttled), so new things show up
 };
 /* HELPERS.md, built into the app by build.py, so it is there without internet too */

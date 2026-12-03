@@ -11,7 +11,8 @@ Tap **⚙** at the top right – on the first screen or inside a child's profile
   a big **📏 Reading check** button and a small **⋯** to rename the child, change the animal or delete the profile;
 - **Settings**: voices, skin tone, all lessons open.
 
-The chips at the top jump to each part. **Leave helper mode** at the bottom closes it again.
+The chips at the top jump to each part. **Leave helper mode** at the bottom closes it again. The phone's back button does the same when it leaves the
+adults' area; inside it (for example from recording back to the overview) helper mode stays on.
 The Nawiri logo at the top left always goes back to the first screen (choose a child).
 Children find only their own things under **An / Me**: their plant, stars and badges.
 

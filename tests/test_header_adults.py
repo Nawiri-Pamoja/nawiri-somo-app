@@ -139,3 +139,25 @@ def test_no_dead_end_on_any_screen(page):
         assert visible(page, '.x') or visible(page, '.dmid button'), s
         assert page.evaluate("()=>!!backTarget()"), s
     assert page.errors == [], page.errors
+
+
+def test_back_key_ends_helper_mode_only_when_leaving(page):
+    """Philipp's decision in #55: back from the adults' area to a child's screen ends helper mode (like "Leave helper
+    mode"); back inside the area (recording, checking, dictionary, guide … → overview) keeps it on."""
+    page.evaluate(KID); page.evaluate("()=>pickP('p1')"); page.wait_for_timeout(100)
+    page.click('#hstat .hgear'); page.wait_for_timeout(150); page.evaluate("()=>{$('gin').value=ctx.a*ctx.b;gateTry()}"); page.wait_for_timeout(200)
+    assert page.evaluate("()=>[view, helper]") == ['helper', True]
+    for s in ["go('recorder',{lang:'luo'})", "go('check',{})", "go('dict',{from:'helper'})", "go('guide')", "go('outbox')"]:
+        page.evaluate("(s)=>eval(s)", s); page.wait_for_timeout(150)
+        page.go_back(); page.wait_for_timeout(200)
+        assert page.evaluate("()=>[view, helper]") == ['helper', True], s
+    page.evaluate("()=>{QUICK=true}")
+    page.go_back(); page.wait_for_timeout(200)
+    assert page.evaluate("()=>[view, helper, QUICK]") == ['home', False, False]
+    page.click('#hstat .hgear'); page.wait_for_timeout(100); assert page.evaluate("()=>view") == 'gate'   # sum again
+    # from the main menu: back to the main menu, helper mode ends too
+    page.evaluate("()=>{helper=false;go('who')}"); page.wait_for_timeout(100)
+    page.click('#hstat .hgear'); page.wait_for_timeout(150); page.evaluate("()=>{$('gin').value=ctx.a*ctx.b;gateTry()}"); page.wait_for_timeout(200)
+    page.go_back(); page.wait_for_timeout(200)
+    assert page.evaluate("()=>[view, helper]") == ['who', False]
+    assert page.errors == [], page.errors

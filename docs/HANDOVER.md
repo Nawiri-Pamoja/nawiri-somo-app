@@ -157,7 +157,8 @@ MD/                  Philipp's private notes, git-ignored
   = a profile is chosen and the screen is not in `NOKID` (main menu, new profile, the adults' screens). Must fit 320 px.
   The adults' area (`VIEWS.helper`) has three parts: Helpers, Learners (per child: ☀️ today, 🔁 due, big 📏 Reading
   check, small ⋯ → `pMenu()`: rename, change animal, delete), Settings. Back/“Leave helper mode” return to where ⚙ was
-  tapped (`adultBack()`). “Me” shows only the child's own things. 🔁 stays a button on the path. No dead ends: `list`
+  tapped (`adultLeave()` → `adultBack()`); leaving the adults' area for a child's screen, also with the Android back key, ends
+  helper mode (Philipp's decision in #55); back inside the area (from recording, checking, the dictionary … to the overview) keeps it on. “Me” shows only the child's own things. 🔁 stays a button on the path. No dead ends: `list`
   and `memory` keep the bottom bar (Play active), dialogues and stories have a ✕ top left, the dictionary opened from
   the helper area has “‹ Helpers” (`tests/test_header_adults.py` checks every screen).
 - **Spaced repetition** for words and letters: box 0–6, intervals 0/1/2/4/8/16/32 days, right → up, wrong → down.
