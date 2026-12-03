@@ -1,13 +1,14 @@
 /* ================= LEARNING TO READ AND WRITE + THE LEARNING PATH ================= */
 const VOWELS = ['a','e','i','o','u'];
 /* Dholuo letters in teaching order. Chosen so that real words come early: it, um, ot, kom, mama, nam, tuo … */
-const LIT_SEQ = ['a','m','o','t','i','k','u','n','l','e','p','r','b','d','g','w','y','ch','s','ny','dh','th',"ng'",'ng','j','h'];
+const LIT_SEQ = ['a','m','o','t','i','k','u','n','l','e','p','r','b','d','g','w','y','ch','s','ny','dh','th',"ng'",'ng','j','h','f'];
 /* key word for every letter: the picture children already know the Dholuo name of */
 const KEYW = {a:'ani_duck', m:'fam_mother', o:'home_house', t:'food_egg', i:'bod_ear', k:'home_chair', u:'bod_nose', n:'nat_lake', l:'bod_tooth',
   e:'ani_fish', p:'food_water', r:'ani_hippo', b:'fam_father', d:'ani_goat', g:'ani_dog', w:'bod_eye', y:'nat_tree', ch:'food_milk', s:'nat_star',
-  ny:'fam_girl', dh:'ani_cow', th:'ani_snake', "ng'":'num_four', ng:'ani_tilapia', j:'ani_buffalo', h:'time_year'};
+  ny:'fam_girl', dh:'ani_cow', th:'ani_snake', "ng'":'num_four', ng:'ani_tilapia', j:'ani_buffalo', h:'time_year',
+  f:'home_bag'};  /* f: rare, taught last; key word ofuko is provisional until the Dholuo speaker confirms (issue #37) */
 /* letters that look alike: used as distractors when searching for a letter */
-const LOOKALIKE = {b:'dpq', d:'bpq', p:'bdq', q:'pdb', m:'nw', n:'mhu', u:'nv', h:'nk', i:'lj', l:'it', t:'lf', a:'oe', o:'ac', e:'ca', c:'eo', g:'qy', y:'gv', w:'mv', k:'hx', r:'nt', s:'z', j:'i', ch:'th', th:'ch', dh:'th', ny:'ng', ng:"ng'", "ng'":'ng'};
+const LOOKALIKE = {b:'dpq', d:'bpq', p:'bdq', q:'pdb', m:'nw', n:'mhu', u:'nv', h:'nk', i:'lj', l:'it', t:'lf', f:'tl', a:'oe', o:'ac', e:'ca', c:'eo', g:'qy', y:'gv', w:'mv', k:'hx', r:'nt', s:'z', j:'i', ch:'th', th:'ch', dh:'th', ny:'ng', ng:"ng'", "ng'":'ng'};
 /* capital letters, grouped by how they are written */
 const CAPS = ['LITEFH', 'AVWXYZ', 'KMN', 'COGQS', 'UJ', 'BDPR'];
 const NAMES = {A:"Achieng'", B:'Bondo', C:'Chulaimbo', D:'Dorcas', E:'Esther', F:'Faith', G:'Gem', H:'Homa Bay', I:'Isaac', J:'Jaramogi', K:'Kisumu', L:'Lwanda',
