@@ -3,8 +3,17 @@
 This app teaches children to read and write and to speak English, through Dholuo. The Dholuo in it was written
 by a computer program, not by a Luo speaker. Some of it is wrong or sounds strange. **You are the ones who can fix it.**
 
-## Open the helper area
-Tap **Helpers / Jokony** on the first screen, then answer the small sum (it only keeps small children out).
+## Open the helper area (⚙)
+Tap **⚙** at the top right – on the first screen or inside a child's profile – then answer the small sum
+(it only keeps small children out). The adults' area has three parts:
+- **Helpers**: everything to check, record, send and explain (sections 1–5 and 8 below);
+- **Learners**: one row per child with ☀️ (lessons today, the goal is 3) and 🔁 (words and letters to review today),
+  a big **📏 Reading check** button and a small **⋯** to rename the child, change the animal or delete the profile;
+- **Settings**: voices, skin tone, all lessons open.
+
+The chips at the top jump to each part. **Leave helper mode** at the bottom closes it again.
+The Nawiri logo at the top left always goes back to the first screen (choose a child).
+Children find only their own things under **An / Me**: their plant, stars and badges.
 
 ## 1. Your name and agreement
 Write your name (it goes into the thank-you list in the app) and tick the agreement:
@@ -61,11 +70,11 @@ from mistakes and from jokes. You see your own work on your device at once.
 
 ## 5b. A child chose the wrong way in
 When a child's profile is made, the child chooses a way in: **Achako** (new), **Anyalo somo** (can read) or
-**I speak English** (learns Dholuo). This cannot be changed later. If it was wrong: in **Learners**, tap **🗑** next to
-the child and let the child make a new profile.
+**I speak English** (learns Dholuo). This cannot be changed later. If it was wrong: in **Learners**, tap **⋯** next to
+the child, then **🗑 Delete**, and let the child make a new profile.
 
 ## 6. Reading check
-In **Learners**, tap **📏** next to a child. The child does a short check alone (about 5 minutes):
+In **Learners**, tap **📏 Reading check** next to a child. The child does a short check alone (about 5 minutes):
 letters, words and sentences, one minute each, and spelling 4 words. The numbers stay on the device with the date.
 Do it every few weeks with every child: if the numbers grow, the child is learning to read. If they do not,
 sit with the child, read the booklets together, or ask an older child to read with them.
@@ -80,11 +89,11 @@ Super-helpers get a personal link from Nawiri Pamoja. Open it once on your devic
 There are super-helpers for **Dholuo** and for **English**.
 - From now on the helper area on this device opens only with your PIN. Children can go on learning on it.
   If nobody touches the device for 10 minutes, the helper area closes by itself. It also closes when a child is
-  chosen or the app goes back to the first screen (“Change learner”).
+  chosen or the app goes back to the first screen (the logo at the top left).
 - Before **📤 Send** the app asks for your PIN once more – what you send goes into the app directly.
 - Forgot the PIN? Open your link again and choose a new one. After 5 wrong tries the app waits one minute.
 - What you send yourself goes into the app directly (for your language).
-- When others sent something, you see **🔔 5 to check** on the first screen and in the helper area. Tap it:
+- When others sent something, you see a red **5** on **⚙** and **🔔 5 to check** in the helper area. Tap it:
   - a correction or a new word: **✓ Right**, **✗ Wrong**, or **✎ Correct is …** and write it right;
   - a recording: listen, then **✓ Good** or **✗ Not good**; if several people recorded the same thing,
     listen to all and tap **✓ This one** at the best;

@@ -115,8 +115,8 @@ def test_super_helper_device_locks_for_the_next_child(page):
     page.click('.sxtop .km'); page.wait_for_timeout(100); page.fill('#kmpin', '2580'); page.wait_for_timeout(200)
     assert page.evaluate("()=>helper") is True and 'Help make Somo better' in page.inner_text('#modal')
     page.click('text=Quick edit'); assert page.evaluate("()=>QUICK") is True
-    # she hands the device on: "Change learner" (or back to the start screen) closes helper mode
-    page.evaluate("()=>{closeModal();quitSession();go('me')}"); page.click('text=Change learner'); page.wait_for_timeout(200)
+    # she hands the device on: the logo (→ main menu, issue #51) closes helper mode
+    page.evaluate("()=>{closeModal();quitSession();go('me')}"); page.click('#hhome'); page.wait_for_timeout(200)
     assert page.evaluate("()=>[view, helper, QUICK]") == ['who', False, False]
     page.evaluate("()=>{helper=true;QUICK=true;pickP('p1')}")                        # picking a profile closes it too
     assert page.evaluate("()=>[view, helper, QUICK]") == ['home', False, False]

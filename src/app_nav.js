@@ -2,8 +2,8 @@
    Runs after app_send.js (var/function only at top level).
 
    Back (Android gesture or button): the app keeps one extra history entry while there is somewhere to go back
-   to. Back then closes a sheet or bubble, leaves a lesson, goes from a helper page to the helper area, from a
-   tab to the path, from the path to the profiles. On the profile screen, back closes the app as before. */
+   to. Back then closes a sheet or bubble, leaves a lesson, goes from a helper page to the adults' area, from there
+   to where ⚙ was tapped, from a game to "Play", from a tab to the path, from the path to the profiles. On the profile screen, back closes the app as before. */
 var NAVTRAP = false, NAVSKIP = 0;
 function backTarget() {
   if ($('tip')) return tipClose;
@@ -14,6 +14,10 @@ function backTarget() {
     case 'ses': return quitSession;
     case 'outbox': return ctx.lesson && ses ? () => go('ses') : () => go('helper');
     case 'recorder': case 'check': case 'guide': case 'rev': case 'chkres': return () => go('helper');
+    case 'gate': case 'pin': case 'helper': return adultBack;          // back to where ⚙ was tapped
+    case 'dict': return ctx.from === 'helper' ? () => go('helper') : () => go(P() ? 'home' : 'who');
+    case 'list': case 'memory': return () => go('games');
+    case 'dlg': case 'story': return ctx.k ? () => go('list', {k: ctx.k}) : () => go('home');
     default: return () => go(P() ? 'home' : 'who');
   }
 }

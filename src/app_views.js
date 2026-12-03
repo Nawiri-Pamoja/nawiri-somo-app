@@ -3,12 +3,21 @@ let view = 'who', ctx = {}, deferredInstall = null;
 function go(v, c) { tipClose(); stopSound(); cancelRec(); cancelSayRec(); if (v === 'who') lockHelper(); view = v; ctx = c || {}; render(); window.scrollTo(0, 0); }
 function lockHelper() { helper = false; QUICK = false; }    // the device goes to another learner: helper mode ends (issue #49)
 const VIEWS = {};
+/* screens that are not "inside a profile": the main menu, making a profile and the adults' area (issue #51) */
+const NOKID = ['who', 'newp', 'gate', 'pin', 'helper', 'guide', 'check', 'recorder', 'rev', 'outbox', 'chkres'];
+const todayN = p => p.last === dayN() ? (p.today || 0) : 0;          // lessons done today (☀️ goal: 3)
+const sunDots = n => [0, 1, 2].map(i => `<i class="${n > i ? 'on' : ''}"></i>`).join('');
 function render() {
-  const p = P(), full = view === 'ses' || view === 'duel';
+  const p = P(), full = view === 'ses' || view === 'duel', kid = p && !full && !NOKID.includes(view), nb = S.sup && REVQ ? openItems().length : 0;
   document.body.className = full ? 'full' : '';
-  $('hstat').innerHTML = p && !full ? `<span onclick="tip('streak')">🔥${streakNow(p)}</span><span onclick="tip('seeds')">${plantOf(p.seeds || 0)[1]} ${p.seeds || 0}</span><button onclick="go('me')" class="hav">${p.av}</button>` : '';
-  $('nav').innerHTML = p && ['home', 'games', 'dict', 'me'].includes(view) ? [['home', '🛤️', 'Path', 'Yo'], ['games', '🎲', 'Play', 'Tugo'], ['dict', '📖', 'Words', 'Weche'], ['me', p.av, 'Me', 'An']]
-    .map(n => `<button class="${view === n[0] ? 'on' : ''}" onclick="go('${n[0]}')"><span>${n[1]}</span>${TT(n[2], n[3])}</button>`).join('') : '';
+  /* header: left the logo (→ main menu) and, inside a profile, the child's animal; right 🔥 🌱 ☀️ (inside a profile) and ⚙ (→ adults' area) */
+  $('hdr').className = kid ? 'kid' : '';
+  $('hme').textContent = kid ? p.av : '';
+  $('hstat').innerHTML = (kid ? `<span onclick="tip('streak')">🔥${streakNow(p)}</span><span onclick="tip('seeds')">${Array.from(plantOf(p.seeds || 0)[1])[0]}${p.seeds || 0}</span><span class="hday" onclick="tip('day')">☀️${sunDots(todayN(p))}</span>` : '') +
+    `<button class="hgear" onclick="helperGate()" aria-label="Adults: helpers, learners, settings">⚙️${nb ? `<b class="gbadge">${nb}</b>` : ''}</button>`;
+  const tab = {list: 'games', memory: 'games'}[view] || view;          // games inside "Play" keep the bottom bar
+  $('nav').innerHTML = p && ['home', 'games', 'dict', 'me'].includes(tab) ? [['home', '🛤️', 'Path', 'Yo'], ['games', '🎲', 'Play', 'Tugo'], ['dict', '📖', 'Words', 'Weche'], ['me', p.av, 'Me', 'An']]
+    .map(n => `<button class="${tab === n[0] ? 'on' : ''}" onclick="go('${n[0]}')"><span>${n[1]}</span>${TT(n[2], n[3])}</button>`).join('') : '';
   $('nav').style.display = $('nav').innerHTML ? 'flex' : 'none';
   (VIEWS[view] || VIEWS.who)($('app'));
 }
@@ -21,8 +30,7 @@ VIEWS.who = app => {
   app.innerHTML = `<img class="logo-lg" src="${LOGO}" alt=""><h2 class="c">Nawiri Pamoja</h2>
     <div class="avs">${S.profiles.map(p => `<button class="av" onclick="pickP('${p.id}')"><span>${p.av}</span><b class="avn">${esc(p.name || '')}</b><small>${plantOf(p.seeds || 0)[1]} ${p.seeds || 0}</small></button>`).join('')}
       <button class="av new" onclick="go('newp',{step:1})"><span>+</span></button></div>
-    ${S.profiles.length ? `<div class="village"><b>Pamoja</b> · ${'🌳'.repeat(trees) || '🌱'} · ${sum}</div>` : ''}
-    <button class="small-link" onclick="helperGate()">✎ Helpers / Jokony${revBadge()}</button>`;
+    ${S.profiles.length ? `<div class="village"><b>Pamoja</b> · ${'🌳'.repeat(trees) || '🌱'} · ${sum}</div>` : ''}`;          // adults: ⚙ in the header
 };
 function pickP(id) { lockHelper(); S.cur = id; save(); go('home'); }
 VIEWS.newp = app => {
@@ -49,20 +57,20 @@ VIEWS.home = app => {
   const p = P(); if (!p) return go('who');
   const fr = frontier(p), sts = stagesFor(p), stage = ctx.stage || PATH[fr].stage, st = sts.find(s => s.id === stage) || sts[0];
   let units = PATH.filter(u => u.stage === st.id); const own = st.id === 'H' && ownUnit(); if (own) units = [own].concat(units);
-  const due = dueItems(p).length, td = p.last === dayN() ? (p.today || 0) : 0;
+  const due = dueItems(p).length;          // ☀️ (today's goal) is in the header
   app.innerHTML = `<div class="stages">${sts.map(s => { const us = PATH.filter(u => u.stage === s.id), d = us.filter(u => p.stars[u.id]).length;
       return `<button class="${s.id === st.id ? 'on' : ''}" onclick="go('home',{stage:'${s.id}'})"><span>${s.e}</span><small>${d}/${us.length}</small></button>`; }).join('')}</div>
     <div class="sthead"><h2>${st.e} ${TT(st.en, st.luo)}</h2>
-      <div class="day"><span class="dg" title="Today: 3 lessons">☀️ ${[0, 1, 2].map(i => `<i class="${td > i ? 'on' : ''}"></i>`).join('')}<small>${Math.min(td, 3)}/3 today</small></span>${due ? `<button class="due" onclick="startReview()">🔁 ${due}<small>to review</small></button>` : ''}</div></div>
+      ${due ? `<div class="day"><button class="due" onclick="startReview()">🔁 ${due}<small>to review</small></button></div>` : ''}</div>
     <div class="path">${units.map((u, n) => { const open = u.idx < 0 || unlocked(p, u), s = p.stars[u.id] || 0, now = u.idx === fr;
       const ok = u.idx < 0 ? s > 0 : passed(p, u);
       return `<button class="node z${n % 4} ${open ? '' : 'lock'} ${ok ? 'done' : s ? 'again' : ''} ${now ? 'now' : ''}" ${open ? `onclick="openUnit('${u.id}')"` : 'disabled'} ${now ? 'id="nownode"' : ''}>
         <span class="ne ${/^[A-Za-z'0-9]+$/.test(u.e) ? 'txt' : ''}">${open ? esc(u.e) : '🔒'}</span><span class="nl">${TT(u.en, u.luo)}</span><span class="ns">${'⭐'.repeat(s)}${'☆'.repeat(3 - s)}</span></button>`; }).join('')}</div>`;
   const n = $('nownode'); if (n && !ctx.stage) setTimeout(() => { try { n.scrollIntoView({block: 'center'}); } catch (e) {} }, 50);
 };
-function openUnit(id) {
+function openUnit(id, k) {          // k: opened from the list of dialogues/stories in "Play" (✕ goes back there)
   const u = id === 'H_own' ? ownUnit() : PATH.find(x => x.id === id); if (!u) return;
-  if (u.kind === 'D') return go('dlg', {u, n: 1}); if (u.kind === 'ST') return go('story', {u, tr: false});
+  if (u.kind === 'D') return go('dlg', {u, n: 1, k}); if (u.kind === 'ST') return go('story', {u, tr: false, k});
   startSession(u, sessionFor(u));
 }
 function startReview() { const p = P(), q = reviewSession(p); startSession({id: null, en: 'Review'}, q); }
@@ -80,15 +88,16 @@ VIEWS.res = app => {
 };
 
 /* ---------- dialogue + story ---------- */
+const xBack = () => `<button class="x xtop" onclick="${ctx.k ? `go('list',{k:'${ctx.k}'})` : "go('home')"}" aria-label="Back">✕</button>`;     // as in lessons
 VIEWS.dlg = app => {
   const u = ctx.u, its = u.ids.map(I), n = Math.min(ctx.n, its.length);
-  app.innerHTML = `<h2>${u.e} ${TT(u.en, u.luo)}</h2><div class="chat">${its.slice(0, n).map(it => `<div class="b ${it.who === 'a' ? 'app' : 'me'}" onclick="sayT(I('${it.id}'))"><div class="bt"><span class="tt2">${esc(tText(it))}</span><span class="nt2">${esc(nText(it))}</span></div><span>🔊</span></div>`).join('')}</div>
+  app.innerHTML = `${xBack()}<h2>${u.e} ${TT(u.en, u.luo)}</h2><div class="chat">${its.slice(0, n).map(it => `<div class="b ${it.who === 'a' ? 'app' : 'me'}" onclick="sayT(I('${it.id}'))"><div class="bt"><span class="tt2">${esc(tText(it))}</span><span class="nt2">${esc(nText(it))}</span></div><span>🔊</span></div>`).join('')}</div>
     ${n < its.length ? nextBtn('ctx.n++;render()') : nextBtn(`startSession(ctx.u,sessionFor(ctx.u))`, '✓ ▶')}`;
   sayT(its[n - 1]); window.scrollTo(0, document.body.scrollHeight);
 };
 VIEWS.story = app => {
   const u = ctx.u, its = u.ids.map(I);
-  app.innerHTML = `<h2>${u.e} ${TT(u.en, u.luo)}</h2><div class="chips"><button class="chip ${ctx.tr ? 'on' : ''}" onclick="ctx.tr=!ctx.tr;render()">👁 ${dir() === 'en' ? 'Dholuo' : 'English'}</button></div>
+  app.innerHTML = `${xBack()}<h2>${u.e} ${TT(u.en, u.luo)}</h2><div class="chips"><button class="chip ${ctx.tr ? 'on' : ''}" onclick="ctx.tr=!ctx.tr;render()">👁 ${dir() === 'en' ? 'Dholuo' : 'English'}</button></div>
     <div class="story">${its.map(it => `<button onclick="sayT(I('${it.id}'))"><span class="tt2">${esc(tText(it))}</span>${ctx.tr ? `<span class="nt2">${esc(nText(it))}</span>` : ''}</button>`).join('')}</div>
     ${nextBtn(`startSession(ctx.u,sessionFor(ctx.u))`, '❓ ▶')}`;
 };
@@ -109,7 +118,7 @@ VIEWS.games = app => {
     <button class="tile" onclick="go('list',{k:'ST'})"><span class="e">📚</span>${TT('Stories', 'Sigendini')}</button>
     <button class="tile" onclick="go('list',{k:'T'})"><span class="e">⌨️</span>${TT('Typing', 'Ndiko')}</button></div>`;
 };
-VIEWS.list = app => { app.innerHTML = `<div class="grid">${PATH.filter(u => u.kind === ctx.k).map(u => `<button class="tile" onclick="openUnit('${u.id}')"><span class="e">${u.e}</span>${TT(u.en, u.luo)}<small>${'⭐'.repeat(P().stars[u.id] || 0)}</small></button>`).join('')}</div>`; };
+VIEWS.list = app => { app.innerHTML = `<div class="grid">${PATH.filter(u => u.kind === ctx.k).map(u => `<button class="tile" onclick="openUnit('${u.id}','${ctx.k}')"><span class="e">${u.e}</span>${TT(u.en, u.luo)}<small>${'⭐'.repeat(P().stars[u.id] || 0)}</small></button>`).join('')}</div>`; };
 VIEWS.memory = app => {
   if (!ctx.cards) { const cards = []; shuffle(gamePool()).slice(0, 6).forEach(w => { cards.push({id: w.id, t: 'a', w}); cards.push({id: w.id, t: 'b', w}); }); ctx.cards = shuffle(cards); ctx.up = []; ctx.matched = new Set(); ctx.moves = 0; }
   const won = ctx.matched.size === ctx.cards.length / 2;
@@ -143,7 +152,7 @@ function duelTap(k, i) {
 
 /* ---------- dictionary ---------- */
 VIEWS.dict = app => {
-  app.innerHTML = `<input id="dq" placeholder="🔍 English / Dholuo" value="${esc(ctx.q || '')}" oninput="ctx.q=this.value;dictList()">
+  app.innerHTML = `${ctx.from === 'helper' ? `<button class="small-link back" onclick="go('helper')">‹ Helpers</button>` : ''}<input id="dq" placeholder="🔍 English / Dholuo" value="${esc(ctx.q || '')}" oninput="ctx.q=this.value;dictList()">
     <div class="chips scroll"><button class="chip ${!ctx.topic ? 'on' : ''}" onclick="ctx.topic='';render()">★</button>${Object.values(TOPICS).filter(t => t.ids.length && ['w', 'p', 's'].includes(t.kind)).map(t => `<button class="chip ${ctx.topic === t.code ? 'on' : ''}" onclick="ctx.topic='${t.code}';render()">${t.e} ${esc(t.en)}</button>`).join('')}</div><div id="dl"></div>`;
   dictList();
 };
@@ -163,9 +172,7 @@ VIEWS.me = app => {
     <div class="plant">${pl[1]}</div><div class="nt">${p.seeds || 0} 🌱${nx ? ` → ${nx[1]} ${nx[0]}` : ''}</div>
     <div class="stats">${[['stars', '⭐', stars], ['known', '📚', mastered(p)], ['streak', '🔥', streakNow(p)], ['lessons', '✅', Object.keys(p.stars).length]]
       .map(x => `<button onclick="tip('${x[0]}')">${x[1]}<b>${x[2]}</b></button>`).join('')}</div></div>
-    <div class="badges">${badges(p).map((b, i) => `<button class="${b[2] ? 'on' : ''}" onclick="tip('b${i}')">${b[0]}</button>`).join('')}</div>
-    <button class="btn alt wide" onclick="go('who')">👥 ${TT('Change learner', 'Japuonjre machielo')}</button>
-    <button class="small-link" onclick="helperGate()">✎ Helpers / Jokony</button>`;
+    <div class="badges">${badges(p).map((b, i) => `<button class="${b[2] ? 'on' : ''}" onclick="tip('b${i}')">${b[0]}</button>`).join('')}</div>`;      // only the child's own things (issue #51)
 };
 /* tap an icon → a small speech bubble that tells the child what it means.
    Dholuo lines are short and still need a check by a native speaker (marked ? on screen). */
@@ -177,6 +184,7 @@ function tipText(k, p) {
     case 'known': return ['📚', n, n ? `You already know ${n} words very well!` : `Words you know very well come here. Keep practising 🔁 and they will!`, `Ing'eyo weche ${n} maber!`];
     case 'streak': return ['🔥', n, n ? `You learned ${n} days in a row! Come back tomorrow and the fire grows.` : `Learn today and the fire starts to burn!`, n ? `Ndalo ${n} maluwore!` : `Puonjri kawuono!`, best > n ? `Your best: ${best} 🔥` : ''];
     case 'lessons': return ['✅', n, `You finished ${n} lessons.`, `Isetieko puonj ${n}!`];
+    case 'day': { const d = todayN(p); return ['☀️', `${Math.min(d, 3)}/3`, d >= 3 ? `You did 3 lessons today. The sun is up! ☀️` : `Today's goal: 3 lessons. You did ${d}.`, d >= 3 ? 'Iyude!' : 'Puonjri kawuono!']; }
     case 'seeds': return [pl[1], n, `Every lesson gives you seeds 🌱. You have ${n}.${nx ? ` At ${nx[0]} your plant becomes ${nx[1]}!` : ''}`, `Ipidho kodhi ${n}!`];
   }
   const b = badges(p)[+k.slice(1)]; if (!b) return null;
@@ -193,9 +201,13 @@ function tip(k) {
 function tipClose() { const d = $('tip'); if (d) d.remove(); tip.k = ''; }
 
 /* ================= HELPERS (adults, native speakers) ================= */
-function helperGate() { if (helper) return go('helper'); if (S.sup && S.sup.pin) return go('pin', {mode: 'open'}); const a = 6 + Math.floor(Math.random() * 4), b = 6 + Math.floor(Math.random() * 4); go('gate', {a, b}); }
+/* ⚙ in the header (issue #51) opens the adults' area: helpers, learners (profiles), settings. Back/leave returns to where ⚙ was tapped. */
+let adultFrom = 'home';
+const adultBack = () => go(adultFrom === 'home' && P() ? 'home' : 'who');
+function helperGate() { if (!NOKID.includes(view) && P()) adultFrom = 'home'; else if (['who', 'newp'].includes(view) || !P()) adultFrom = 'who';
+  if (helper) return go('helper'); if (S.sup && S.sup.pin) return go('pin', {mode: 'open'}); const a = 6 + Math.floor(Math.random() * 4), b = 6 + Math.floor(Math.random() * 4); go('gate', {a, b}); }
 VIEWS.gate = app => { app.innerHTML = `<div class="card"><p class="note">For helpers. Type the answer:</p><div class="tt">${ctx.a} × ${ctx.b} = ?</div>
-  <input id="gin" inputmode="numeric" class="tin" onkeydown="if(event.key==='Enter')gateTry()"><div class="row2"><button class="btn alt" onclick="go(P()?'home':'who')">Back</button><button class="btn" onclick="gateTry()">OK</button></div></div>`; };
+  <input id="gin" inputmode="numeric" class="tin" onkeydown="if(event.key==='Enter')gateTry()"><div class="row2"><button class="btn alt" onclick="adultBack()">Back</button><button class="btn" onclick="gateTry()">OK</button></div></div>`; };
 function gateTry() {
   if (+$('gin').value !== ctx.a * ctx.b) { toast('✗'); return; }
   if (S.sup && !S.sup.pin) { NEWSUP = S.sup; return go('pin', {mode: 'new'}); }      // super-helper device from before PINs existed
@@ -211,10 +223,11 @@ function voiceInfo() {
 VIEWS.helper = app => {
   const all = checkable(), chk = all.filter(it => S.edits[it.id] || it.chk).length, uns = all.filter(it => statusOf(it) === 'unsure').length, rec = all.concat(KIND.syl).filter(it => hasAudio(it.id, 'luo')).length;
   const tg = (k, lab) => `<button class="chip ${S.set[k] ? 'on' : ''}" onclick="S.set.${k}=!S.set.${k};save();render()">${S.set[k] ? '☑' : '☐'} ${lab}</button>`;
-  app.innerHTML = `<h2>Helpers</h2>${voiceInfo()}<button class="btn alt wide" onclick="go('guide')">📖 The full guide for helpers</button>${S.sup && openItems().length ? `<button class="btn wide" onclick="go('rev',{})">🔔 ${openItems().length} to check</button>` : ''}
+  app.innerHTML = `<div class="chips ajump">${[['a-help', '✎ Helpers'], ['a-learn', '👥 Learners'], ['a-set', '⚙️ Settings']].map(x => `<button class="chip" onclick="$('${x[0]}').scrollIntoView()">${x[1]}</button>`).join('')}</div>
+   <h2 id="a-help">✎ Helpers</h2>${voiceInfo()}<button class="btn alt wide" onclick="go('guide')">📖 The full guide for helpers</button>${S.sup && openItems().length ? `<button class="btn wide" onclick="go('rev',{})">🔔 ${openItems().length} to check</button>` : ''}
    <p class="note">The Dholuo in this app was written without a native speaker. <b>${chk}</b> of ${all.length} entries are checked, <b>${uns}</b> are marked “not sure”. <b>${rec}</b> of ${all.length + KIND.syl.length} have a recorded Dholuo voice, <b>${recPool('path', 'en').filter(it => hasAudio(it.id, 'en')).length}</b> of ${recPool('path', 'en').length} a recorded English voice.</p>
    <div class="hl"><button class="btn" onclick="go('check',{})">✓ Check the Dholuo</button><button class="btn" onclick="go('recorder',{lang:'luo'})">🎙️ Record Dholuo</button><button class="btn" onclick="go('recorder',{lang:'en'})">🎙️ Record English</button>
-   <button class="btn alt" onclick="openAdd()">+ Add our own word</button><button class="btn alt" onclick="go('dict')">📖 Find a word and fix it</button></div>
+   <button class="btn alt" onclick="openAdd()">+ Add our own word</button><button class="btn alt" onclick="go('dict',{from:'helper'})">📖 Find a word and fix it</button></div>
    <p class="note" id="offvoices"></p>
    <h3>Your name and agreement</h3>
    <input placeholder="Your name (for the thank-you list)" value="${esc(S.helper.name)}" maxlength="40" oninput="S.helper.name=this.value;save()">
@@ -244,17 +257,18 @@ VIEWS.helper = app => {
      <span>✅</span><span>Lessons done.</span>
      <span>🏅</span><span>Badges on “Me”: first lesson, 10/50/100 lessons, 3/7/30 days in a row (30 = 🌈), 50/200/500 words known well, used the microphone, played together, and one for each finished stage.</span>
    </div>
-   <h3>Settings</h3><div class="chips">${tg('openAll', 'All lessons open')}<button class="chip ${S.set.entts !== false ? 'on' : ''}" onclick="S.set.entts=S.set.entts===false;save();render()">${S.set.entts !== false ? '☑' : '☐'} Use the device's voice for English that is not recorded yet</button><button class="chip ${S.set.tone !== false ? 'on' : ''}" onclick="S.set.tone=S.set.tone===false;save();location.reload()">${S.set.tone !== false ? '☑' : '☐'} Dark skin tone for people (switch off if you see squares)</button>${tg('sw', 'Read Dholuo with the Swahili voice until recorded')}</div>
+   <h2 id="a-learn">👥 Learners</h2><p class="note">☀️ = lessons today (goal: 3) · 🔁 = words and letters to review today. 📏 Reading check: 5 minutes, the child does it alone. Do it every few weeks: the numbers show if the child really learns to read. ⋯ = rename, change the animal, delete. The way in (new / can read / learns Dholuo) is chosen when a child's profile is made and cannot be changed: if it was wrong, delete the profile and make a new one.</p>
+   ${S.profiles.map(p => { const cs = p.checks || [];
+     return `<div class="dr lrn"><span class="dp">${p.av}</span><span class="dt"><b>${esc(p.name || '–')}</b><span class="lday">☀️<span class="hday">${sunDots(todayN(p))}</span> · 🔁 ${dueItems(p).length}</span><i>${p.seeds || 0} 🌱 · ${Object.keys(p.stars).length} lessons · ${mastered(p)} words · ${p.dir === 'en' ? 'learns English' : 'learns Dholuo'}</i>
+       ${cs.slice(-3).reverse().map(c => `<small>${new Date(c.at).toLocaleDateString()}: ${chkLine(c)}</small>`).join('')}
+       ${p.dir === 'en' ? `<button class="btn chkb" onclick="startCheck('${p.id}')">📏 Reading check</button>` : ''}</span>
+       <button class="spk sm more" onclick="pMenu('${p.id}')" aria-label="More">⋯</button></div>`; }).join('') || '<p class="note">none yet</p>'}
+   <h2 id="a-set">⚙️ Settings</h2><div class="chips">${tg('openAll', 'All lessons open')}<button class="chip ${S.set.entts !== false ? 'on' : ''}" onclick="S.set.entts=S.set.entts===false;save();render()">${S.set.entts !== false ? '☑' : '☐'} Use the device's voice for English that is not recorded yet</button><button class="chip ${S.set.tone !== false ? 'on' : ''}" onclick="S.set.tone=S.set.tone===false;save();location.reload()">${S.set.tone !== false ? '☑' : '☐'} Dark skin tone for people (switch off if you see squares)</button>${tg('sw', 'Read Dholuo with the Swahili voice until recorded')}</div>
    <p class="note">English voice: <b>${V.en ? esc(V.en.name) : '⚠ none'}</b> · Swahili voice: <b>${V.sw ? esc(V.sw.name) : 'not found'}</b>
      <button class="chip" onclick="tts('Good morning. How are you?','en')">▶ test English</button><button class="chip" onclick="tts('Oyawore. Idhi nade?','sw').then(ok=>ok||toast('No Swahili voice'))">▶ test Dholuo</button></p>
-   <h3>Learners</h3><p class="note">📏 = reading check (5 minutes, the child does it alone). Do it every few weeks: the numbers show if the child really learns to read. 🗑 = delete. The way in (new / can read / learns Dholuo) is chosen when a child's profile is made and cannot be changed: if it was wrong, delete the profile and make a new one.</p>
-   ${S.profiles.map(p => { const cs = p.checks || [];
-     return `<div class="dr"><span class="dp">${p.av}</span><span class="dt"><b>${esc(p.name || '–')}</b><i>${p.seeds || 0} 🌱 · ${Object.keys(p.stars).length} lessons · ${mastered(p)} words · ${p.dir === 'en' ? 'learns English' : 'learns Dholuo'}</i>
-       ${cs.slice(-3).reverse().map(c => `<small>${new Date(c.at).toLocaleDateString()}: ${chkLine(c)}</small>`).join('')}</span>
-       ${p.dir === 'en' ? `<button class="spk sm" onclick="startCheck('${p.id}')">📏</button>` : ''}<button class="spk sm" onclick="delP('${p.id}')">🗑</button></div>`; }).join('') || '<p class="note">none yet</p>'}
    ${COMMUNITY.by && COMMUNITY.by.length ? `<h3>Erokamano!</h3><p class="note">${COMMUNITY.by.map(esc).join(' · ')}</p>` : ''}
    ${deferredInstall ? `<button class="btn wide" onclick="installApp()">📲 Install on this device</button>` : ''}
-   <button class="btn alt wide" onclick="lockHelper();go(P()?'home':'who')">Leave helper mode</button>`;
+   <button class="btn alt wide" onclick="lockHelper();adultBack()">Leave helper mode</button>`;
   offlineVoices(); sendCount(); if (S.sup) refreshQueue();      // every visit (throttled), so new things show up
 };
 /* HELPERS.md, built into the app by build.py, so it is there without internet too */
@@ -266,7 +280,26 @@ async function offlineVoices() {
   for (const u of urls) { try { if (await caches.match(new URL(u, location.href).href)) n++; } catch (e) {} }
   if ($('offvoices')) $('offvoices').innerHTML = `Voices ready offline on this device: <b>${n}</b> of ${urls.length}${n < urls.length ? ' – keep the app open with internet for a moment' : ' ✓'}`;
 }
-function delP(id) { const p = S.profiles.find(x => x.id === id); if (!p || !confirm('Delete ' + p.av + ' ' + (p.name || '') + ' and all progress?')) return; S.profiles = S.profiles.filter(x => x.id !== id); if (S.cur === id) S.cur = null; save(); render(); }
+function delP(id) { const p = S.profiles.find(x => x.id === id); if (!p || !confirm('Delete ' + p.av + ' ' + (p.name || '') + ' and all progress?')) return; closeModal(); S.profiles = S.profiles.filter(x => x.id !== id); if (S.cur === id) S.cur = null; save(); render(); }
+/* ⋯ on a learner in the adults' area: rename, change the animal, delete (with confirmation) */
+function pMenu(id) {
+  const p = S.profiles.find(x => x.id === id); if (!p) return;
+  sheet(`<div class="pic lg">${p.av}</div><div class="tt">${esc(p.name || '')}</div>
+    <button class="btn alt wide" onclick="pName('${id}')">✎ Rename</button><button class="btn alt wide" onclick="pAnimal('${id}')">${p.av} Change animal</button>
+    <button class="btn warn wide" onclick="delP('${id}')">🗑 Delete</button>`, [['Close', 'closeModal()', 'alt']]);
+}
+function pName(id) {
+  const p = S.profiles.find(x => x.id === id); if (!p) return;
+  sheet(`<div class="pic lg">${p.av}</div><input id="pren" maxlength="16" placeholder="Nyingi / name (not needed)" value="${esc(p.name || '')}" onkeydown="if(event.key==='Enter')pNameSave('${id}')">`,
+    [['✓ Save', `pNameSave('${id}')`], ['Cancel', `pMenu('${id}')`, 'alt']]);
+  setTimeout(() => { try { $('pren').focus(); } catch (e) {} }, 50);
+}
+function pNameSave(id) { const p = S.profiles.find(x => x.id === id); if (!p) return; p.name = ($('pren').value || '').trim().slice(0, 16); save(); closeModal(); render(); }
+function pAnimal(id) {
+  const p = S.profiles.find(x => x.id === id); if (!p) return;
+  sheet(`<div class="avs">${AVS.filter(a => a === p.av || !S.profiles.some(q => q.av === a)).map(a => `<button class="av ${a === p.av ? 'on' : ''}" onclick="pAnimalSet('${id}','${a}')"><span>${a}</span></button>`).join('')}</div>`, [['Cancel', `pMenu('${id}')`, 'alt']]);
+}
+function pAnimalSet(id, a) { const p = S.profiles.find(x => x.id === id); if (!p) return; p.av = a; save(); closeModal(); render(); }
 const SCOPES = [['uns', 'Not sure first'], ['w', 'Words'], ['p', 'Phrases'], ['s', 'Sentences'], ['syl', 'Sounds']];
 function scopeList(sc) { return sc === 'uns' ? checkable().filter(it => !S.edits[it.id] && !it.chk).sort((a, b) => (a.sure ? 1 : 0) - (b.sure ? 1 : 0)) : (KIND[sc] || []).filter(it => it.luo || S.edits[it.id]); }
 VIEWS.check = app => {
