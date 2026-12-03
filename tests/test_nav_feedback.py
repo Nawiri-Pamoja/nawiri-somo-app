@@ -105,3 +105,22 @@ def test_notes_know_the_exact_screen_and_sending_returns_to_the_lesson(page):
     assert page.evaluate("()=>view") == 'ses'                                      # after sending: back to the exercise
     page.evaluate("()=>{quitSession();go('outbox')}"); page.evaluate("()=>afterSend()"); assert page.evaluate("()=>view") == 'helper'
     assert page.errors == [], page.errors
+
+def test_direction_and_start_are_fixed_when_a_profile_is_made(page):
+    """Issue #21: one profile = one learning path. "Me" has no direction chips and nothing changes dir/start later."""
+    start(page)
+    page.evaluate("()=>{go('newp',{step:1});ctx.av='🐘';ctx.step=2;render()}"); page.wait_for_timeout(100)
+    page.click('.starts button >> nth=0'); page.wait_for_timeout(200)           # Achako: dir 'en', start 'A'
+    pid = page.evaluate("()=>S.cur"); assert page.evaluate("()=>[P().dir, P().start]") == ['en', 'A']
+    page.evaluate("()=>go('me')"); page.wait_for_timeout(200)
+    t = page.inner_text('#app'); assert 'Dholuo → English' not in t and 'English → Dholuo' not in t
+    assert page.locator('#app .chip').count() == 0
+    assert page.evaluate("()=>typeof setDir") == 'undefined'
+    for v in ['home', 'dict', 'me']:
+        page.evaluate("(v)=>go(v)", v); page.wait_for_timeout(100)
+    page.evaluate("()=>{helper=true;go('helper')}"); page.wait_for_timeout(200)
+    assert 'English → Dholuo' not in page.inner_text('#app') and 'Dholuo → English' not in page.inner_text('#app')
+    page.evaluate("()=>{helper=false;go('who')}"); page.wait_for_timeout(100)
+    p = page.evaluate("(id)=>{const p=JSON.parse(localStorage.np2).profiles.find(x=>x.id===id);return [p.dir,p.start]}", pid)
+    assert p == ['en', 'A']
+    assert page.errors == [], page.errors

@@ -59,6 +59,11 @@ another day – nothing is lost. **📤 Send all** sends it straight to Nawiri P
 A super-helper checks everything before it goes into the app for all children. This protects the children
 from mistakes and from jokes. You see your own work on your device at once.
 
+## 5b. A child chose the wrong way in
+When a child's profile is made, the child chooses a way in: **Achako** (new), **Anyalo somo** (can read) or
+**I speak English** (learns Dholuo). This cannot be changed later. If it was wrong: in **Learners**, tap **🗑** next to
+the child and let the child make a new profile.
+
 ## 6. Reading check
 In **Learners**, tap **📏** next to a child. The child does a short check alone (about 5 minutes):
 letters, words and sentences, one minute each, and spelling 4 words. The numbers stay on the device with the date.
