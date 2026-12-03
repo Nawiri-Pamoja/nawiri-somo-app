@@ -153,6 +153,11 @@ const isV = g => VOWELS.includes(g);
 function syllab(w) { const g = LG(w), out = []; let cur = '';
   for (let i = 0; i < g.length; i++) { cur += g[i]; if (isV(g[i]) && i + 1 < g.length && !isV(g[i + 1])) { let j = i + 1; while (j < g.length && !isV(g[j])) j++; if (j < g.length) { out.push(cur); cur = ''; } } }
   if (cur) out.push(cur); return out; }
+/* syllable tiles for a word, or null. A tile may start with two consonants only if they are a prenasalised stop (mb, nd, nj)
+   or a consonant + w/y (kwa, chwo, ywe). Other clusters were never taught as a unit (mtoka → mto|ka, kudni → ku|dni),
+   so such words get letter tiles instead (#24). */
+function sylTiles(w) { const sy = syllab(w);
+  return sy.length >= 2 && sy.every(p => { const g = LG(p); return g.length < 2 || isV(g[0]) || isV(g[1]) || g[1] === 'w' || g[1] === 'y' || ['mb', 'nd', 'nj'].includes(g[0] + g[1]); }) ? sy : null; }
 function decWords(known, pics) {
   const K = new Set(known);
   return KIND.w.filter(it => { const l = luoOf(it); return l && (it.sure || S.edits[it.id]) && /^[a-z']+$/i.test(l) && l.length <= 9 && (!pics || it.picOk) && it.topic !== 'cvc' && LG(l).every(g => K.has(g)); })
@@ -182,8 +187,8 @@ function wordDrills(words, q, n) {
   shuffle(words).slice(0, n).forEach((it, i) => {
     q.push({t: 'meet', it, read: true});
     q.push(pk(it, 'n>p', words, 3, 1));
-    const sy = syllab(luoOf(it));
-    if (sy.length >= 2 && i % 2 === 0) q.push({t: 'arr', it, lang: 'luo', spell: true, parts: sy, extra: 'syl', known: words.known});
+    const sy = sylTiles(luoOf(it));
+    if (sy && i % 2 === 0) q.push({t: 'arr', it, lang: 'luo', spell: true, parts: sy, extra: 'syl', known: words.known});
     else if (LG(luoOf(it)).length >= 2) q.push(Object.assign(arrSpell(it, 'luo'), {known: words.known}));
   });
 }
@@ -206,13 +211,13 @@ function letterSession(u) {
   const short = words.filter(it => luoOf(it).length <= 5)[0]; if (short) q.push(W(luoOf(short), 2, {it: short}));
   return q;
 }
-function tfFrom(ids, n, lang) {
-  const its = ids.map(I).filter(it => it && I(it.noun) && I(it.noun).picOk && (lang === 'en' ? it.en : luoOf(it))), q = [];
+function tfFrom(ids, n, lang, known) {   // known (Dholuo only): show only sentences the child can read with these letters
+  const K = known && new Set(known.concat("'")), its = ids.map(I).filter(it => it && I(it.noun) && I(it.noun).picOk && (lang === 'en' ? it.en : luoOf(it)) && (!K || LG(luoOf(it)).every(g => K.has(g)))), q = [];
   shuffle(its).slice(0, n).forEach(it => { const noun = I(it.noun), truth = Math.random() < .5, other = shuffle(its.filter(x => I(x.noun).pic !== noun.pic))[0];
     q.push({t: 'tf', text: lang === 'en' ? it.en : luoOf(it), pic: truth || !other ? noun.pic : I(other.noun).pic, truth: truth || !other, lang, sayIt: it}); });
   return q;
 }
-const tfLuo = (n, lower) => tfFrom(GEN.this.concat(GEN.see, GEN.have), n, 'luo').map(e => lower ? Object.assign(e, {text: e.text.charAt(0).toLowerCase() + e.text.slice(1)}) : e);
+const tfLuo = (n, lower, known) => tfFrom(GEN.this.concat(GEN.see, GEN.have), n, 'luo', known).map(e => lower ? Object.assign(e, {text: e.text.charAt(0).toLowerCase() + e.text.slice(1)}) : e);
 function reviewLit(u) {
   const q = [], known = u.known, fresh = u.fresh, words = decWords(known, true); words.known = known;
   fresh.forEach(l => q.push(Object.assign(findEx(l, known), {lt: ltId(l)})));
@@ -221,13 +226,13 @@ function reviewLit(u) {
   if (fw.length >= 2) {
     fw.slice(0, 4).forEach(it => q.push(pk(it, 'n>p', fw, Math.max(3, Math.min(4, fw.length)), 1)));
     fw.slice(0, 4).forEach(it => q.push(pk(it, 'p>n', fw, Math.max(2, Math.min(4, fw.length)), 1)));
-    fw.filter(it => syllab(luoOf(it)).length >= 2).slice(0, 2).forEach(it => q.push({t: 'arr', it, lang: 'luo', spell: true, parts: syllab(luoOf(it)), extra: 'syl', known}));
+    fw.filter(it => sylTiles(luoOf(it))).slice(0, 2).forEach(it => q.push({t: 'arr', it, lang: 'luo', spell: true, parts: sylTiles(luoOf(it)), extra: 'syl', known}));
     fw.slice(0, 2).forEach(it => q.push({t: 'kb', it, keys: known}));
     const sh = fw.filter(it => luoOf(it).length <= 5); if (sh[0]) q.push(W(luoOf(sh[0]), 2, {it: sh[0]})); if (sh[1]) q.push(W(luoOf(sh[1]), 'copy', {it: sh[1]}));
   }
   const vow = known.filter(isV), cons = known.filter(k => !isV(k));
   if (fw.length < 4 && cons.length && vow.length) { shuffle(fresh).forEach(l => q.push(W(isV(l) ? cons[0] + l : l + vow[0], 2))); }
-  if (['m', 'a', 'e', 'n'].every(x => known.includes(x)) && known.includes('o')) tfLuo(3, true).forEach(e => q.push(e));
+  if (['m', 'a', 'e', 'n'].every(x => known.includes(x)) && known.includes('o')) tfLuo(3, true, known).forEach(e => q.push(e));
   return q;
 }
 function capSession(u) {
