@@ -54,6 +54,17 @@ def test_no_f_word_in_stage_b_before_the_f_lesson(page):
        whole words by design (any letter, not only f) and are not counted here."""
     assert page.evaluate(F_SHOWN, 40)['other'] == []
 
-@pytest.mark.xfail(strict=True, reason='issue #24: review sentences are not filtered by known letters (e.g. "aneno ofuko"). Remove this mark when #24 is fixed.')
 def test_no_f_in_review_sentences_before_the_f_lesson(page):
     assert page.evaluate(F_SHOWN, 40)['tf'] == []
+
+def test_stage_b_review_sentences_use_only_known_letters(page):
+    """Issue #24: the true/false sentences in the stage-B reviews use only letters taught before (like the booklets),
+       and syllable tiles never start with a consonant cluster that was not taught as a unit (mtoka → mto|ka)."""
+    r = page.evaluate("""()=>{ctx={av:'🦁',name:'T'};mkP('en','B'); const bad=[], tiles=new Set(); let tf=0;
+      PATH.filter(u=>u.stage==='B'&&(u.kind==='LR'||u.kind==='LT')).forEach(u=>{ const K=new Set(u.known.concat("'"));
+        for(let r=0;r<20;r++) sessionFor(u).forEach(ex=>{
+          if(ex.t==='tf'){ tf++; const m=LG(ex.text).filter(g=>!K.has(g)); if(m.length) bad.push(u.id+': '+ex.text); }
+          if(ex.t==='arr'&&ex.extra==='syl') ex.parts.forEach(p=>{ const g=LG(p); if(g.length>1&&!isV(g[0])&&!isV(g[1])&&!/^[wy]$/.test(g[1])&&!['mb','nd','nj'].includes(g[0]+g[1])) tiles.add(luoOf(ex.it)+' '+ex.parts.join('|')); }); }); });
+      return {bad:[...new Set(bad)], tf, tiles:[...tiles].sort()}}""")
+    assert r['bad'] == [] and r['tf'] > 50, r
+    assert r['tiles'] == [], r['tiles']

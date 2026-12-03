@@ -138,7 +138,9 @@ MD/                  Philipp's private notes, git-ignored
 - **Decodability is computed, not hand-curated.** Every task where the child has to read (in lessons, reviews and
   booklets) only uses words made of letters already taught. Words shown as feedback after an answer (e.g. the word under
   each picture after a first-sound task) may contain any letter: they are feedback, not a reading task (decided in PR #46).
-  Helpers' corrections and new words automatically become reading material.
+  Helpers' corrections and new words automatically become reading material. This includes the true/false sentences in
+  the reviews (`tfLuo(n, lower, known)`, issue #24). Syllable tiles (`sylTiles()`) only start with two consonants if
+  they are mb, nd, nj or consonant + w/y. Other words (*mtoka*, *kudni*) get letter tiles instead.
 - **Picture-based checks work without audio.** Children know the Dholuo names of pictures, so first-sound and
   read-and-choose-the-picture tasks work even before recordings exist.
 - **Mastery.** In stages B/B2 a lesson counts with 2 of 3 stars (stars: ≥90 % right = 3, ≥70 % = 2, else 1); after 3 tries
