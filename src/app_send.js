@@ -40,13 +40,14 @@ function sheet(html, btns) {
   d.innerHTML = `<div class="sheet c sendsh">${html}<div class="sendb">${btns.map(b => `<button class="btn ${b[2] || ''}" onclick="${b[1]}">${b[0]}</button>`).join('')}</div></div>`;
   document.body.appendChild(d);
 }
-async function sendAll() {
+async function sendAll(pinned) {
   if (!CONFIG.sendUrl) return exportAll(false);
   if (!S.helper.ok) return sheet(`<div class="pic lg">🤝</div><div class="tt">One question first</div><p>Do you agree that your corrections, words and voices are published freely in the Nawiri Pamoja app (licence CC BY-SA 4.0), with your name in the thank-you list?</p>
     <input id="aname" placeholder="Your name" maxlength="40" value="${esc(S.helper.name)}">`,
     [['☑ Yes, I agree – send', "S.helper.name=$('aname').value.trim().slice(0,40);S.helper.ok=true;save();closeModal();sendAll()"], ['Not now', 'closeModal()', 'alt']]);
   if (!navigator.onLine) return sheet(`<div class="pic lg">📶</div><div class="tt">No internet</div><p>Please connect to the internet first (Wi-Fi is best), then tap “Send” again. Nothing is lost: everything stays on this device until it is sent.</p>`,
     [['OK', 'closeModal()'], ['💾 Save as a file instead', 'closeModal();exportAll(false)', 'alt']]);
+  if (S.sup && S.sup.pin && !pinned) return sendPin();     // a super-helper's send goes live: the PIN right before, every time (issue #49)
   sheet('<div class="pic lg">⏳</div><p>Getting everything ready …</p>', []);
   const now = Date.now(), since = S.lastExport || 0; let data;
   try { data = await collect(since); } catch (e) { closeModal(); toast('Could not read the recordings'); return; }
@@ -140,7 +141,8 @@ async function setKey(key) {
 }
 /* ---------- PIN: children use super-helpers' devices too ----------
    With a super-helper key on the device, the helper area opens only with a 4-digit PIN (instead of the sum),
-   and helper mode closes by itself after 10 minutes without a touch. Forgot the PIN: open the key link again. */
+   and helper mode closes by itself after 10 minutes without a touch, and whenever the learner changes (go('who')).
+   "Send" asks for the PIN again (sendPin), because what a super-helper sends goes live. Forgot the PIN: open the key link again. */
 var NEWSUP = null, helperTouch = Date.now();
 function pinHash(p) { let h = 2166136261; const s = 'somo|' + S.dev + '|' + p; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h.toString(36); }
 VIEWS.pin = app => {
@@ -163,11 +165,22 @@ function pinTry(v) {
     if (!S.helper.name) S.helper.name = n.name; save();
     toast('⭐ Super-helper: ' + n.name + ' · ' + n.langs.map(langName).join(' + ')); helper = true; helperTouch = Date.now(); REVQ = null; queueAt = 0; refreshQueue(); go('helper'); return;
   }
-  if (!S.sup || (S.pinLock && Date.now() < S.pinLock)) return;
-  if (pinHash(v) === S.sup.pin) { S.pinTries = 0; save(); helper = true; helperTouch = Date.now(); go('helper'); return; }
-  S.pinTries = (S.pinTries || 0) + 1; if (S.pinTries >= 5) { S.pinLock = Date.now() + 60000; S.pinTries = 0; }
-  save(); toast('✗'); render();
+  if (pinOk(v)) { helper = true; helperTouch = Date.now(); go('helper'); return; }
+  render();
 }
+function pinOk(v) {           // the typed PIN is right? 5 wrong tries → 1 minute wait
+  if (!S.sup || (S.pinLock && Date.now() < S.pinLock)) return false;
+  if (pinHash(v) === S.sup.pin) { S.pinTries = 0; save(); return true; }
+  S.pinTries = (S.pinTries || 0) + 1; if (S.pinTries >= 5) { S.pinLock = Date.now() + 60000; S.pinTries = 0; }
+  save(); toast('✗'); return false;
+}
+function sendPin() {          // before "Send" on a super-helper's device: a child who finds helper mode still open cannot send
+  const locked = S.pinLock && Date.now() < S.pinLock;
+  sheet(`<div class="pic lg">🔒</div><div class="tt">Super-helper PIN</div><p class="note">${locked ? 'Too many tries. Please wait a minute.' : 'Your work goes into the app directly. Type your PIN to send it.'}</p>
+    <input id="sendpin" class="tin pin" type="password" inputmode="numeric" maxlength="4" autocomplete="off" ${locked ? 'disabled' : ''} oninput="this.value=this.value.replace(/\D/g,'');if(this.value.length===4)sendPinTry(this.value)">`, [['Not now', 'closeModal()', 'alt']]);
+  setTimeout(() => { try { $('sendpin').focus(); } catch (e) {} }, 50);
+}
+function sendPinTry(v) { if (pinOk(v)) { helperTouch = Date.now(); closeModal(); sendAll(true); } else sendPin(); }
 function pinCancel() { NEWSUP = null; go(P() ? 'home' : 'who'); }
 ['pointerdown', 'keydown'].forEach(e => document.addEventListener(e, () => { helperTouch = Date.now(); }, true));
 function helperIdle() { if (helper && S.sup && Date.now() - helperTouch > 600000) { helper = false; QUICK = false; if (view === 'ses' || view === 'duel') return; closeModal(); go(P() ? 'home' : 'who'); } }   // never interrupt a child's lesson

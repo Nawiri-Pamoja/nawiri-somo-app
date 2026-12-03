@@ -106,6 +106,34 @@ def test_notes_know_the_exact_screen_and_sending_returns_to_the_lesson(page):
     page.evaluate("()=>{quitSession();go('outbox')}"); page.evaluate("()=>afterSend()"); assert page.evaluate("()=>view") == 'helper'
     assert page.errors == [], page.errors
 
+
+def test_super_helper_device_locks_for_the_next_child(page):
+    """Issue #49: on a super-helper's device a child must not find helper mode open, and "Send" always needs the PIN."""
+    start(page)
+    page.evaluate("()=>{S.sup={key:'x',name:'Achieng',langs:['luo'],pin:pinHash('2580')};S.helper={name:'Achieng',ok:true};delete S.pinLock;S.pinTries=0;save();pickP('p1')}")
+    page.evaluate("()=>openUnit(PATH.find(u=>u.kind==='W').id)"); page.wait_for_timeout(300)
+    page.click('.sxtop .km'); page.wait_for_timeout(100); page.fill('#kmpin', '2580'); page.wait_for_timeout(200)
+    assert page.evaluate("()=>helper") is True and 'Help make Somo better' in page.inner_text('#modal')
+    page.click('text=Quick edit'); assert page.evaluate("()=>QUICK") is True
+    # she hands the device on: "Change learner" (or back to the start screen) closes helper mode
+    page.evaluate("()=>{closeModal();quitSession();go('me')}"); page.click('text=Change learner'); page.wait_for_timeout(200)
+    assert page.evaluate("()=>[view, helper, QUICK]") == ['who', False, False]
+    page.evaluate("()=>{helper=true;QUICK=true;pickP('p1')}")                        # picking a profile closes it too
+    assert page.evaluate("()=>[view, helper, QUICK]") == ['home', False, False]
+    page.evaluate("()=>openUnit(PATH.find(u=>u.kind==='W').id)"); page.wait_for_timeout(300)
+    page.click('.sxtop .km'); page.wait_for_timeout(100)
+    assert 'Super-helper PIN' in page.inner_text('#modal') and page.locator('#kmpin').count() == 1   # ✎ Jokony asks again
+    # even with helper mode open, "Send" asks for the PIN first; a wrong PIN sends nothing
+    page.evaluate("""()=>{closeModal();helper=true;CONFIG.sendUrl=CONFIG.sendUrl||'http://127.0.0.1:9';window.SENT=0;
+      window.fetch=async()=>{SENT++;return {ok:true,json:async()=>({ok:true})}};S.lastExport=0;S.edits.ani_dog={luo:'guok?',at:Date.now()};save();sendAll()}""")
+    page.wait_for_timeout(200); assert 'Super-helper PIN' in page.inner_text('#modal')
+    page.fill('#sendpin', '1111'); page.wait_for_timeout(500)
+    assert page.evaluate("()=>[SENT, !!$('sendpin'), S.pinTries]") == [0, True, 1]
+    page.click('#modal >> text=Not now'); page.evaluate("()=>sendAll()"); page.wait_for_timeout(200)
+    page.fill('#sendpin', '2580'); page.wait_for_timeout(800)
+    assert page.evaluate("()=>SENT") == 1 and 'Sent.' in page.inner_text('#modal')
+
+
 def test_direction_and_start_are_fixed_when_a_profile_is_made(page):
     """Issue #21: one profile = one learning path. "Me" has no direction chips and nothing changes dir/start later."""
     start(page)

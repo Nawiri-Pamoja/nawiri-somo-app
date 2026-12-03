@@ -127,7 +127,9 @@ MD/                  Philipp's private notes, git-ignored
   The key is stored per device (`S.sup`), not per learner profile: children may learn on a super-helper's shared device.
   So on such a device the helper area opens only with a 4-digit PIN (`VIEWS.pin`, chosen right after the key is
   verified; the key is not saved without it), 5 wrong tries → 1 minute wait, helper mode closes after 10 minutes
-  without a touch (`helperIdle`). Forgotten PIN: open the key link again. The PIN only keeps children out; the key
+  without a touch (`helperIdle`) and whenever the learner changes (`go('who')`, `pickP` → `lockHelper()`, on every
+  device), and “Send” on a super-helper device asks for the PIN again right before sending (`sendPin`, issue #49:
+  a child must not send live changes after the PIN was entered). Forgotten PIN: open the key link again. The PIN only keeps children out; the key
   itself is the real secret and is checked by the Worker.
   Recordings are trimmed and loudness-normalised with ffmpeg.
 
@@ -234,3 +236,5 @@ See “Community data – send and review” in section 3, README.md and worker/
   anywhere and handed to a coding agent; public like the repo (text and helper name), accepted for that.
   Dholuo/English super-helpers only get what they can answer with yes/no; nothing about app design lands on them.
 - **PIN on super-helper devices** (v5.2, Philipp's decision): those devices are shared with children, who play around.
+  Issue #49 (Philipp's decision): helper mode also ends when the learner changes, and “Send” needs the PIN again;
+  the idle time stays 10 minutes.

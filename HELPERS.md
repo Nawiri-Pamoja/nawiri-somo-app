@@ -79,7 +79,9 @@ Super-helpers get a personal link from Nawiri Pamoja. Open it once on your devic
 **PIN** of 4 digits – the app remembers both. (Or type the key in **Helpers → Super-helpers**.)
 There are super-helpers for **Dholuo** and for **English**.
 - From now on the helper area on this device opens only with your PIN. Children can go on learning on it.
-  If nobody touches the device for 10 minutes, the helper area closes by itself.
+  If nobody touches the device for 10 minutes, the helper area closes by itself. It also closes when a child is
+  chosen or the app goes back to the first screen (“Change learner”).
+- Before **📤 Send** the app asks for your PIN once more – what you send goes into the app directly.
 - Forgot the PIN? Open your link again and choose a new one. After 5 wrong tries the app waits one minute.
 - What you send yourself goes into the app directly (for your language).
 - When others sent something, you see **🔔 5 to check** on the first screen and in the helper area. Tap it:

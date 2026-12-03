@@ -71,7 +71,10 @@ function kmOpen() {
     <input id="kmsum" class="tin" inputmode="numeric" autocomplete="off" onkeydown="if(event.key==='Enter')kmSum()">`, [['OK', 'kmSum()'], ['Close', 'closeModal()', 'alt']]);
 }
 function kmSum() { if (+$('kmsum').value === KMG[0] * KMG[1]) { helper = true; kmSheet(); } else toast('✗'); }
-function kmPin(v) { if (S.sup && pinHash(v) === S.sup.pin && !(S.pinLock && Date.now() < S.pinLock)) { helper = true; helperTouch = Date.now(); kmSheet(); } else { toast('✗'); $('kmpin').value = ''; } }
+function kmPin(v) {           // wrong tries count here too (5 → 1 minute wait)
+  if (pinOk(v)) { helper = true; helperTouch = Date.now(); kmSheet(); return; }
+  if (S.pinLock && Date.now() < S.pinLock) toast('Too many tries. Please wait a minute.'); $('kmpin').value = '';
+}
 async function newCount() {
   const since = S.lastExport || 0;
   let n = Object.keys(S.edits).filter(k => (S.edits[k].at || 1) > since).length + S.added.filter(w => (w.at || 1) > since).length + (S.notes || []).filter(x => x.at > since).length + unsentAnswers().length;
