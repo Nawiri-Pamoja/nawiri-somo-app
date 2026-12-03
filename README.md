@@ -39,7 +39,8 @@ It runs in the browser of an Android phone or tablet, is installed once, and the
 
 Three ways in, chosen when a child's profile is made:
 **“Achako”** (new: start by listening, then learn to read), **“Anyalo somo”** (I can read: start with words),
-**“I speak English”** (learn Dholuo).
+**“I speak English”** (learn Dholuo). One profile is one learning path: the way in cannot be changed later.
+If it was wrong, a helper deletes the profile (Helpers → Learners → 🗑) and the child makes a new one.
 
 ### The reading and writing course (stage B)
 
