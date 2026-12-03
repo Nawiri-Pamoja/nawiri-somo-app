@@ -73,7 +73,7 @@ VIEWS.res = app => {
     <div class="nt">${p.seeds} 🌱 · 🔥 ${p.streak}</div></div>
     ${again ? `<div class="row2"><button class="go alt" onclick="go('home')">✕</button><button class="go pulse" onclick="${redo}">↻</button></div>`
       : `<div class="row2"><button class="go alt" onclick="${redo}">↻</button><button class="go" onclick="${more ? `openUnit('${nx.id}')` : "go('home')"}">▶</button></div>
-        ${more ? `<button class="skip" onclick="go('home')">🛤️</button>` : ''}`}`;
+        ${more ? `<button class="topath" onclick="go('home')"><span>🛤️</span>${TT('Path', 'Yo')}</button>` : ''}`}`;
 };
 
 /* ---------- dialogue + story ---------- */

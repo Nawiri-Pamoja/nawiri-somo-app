@@ -57,6 +57,7 @@ body.full header,body.full #nav{display:none!important}body.full main{padding:0;
 .sayrow{display:flex;gap:16px;justify-content:center;margin-top:12px}
 .go{display:block;margin:6px auto 0;background:var(--sun);color:#fff;font-size:34px;font-weight:800;border-radius:24px;padding:10px 0;width:min(100%,300px);box-shadow:0 6px 0 #c97a1c}
 .go.alt{background:#fff;color:var(--sun);box-shadow:0 6px 0 var(--line);width:110px}.row2 .go{margin:0;width:170px}.skip{display:block;margin:0 auto;font-size:30px;color:#9b937f;padding:6px 30px}
+.topath{display:flex;align-items:center;gap:10px;margin:30px auto 0;padding:6px 24px 6px 16px;background:#fff;border:2px solid var(--line);border-radius:999px;box-shadow:0 4px 0 var(--line);font-size:20px;font-weight:700;color:#6b665a;text-align:left}.topath span{font-size:42px;line-height:1}  /* result screen: back to the path, same 🛤️ + word as the bottom nav */
 .opts{display:grid;gap:12px}.opts.pics{grid-template-columns:1fr 1fr}.opts.n2.pics .pic{font-size:84px}
 .opt{background:#fff;border:3px solid var(--line);border-radius:20px;padding:14px 12px;font-size:clamp(19px,4.6vw,26px);font-weight:700;box-shadow:0 4px 0 var(--line);min-height:62px}
 .opt.luo{color:var(--clay)}.opt.good{background:#d7f3e1;border-color:var(--ok)}.opt.bad{background:#fbdcdc;border-color:var(--bad)}.opt.sel{border-color:var(--sun);background:#fff3df}.opt.dim{opacity:.3}
