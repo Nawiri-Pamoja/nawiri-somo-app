@@ -249,6 +249,7 @@ answer the full sentence with all punctuation is shown. Distractors are compared
 - Progress lives only in the browser storage of one device; clearing browser data deletes it.
 
 ## 8. Tasks for a coding agent (in this order)
+**Status and order of all open GitHub issues: issue #38** – the only status list. Other docs link to it instead of keeping their own copy.
 (Done: deploy verified, Worker set up, sending works since v5.3. More ideas, collected with Philipp, are in the
 claude.ai project doc `claude/todo-somo.md`, e.g. “settled” entries that need no more submissions.)
 1. **Check the issue path once for real** (v5.6): a “Something else” note from a phone → merged → issue with label
