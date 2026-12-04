@@ -103,7 +103,7 @@ def test_review_stage_a_child_only_hears_and_taps_pictures(page):
     page.evaluate("()=>{S.set.entts=false;go('home')}"); page.wait_for_timeout(100)
     assert page.evaluate("()=>reviewDue(P()).length") == 0 and page.locator('#app .due').count() == 0
     page.evaluate("()=>go('games')"); page.wait_for_timeout(100)
-    assert page.locator('#app .tile.off[disabled]').count() == 1
+    assert page.locator('#app .tile.off[disabled][data-g=rev]').count() == 1
 
 def test_review_stage_b_child_reads_only_dholuo_it_knows(page):
     r = page.evaluate(REVIEW, ['B', ['a', 'm', 'o', 't', 'i', 'k', 'u', 'n', 'l', 'e', 'p', 'r'], 30])

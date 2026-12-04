@@ -180,6 +180,13 @@ MD/                  Philipp's private notes, git-ignored
   only from stage C on, and always for learners of Dholuo. Letters (`lt`) and English letters (`abc`) come back as in
   their lessons. `reviewDue(p)` = due and solvable: the number on 🔁 (path, Play, Learners). Other due words wait
   (keep their date) until the child can solve them; with nothing solvable there is no 🔁 on the path and the Play tile is off.
+- **The games in “Play” use the same rule** (issue #23, `gameSetup(p, game)` in app_views.js, built on `canDo(p)`):
+  only words the child has met (`p.prog`), never filled up with unknown words; fewer than 4 (`GAME_MIN`) → the tile shows 🔒.
+  Level `hear` (before it reads Dholuo): memory picture ↔ the same picture, the word is spoken (Dholuo, then English) when
+  a pair is found; two players hear the word and tap the picture, in turns (only words with a voice). Level `read`
+  (at least 4 met picture words made of letters it passed): memory picture ↔ Dholuo word, two players read the Dholuo word
+  and tap the picture. Level `en` (stage C on, and learners of Dholuo): as before. Dialogues, stories and typing are
+  🔒 and greyed (not hidden) until the course stage of their first lesson is reached (`stageReached`, or “all lessons open”).
 - **Reading check** modelled on EGRA (the Early Grade Reading Assessment used in Kenya): correct per minute for letter
   sounds, words, sentences, plus 4 spelling words. Stored per child with date.
 - **Small letters before capitals** in early booklets on purpose (capitals are taught later).
