@@ -15,8 +15,9 @@ short version. Still open: the garden (replaces the plant) and the skill view.
   exercise appeared, there is no 💧 bonus. Never a penalty.
 - **No streaks.** 🔥, “days in a row” (header, “Me”, result screen, bubbles, the badges 3/7/30 days) and the stored
   `p.streak` / `p.best` are gone. Only ☀️ (3 lessons today) counts per day; a missed day costs nothing.
-- **Plant stages at a steady rhythm:** one stage every `SEEDS.stage` = 600 🌱 (`PLANT` is computed from it):
-  🌰 0 · 🌱 600 · 🌿 1200 · 🪴 1800 · 🌳 2400 · 🌳🍊 3000 · 🌳🌳🌳 3600. Temporary until the garden replaces the plant.
+- **Plant stages:** the first sprout comes early, after about 9 lessons (`SEEDS.sprout` = 135 🌱), so the idea is clear
+  at once (Philipp, 4 Dec). After that one stage every `SEEDS.stage` = 600 🌱 (`PLANT` is computed from both):
+  🌰 0 · 🌱 135 · 🌿 735 · 🪴 1335 · 🌳 1935 · 🌳🍊 2535 · 🌳🌳🌳 3135. Temporary until the garden replaces the plant.
 - All numbers are in `SEEDS` in `src/app_core.js`. No migration (no learners yet, HANDOVER section 0).
 
 ## Pace (measured on the built page, Dec 2026)
@@ -25,12 +26,12 @@ English start at C (139 lessons). Each lesson finished once, without reviews, re
 
 | stage | seeds | lessons (no 💧) | lessons (2 💧 per lesson) | days at 1 / 3 / 10 lessons a day (no 💧) |
 |---|---|---|---|---|
-| 🌱 sprout | 600 | 40 | 36 | 40 / 14 / 4 |
-| 🌿 plant | 1200 | 80 | 71 | 80 / 27 / 8 |
-| 🪴 young tree | 1800 | 120 | 106 | 120 / 40 / 12 |
-| 🌳 tree | 2400 | 160 | 142 | 160 / 54 / 16 |
-| 🌳🍊 fruit tree | 3000 | 200 | 177 | 200 / 67 / 20 |
-| 🌳🌳🌳 forest | 3600 | 240 | 212 | 240 / 80 / 24 |
+| 🌱 sprout | 135 | 9 | 8 | 9 / 3 / 1 |
+| 🌿 plant | 735 | 49 | 44 | 49 / 16 / 5 |
+| 🪴 young tree | 1335 | 89 | 79 | 89 / 30 / 9 |
+| 🌳 tree | 1935 | 129 | 114 | 129 / 43 / 13 |
+| 🌳🍊 fruit tree | 2535 | 169 | 150 | 169 / 56 / 17 |
+| 🌳🌳🌳 forest | 3135 | 209 | 185 | 209 / 70 / 21 |
 
 The whole path gives about 3840 🌱 (15 per lesson) plus 💧, reviews (10 each) and games, so the forest comes near the
 end of the path. Pamoja (first screen) still shows one 🌳 per 150 seeds of all children, at most 12 – to be looked at
