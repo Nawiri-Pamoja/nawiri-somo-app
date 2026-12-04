@@ -59,10 +59,11 @@ def test_games_pay_a_little(page):
 
 def test_plant_stages_come_at_a_steady_rhythm(page):
     r = page.evaluate("()=>[PLANT.map(x=>x[0]), PATH.length, SEEDS.lesson + SEEDS.first]")
-    steps = [b - a for a, b in zip(r[0], r[0][1:])]
-    assert len(set(steps)) == 1                                        # the same distance between all stages
+    assert 8 <= r[0][1] / r[2] <= 10, r                                # the first sprout after about 9 lessons (#63 follow-up)
+    steps = [b - a for a, b in zip(r[0][1:], r[0][2:])]
+    assert len(set(steps)) == 1                                        # then the same distance between all stages
     lessons = steps[0] / r[2]
-    assert r[1] / 8 < lessons < r[1] / 5, (lessons, r)                 # 6 steps spread over the whole path
+    assert r[1] / 8 < lessons < r[1] / 5, (lessons, r)                 # spread over the whole path
 
 
 def test_no_streak_anywhere(page):

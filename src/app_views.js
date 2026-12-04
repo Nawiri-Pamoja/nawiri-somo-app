@@ -287,7 +287,7 @@ VIEWS.legend = app => {
   app.innerHTML = `<button class="small-link back" onclick="adultMenu()">‹ ⚙️</button><h2>ℹ️ What things mean</h2><div class="legend">
      <p><b>🌱</b><span>Seeds. Every finished lesson gives ${SEEDS.lesson} seeds, ${SEEDS.lesson + SEEDS.first} the first time – the same for fast and slow children, right answers do not change it. The memory game and a two-player win give +${SEEDS.game}.</span></p>
      <p><b>💧</b><span>+${SEEDS.kept} 🌱 for each word the child got wrong and then right when it came again (“you kept going”; not when the child just tapped quickly).</span></p>
-     <p><b>🪴</b><span>Seeds grow the child's plant, one step every ${SEEDS.stage} seeds (about 40 lessons): 🌱 sprout → 🌿 → 🪴 → 🌳 → 🌳🍊 → forest.</span></p>
+     <p><b>🪴</b><span>Seeds grow the child's plant: the first 🌱 sprout after ${SEEDS.sprout} seeds (about 9 lessons), then one step every ${SEEDS.stage} seeds (about 40 lessons): 🌿 → 🪴 → 🌳 → 🌳🍊 → forest.</span></p>
      <p><b>🌳</b><span>On the first screen, “Pamoja” adds up the seeds of all children on this device.</span></p>
      <p><b>☀️</b><span>Today's goal: 3 lessons. Each dot is one lesson done today. Nothing else counts across days: a missed day costs nothing.</span></p>
      <p><b>🔁</b><span>Review: words and letters that are due to be practised again today (spaced repetition: what a child knows well comes back after longer breaks, what was hard comes back sooner).</span></p>
