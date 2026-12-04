@@ -95,7 +95,8 @@ three sets of sight words (*I, the, is, see, you, can, like, have …*) read in 
 
 Stars per lesson (accuracy), seeds for every finished lesson (effort, not accuracy; a small 💧 bonus for getting a word
 right the second time) that grow a plant into a tree, a daily goal of three lessons (no day streaks: a missed day costs nothing), badges,
-spaced repetition of weak words, a memory game, a two-player game, dialogues and stories.
+spaced repetition of weak words, a memory game, a two-player game, dialogues and stories. The games follow the child's level:
+pictures and sound before reading, Dholuo words only with letters already learned, English text from stage C on.
 
 ## Content
 

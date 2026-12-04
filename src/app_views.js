@@ -103,51 +103,76 @@ VIEWS.story = app => {
     ${nextBtn(`startSession(ctx.u,sessionFor(ctx.u))`, '❓ ▶')}`;
 };
 
-/* ---------- games ---------- */
-function gamePool() {
-  const p = P(); let its = Object.keys(p.prog).map(I).filter(it => it && it.kind === 'w' && luoOf(it) && it.en.length < 16);
-  if (its.length < 8) its = its.concat(TOPICS.ani.ids.slice(0, 12).map(I)).filter((x, i, a) => a.indexOf(x) === i);
-  return its;
+/* ---------- games ----------
+   Level-aware (issue #23), with the same rule as the review 🔁 (issue #20, canDo in app_session.js):
+   'hear' – before the child reads Dholuo: pictures and sound only (memory picture ↔ picture, two players hear → tap the picture, in turns);
+   'read' – Dholuo text only for words made of letters whose lesson it passed (memory picture ↔ Dholuo word, two players read → tap the picture);
+   'en'   – English text from stage C on (B2 passed or started at C), and always for learners of Dholuo: as before.
+   Only words the child has met (seen in a lesson or due in reviews, p.prog); fewer than GAME_MIN → the tile shows 🔒. */
+const GAME_MIN = 4;
+function gameSetup(p, game) {
+  const can = canDo(p), uniq = f => (it, i, a) => a.findIndex(x => f(x) === f(it)) === i;
+  const met = Object.keys(p.prog).map(I).filter(it => it && it.kind === 'w' && luoOf(it) && it.en.length < 16);
+  if (can.en) return {lv: 'en', pool: met};
+  const read = can.rd.length >= 3 ? met.filter(it => it.picOk && decodable(it, can.K)).filter(uniq(luoOf)).filter(uniq(it => it.pic)) : [];
+  if (read.length >= GAME_MIN) return {lv: 'read', pool: read};
+  return {lv: 'hear', pool: met.filter(it => it.picOk && (game !== 'duel' || canT(it))).filter(uniq(it => it.pic))};   // the duel is played by ear: only words with a voice
 }
+/* Dialogues, stories and typing open when their course stage is reached (🔒 before: children see there is more to come) */
+const stageReached = (p, k) => { const u = PATH.find(x => x.kind === k); return !!u && (S.set.openAll || frontier(p) >= firstIdx(u.stage)); };
+const gameLock = () => `<div class="card"><div class="pic xl">🔒</div><button class="go alt" onclick="go('games')">✕</button></div>`;
 VIEWS.games = app => {
   const p = P(), due = reviewDue(p).length;
+  const tile = (g, on, act, e, en, luo, sm) => `<button class="tile ${on ? '' : 'off'}" data-g="${g}" ${on ? `onclick="${act}"` : 'disabled'}><span class="e">${on || g === 'rev' ? e : '🔒'}</span>${TT(en, luo)}<small>${sm || ''}</small></button>`;
   app.innerHTML = `<div class="grid">
-    <button class="tile ${due ? '' : 'off'}" ${due ? 'onclick="startReview()"' : 'disabled'}><span class="e">🔁</span>${TT('Review', 'Nwo')}<small>${due || ''}</small></button>
-    <button class="tile" onclick="go('memory',{})"><span class="e">🧩</span>${TT('Memory', 'Par')}</button>
-    <button class="tile" onclick="go('duel',{})"><span class="e">🤝</span>${TT('Two players', 'Ji ariyo')}</button>
-    <button class="tile" onclick="go('list',{k:'D'})"><span class="e">💬</span>${TT('Dialogues', 'Wuoyo')}</button>
-    <button class="tile" onclick="go('list',{k:'ST'})"><span class="e">📚</span>${TT('Stories', 'Sigendini')}</button>
-    <button class="tile" onclick="go('list',{k:'T'})"><span class="e">⌨️</span>${TT('Typing', 'Ndiko')}</button></div>`;
+    ${tile('rev', due, 'startReview()', '🔁', 'Review', 'Nwo', due)}
+    ${tile('memory', gameSetup(p, 'memory').pool.length >= GAME_MIN, "go('memory',{})", '🧩', 'Memory', 'Par')}
+    ${tile('duel', gameSetup(p, 'duel').pool.length >= GAME_MIN, "go('duel',{})", '🤝', 'Two players', 'Ji ariyo')}
+    ${tile('D', stageReached(p, 'D'), "go('list',{k:'D'})", '💬', 'Dialogues', 'Wuoyo')}
+    ${tile('ST', stageReached(p, 'ST'), "go('list',{k:'ST'})", '📚', 'Stories', 'Sigendini')}
+    ${tile('T', stageReached(p, 'T'), "go('list',{k:'T'})", '⌨️', 'Typing', 'Ndiko')}</div>`;
 };
 VIEWS.list = app => { app.innerHTML = `<div class="grid">${PATH.filter(u => u.kind === ctx.k).map(u => `<button class="tile" onclick="openUnit('${u.id}','${ctx.k}')"><span class="e">${u.e}</span>${TT(u.en, u.luo)}<small>${'⭐'.repeat(P().stars[u.id] || 0)}</small></button>`).join('')}</div>`; };
 VIEWS.memory = app => {
-  if (!ctx.cards) { const cards = []; shuffle(gamePool()).slice(0, 6).forEach(w => { cards.push({id: w.id, t: 'a', w}); cards.push({id: w.id, t: 'b', w}); }); ctx.cards = shuffle(cards); ctx.up = []; ctx.matched = new Set(); ctx.moves = 0; }
-  const won = ctx.matched.size === ctx.cards.length / 2;
-  app.innerHTML = `<div class="mem">${ctx.cards.map((c, i) => { const m = ctx.matched.has(c.id), up = m || ctx.up.includes(i);
-    return up ? `<div class="mc up ${m ? 'done' : ''}">${c.t === 'a' ? `<span class="mce">${esc(c.w.pic)}</span>${esc(luoOf(c.w))}` : esc(c.w.en)}</div>` : `<button class="mc" onclick="flip(${i})">?</button>`; }).join('')}</div>
+  if (!ctx.cards) { const g = gameSetup(P(), 'memory'); if (g.pool.length < GAME_MIN) { app.innerHTML = gameLock(); return; }
+    const cards = []; ctx.lv = g.lv; shuffle(g.pool).slice(0, 6).forEach(w => { cards.push({id: w.id, t: 'a', w}); cards.push({id: w.id, t: 'b', w}); }); ctx.cards = shuffle(cards); ctx.up = []; ctx.matched = new Set(); ctx.moves = 0; }
+  const won = ctx.matched.size === ctx.cards.length / 2, lv = ctx.lv;
+  const face = c => lv === 'hear' || (lv === 'read' && c.t === 'a') ? `<span class="mce">${esc(c.w.pic)}</span>`      // stage A: picture ↔ the same picture
+    : lv === 'read' ? esc(luoOf(c.w)) : c.t === 'a' ? `<span class="mce">${esc(c.w.pic)}</span>${esc(luoOf(c.w))}` : esc(c.w.en);
+  app.innerHTML = `<div class="mem ${lv}">${ctx.cards.map((c, i) => { const m = ctx.matched.has(c.id), up = m || ctx.up.includes(i);
+    return up ? `<div class="mc up ${m ? 'done' : ''}">${face(c)}</div>` : `<button class="mc" onclick="flip(${i})">?</button>`; }).join('')}</div>
     ${won ? `<div class="card"><div class="pic lg">🎉</div><div class="row2"><button class="go alt" onclick="go('memory',{})">↻</button><button class="go" onclick="go('games')">▶</button></div></div>` : ''}`;
 };
 function flip(i) {
   if (ctx.up.length >= 2 || ctx.up.includes(i)) return; ctx.up.push(i); const me = ctx;
   if (ctx.up.length === 2) { ctx.moves++; const [a, b] = ctx.up.map(k => ctx.cards[k]), ok = a.id === b.id;
-    if (ok) { ctx.matched.add(a.id); ctx.up = []; beep(true); ++spk; sayEn(a.w); if (ctx.matched.size === ctx.cards.length / 2) { const p = P(); p.seeds += SEEDS.game; save(); } }
+    if (ok) { ctx.matched.add(a.id); ctx.up = []; beep(true); if (ctx.lv === 'en') { ++spk; sayEn(a.w); } else sayBoth(a.w);      // before English text: Dholuo, then English
+      if (ctx.matched.size === ctx.cards.length / 2) { const p = P(); p.seeds += SEEDS.game; save(); } }
     else { beep(false); setTimeout(() => { if (ctx === me && view === 'memory') { ctx.up = []; render(); } }, 1100); } }
   render();
 }
 VIEWS.duel = app => {
-  if (!ctx.pool) { ctx.pool = gamePool(); ctx.score = [0, 0]; duelNext(); }
-  const it = ctx.it, win = ctx.score.findIndex(s => s >= 5);
-  const side = k => `<div class="dside ${k ? 'flip' : ''}"><div class="dsc">${'⭐'.repeat(ctx.score[k])}</div>
-    ${win >= 0 ? `<div class="pic xl">${win === k ? '🏆' : tone('👏')}</div>` : `<div class="dq">${picH(it, 'md')}<b>${esc(nText(it))}</b></div>
-    <div class="opts n4">${ctx.opts.map((o, i) => `<button class="opt ${ctx.lock[k] ? 'dim' : ''} ${ctx.won !== null && o.id === it.id ? 'good' : ''}" onclick="duelTap(${k},${i})">${esc(tText(o))}</button>`).join('')}</div>`}</div>`;
+  if (!ctx.pool) { const g = gameSetup(P(), 'duel'); ctx.lv = g.lv; ctx.pool = g.pool; ctx.score = [0, 0]; if (ctx.pool.length >= GAME_MIN) duelNext(); }
+  if (ctx.pool.length < GAME_MIN) { app.innerHTML = `<div class="duel"><div class="dside flip"><div class="pic xl">🔒</div></div><div class="dmid"><button onclick="go('games')">✕</button></div><div class="dside"><div class="pic xl">🔒</div></div></div>`; return; }
+  const it = ctx.it, win = ctx.score.findIndex(s => s >= 5), pics = ctx.b === 'p';
+  const q = ctx.lv === 'hear' ? `<button class="bigspk sm" onclick="sayT(ctx.it)">🔊</button>` : ctx.lv === 'read' ? `<b class="dw">${esc(luoOf(it))}</b>` : `${picH(it, 'md')}<b>${esc(nText(it))}</b>`;
+  const side = k => { const wait = ctx.turn >= 0 && ctx.turn !== k;          // 'hear': the players take turns
+    return `<div class="dside ${k ? 'flip' : ''}"><div class="dsc">${'⭐'.repeat(ctx.score[k])}</div>
+    ${win >= 0 ? `<div class="pic xl">${win === k ? '🏆' : tone('👏')}</div>` : `<div class="dq">${q}</div>
+    <div class="opts n4 ${pics ? 'pics' : ''}">${ctx.opts.map((o, i) => `<button class="opt ${ctx.lock[k] || wait ? 'dim' : ''} ${ctx.won !== null && o.id === it.id ? 'good' : ''}" ${wait ? 'disabled' : ''} onclick="duelTap(${k},${i})">${pics ? picH(o) : esc(tText(o))}</button>`).join('')}</div>`}</div>`; };
   app.innerHTML = `<div class="duel">${side(1)}<div class="dmid"><button onclick="go('games')">✕</button>${win >= 0 ? `<button onclick="go('duel',{})">↻</button>` : ''}</div>${side(0)}</div>`;
 };
-function duelNext() { ctx.it = shuffle(ctx.pool.filter(x => x !== ctx.it))[0]; ctx.opts = options(ctx.it, 'n', 't', ctx.pool, 4); ctx.lock = [false, false]; ctx.won = null; }
+function duelNext() {
+  const [a, b] = ctx.lv === 'hear' ? ['a', 'p'] : ctx.lv === 'read' ? ['la', 'p'] : ['n', 't'];
+  ctx.it = shuffle(ctx.pool.filter(x => x !== ctx.it))[0]; ctx.b = b; ctx.opts = options(ctx.it, a, b, ctx.pool, 4); ctx.lock = [false, false]; ctx.won = null;
+  ctx.turn = ctx.lv === 'hear' ? (ctx.turn === 0 ? 1 : 0) : -1;
+  if (ctx.lv === 'hear') sayT(ctx.it);
+}
 function duelTap(k, i) {
-  if (ctx.lock[k] || ctx.won !== null || ctx.score.some(s => s >= 5)) return; const me = ctx;
-  if (tText(ctx.opts[i]) === tText(ctx.it)) { ctx.won = k; ctx.score[k]++; beep(true); sayT(ctx.it);
+  if (ctx.lock[k] || ctx.won !== null || ctx.score.some(s => s >= 5) || (ctx.turn >= 0 && k !== ctx.turn)) return; const me = ctx;
+  if (val(ctx.opts[i], ctx.b) === val(ctx.it, ctx.b)) { ctx.won = k; ctx.score[k]++; beep(true); if (ctx.lv === 'read') sayBoth(ctx.it); else sayT(ctx.it);
     if (ctx.score[k] >= 5) { const p = P(); p.duels = (p.duels || 0) + 1; p.seeds += SEEDS.duel; save(); render(); return; } }
-  else { ctx.lock[k] = true; beep(false); if (!ctx.lock[0] || !ctx.lock[1]) { render(); return; } ctx.won = -1; }
+  else { ctx.lock[k] = true; beep(false); if (ctx.turn < 0 && (!ctx.lock[0] || !ctx.lock[1])) { render(); return; } ctx.won = -1; }
   render(); setTimeout(() => { if (ctx === me && view === 'duel') { duelNext(); render(); } }, 1300);
 }
 
