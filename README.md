@@ -44,8 +44,8 @@ If it was wrong, a helper deletes the profile (⚙ → Learners → ⋯ → Dele
 
 **Header.** The Nawiri logo (with the child's animal inside a profile) goes back to the first screen, where a child
 chooses their profile. Inside a profile, the right side shows 🌱 seeds and ☀️ today's goal
-(3 lessons); tap any of them for a short explanation. **⚙** opens a small menu for adults: **Helpers** (behind a small sum or
-the super-helper PIN; settings are at its bottom), **Learners** (behind the sum) and **What things mean** (open to all). “An / Me” in the bottom bar shows only the child's own plant, stats and badges.
+(3 lessons); tap any of them for a short explanation. **⚙** slides out a small side menu for adults (⚙ again closes it): **Helpers** (behind a small sum or
+the super-helper PIN; settings are at its bottom), **Learners** (behind the sum) and **🌈 What things mean** (open to all). “An / Me” in the bottom bar shows only the child's own plant, stats and badges.
 
 ### The reading and writing course (stage B)
 

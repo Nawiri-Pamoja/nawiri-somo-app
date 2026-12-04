@@ -2,10 +2,11 @@
    Runs after app_send.js (var/function only at top level).
 
    Back (Android gesture or button): the app keeps one extra history entry while there is somewhere to go back
-   to. Back then closes a sheet or bubble, leaves a lesson, goes from a helper page to the Helpers page, from the Helpers,
-   Learners and “What things mean” pages to the ⚙ menu (helper mode ends there, #66), from the menu to where ⚙ was tapped, from a game to "Play", from a tab to the path, from the path to the profiles. On the profile screen, back closes the app as before. */
+   to. Back then closes the ⚙ menu first (#72), then a sheet or bubble, leaves a lesson, goes from a helper page to the Helpers page, from the Helpers,
+   Learners and “What things mean” pages (and their gates) to where ⚙ was first tapped (helper mode ends there, #55, #72), from a game to "Play", from a tab to the path, from the path to the profiles. On the profile screen, back closes the app as before. */
 var NAVTRAP = false, NAVSKIP = 0;
 function backTarget() {
+  if ($('amenu')) return adultClose;                   // the ⚙ menu first, before anything else (#72)
   if ($('tip')) return tipClose;
   const m = $('modal'); if (m) return m.dataset.back === 'km' ? () => { closeModal(); kmSheet(); } : closeModal;
   switch (view) {
@@ -15,9 +16,8 @@ function backTarget() {
     case 'outbox': return ctx.lesson && ses ? () => go('ses') : () => go('helper');
     case 'recorder': case 'check': case 'guide': case 'rev': return () => go('helper');
     case 'chkres': return learnersGate;
-    case 'adults': return adultLeave;                                  // back to where ⚙ was tapped
     case 'pin': return pinCancel;
-    case 'gate': case 'helper': case 'learners': case 'legend': return adultMenu;   // back to the ⚙ menu; ends helper mode (within the Helpers page it stays on)
+    case 'gate': case 'helper': case 'learners': case 'legend': return adultLeave;   // back to where ⚙ was tapped; ends helper mode (within the Helpers page it stays on)
     case 'dict': return ctx.from === 'helper' ? () => go('helper') : () => go(P() ? 'home' : 'who');
     case 'list': case 'memory': return () => go('games');
     case 'dlg': case 'story': return ctx.k ? () => go('list', {k: ctx.k}) : () => go('home');

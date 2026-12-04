@@ -41,7 +41,7 @@ src/                 the app (concatenated into one index.html by build.py)
   app_core.js        content index (ITEMS), storage, sound, skin tone, path generation, progress, mastery
   app_session.js     lesson runner + generic exercises (meet, pick, arr, match, say, type, q)
   app_write.js       handwriting engine (tracing), reading/writing course exercises, books, reading check
-  app_views.js       header, screens (profiles, path, games, dictionary, me, ⚙ menu: helpers/learners/legend, recorder, export/import)
+  app_views.js       header, screens (profiles, path, games, dictionary, me, ⚙ side menu: helpers/learners/legend, recorder, export/import)
   app_send.js        "Send" + outbox (what will be sent), super-helper keys + PIN, review queue (only var/function at top level)
   app_nav.js         Android back button (one extra history entry, backTarget()), contribution menu “✎ Jokony” in lessons
   app.css
@@ -154,18 +154,22 @@ MD/                  Philipp's private notes, git-ignored
 - **Header and adults' area** (issue #51, decided in #19). Left: the logo is a button to the main menu (`go('who')`,
   which also ends helper mode); inside a profile the child's animal sits next to it and “Nawiri Pamoja” is hidden.
   Right, inside a profile only: 🌱 and ☀️ (today's goal; tap = bubble). No 🔥 streak (removed in #63). Right, always (not in lessons or two-player,
-  which are full screen): ⚙ → `adultOpen()` → the ⚙ menu, with the super-helper 🔔 count as a badge. “Inside a profile”
+  which are full screen): ⚙ → `adultOpen()` → the ⚙ side menu, with the super-helper 🔔 count as a badge. “Inside a profile”
   = a profile is chosen and the screen is not in `NOKID` (main menu, new profile, the adults' screens). Must fit 320 px.
-  **The ⚙ menu** (`VIEWS.adults`, issue #66, gates decided by Philipp there) has three pages, no jump chips:
+  **The ⚙ menu** (issue #66, gates decided by Philipp there; a side menu since #72, no menu page) slides out from the
+  right under the header (`#amenu`, `adultMenuDraw()`; rest dimmed, ≤ 0.22 s, no motion with `prefers-reduced-motion`).
+  ⚙ again, a tap outside or back (first, before anything else: `backTarget()`) closes it; `go()` closes it too. It marks
+  the page open (`adultArea()`) and shows the 🔔 count on Helpers. Choosing another page (`adultPick()`) ends helper mode
+  and `learnOK` first, as the old menu page did. Three pages:
   ✎ **Helpers** (`VIEWS.helper`, `helperGate()`: sum or PIN, turns helper mode on; everything for helpers, then
   “Settings”: voices, all lessons open, voice test, install, Erokamano, “Leave helper mode”),
   👥 **Learners** (`VIEWS.learners`, `learnersGate()`: always the sum, never the PIN, sets `learnOK`, not helper mode;
   the profiles first – per child ☀️ today, 🔁 due, big 📏 Reading check, small ⋯ → `pMenu()`: rename, change animal,
-  delete – then one short paragraph per sign) and ℹ️ **What things mean** (`VIEWS.legend`, no gate; one paragraph per
+  delete – then one short paragraph per sign) and 🌈 **What things mean** (`VIEWS.legend`, no gate, 🌈 chosen by Philipp in #72; one paragraph per
   symbol, the place for future explanations; Dholuo later with #50). The skin-tone switch is gone.
-  ‹ on a page and the back key return to the menu (`adultMenu()`: ends helper mode and `learnOK`, Philipp's decision
-  in #55); ‹ Back on the menu and “Leave helper mode” return to where ⚙ was tapped (`adultLeave()` → `adultBack()`);
-  back inside the Helpers page (from recording, checking, the dictionary … to the overview) keeps helper mode on. “Me” shows only the child's own things. 🔁 stays a button on the path. No dead ends: `list`
+  There are no “‹ ⚙️” links. The back key on a page or its gate, the gate's Back, the PIN's ‹ Back (`pinCancel()`) and
+  “Leave helper mode” return to where ⚙ was first tapped (`adultFrom`, `adultLeave()` → `adultBack()`) and end helper
+  mode and `learnOK` (Philipp's decision in #55); back inside the Helpers page (from recording, checking, the dictionary … to the overview) keeps helper mode on. “Me” shows only the child's own things. 🔁 stays a button on the path. No dead ends: `list`
   and `memory` keep the bottom bar (Play active), dialogues and stories have a ✕ top left, the dictionary opened from
   the helper area has “‹ Helpers” (`tests/test_header_adults.py` checks every screen).
 - **Spaced repetition** for words and letters: box 0–6, intervals 0/1/2/4/8/16/32 days, right → up, wrong → down.
@@ -185,7 +189,7 @@ MD/                  Philipp's private notes, git-ignored
 - **Uncertain Dholuo** is marked with a trailing `?` in the data files; helpers see those entries first.
 - **Licences:** content and recordings CC BY-SA 4.0, code MIT, font SIL OFL 1.1. Helpers consent in the app before export.
 - **Inclusion:** darkest skin tone, women in professions, a gender-neutral parent, a caring uncle, a story about two
-  friends. (The rainbow 🌈 badge was “30 days in a row” and went with the streaks in #63.) Kept deliberately subtle (legal situation in Kenya); discuss before making it more explicit.
+  friends. (The rainbow 🌈 badge was “30 days in a row” and went with the streaks in #63; since #72 🌈 is the icon of “What things mean”.) Kept deliberately subtle (legal situation in Kenya); discuss before making it more explicit.
 
 ## 5. What the symbols and rewards mean
 | | |
@@ -199,7 +203,7 @@ MD/                  Philipp's private notes, git-ignored
 | 📚 | “known well”: items in box ≥ 3, i.e. answered right on several different days. |
 | ✅ | lessons done (at least one star). |
 | Badges | first lesson; 10/50/100 lessons; 50/200/500 words known well; used the microphone 5×; played together (two-player); one per finished stage. |
-The ⚙ menu has the same explanations on its own page (“ℹ️ What things mean”, `VIEWS.legend`).
+The ⚙ menu has the same explanations on its own page (“🌈 What things mean”, `VIEWS.legend`).
 Seed economy: decisions and the pace table in `docs/seed-economy-review.md` (issues #39, #63). Still open: the garden and showing the skills.
 **Skills** (issue #64, step 1 done): every graded answer also counts for one skill – 👂 `listen`, 📖 `read`, ✍️ `write`,
 🗣️ `speak`, `en` (English words) – in `p.skill[s] = {ok, n, last}` (`last`: the last 50 answers as `1`/`0`, newest last,

@@ -1,10 +1,10 @@
 /* ================= SCREENS ================= */
 let view = 'who', ctx = {}, deferredInstall = null, learnOK = false;   // learnOK: the sum for the Learners page was solved (issue #66)
-function go(v, c) { tipClose(); stopSound(); cancelRec(); cancelSayRec(); if (v === 'who') lockHelper(); view = v; ctx = c || {}; render(); window.scrollTo(0, 0); }
+function go(v, c) { tipClose(); adultClose(); stopSound(); cancelRec(); cancelSayRec(); if (v === 'who') lockHelper(); view = v; ctx = c || {}; render(); window.scrollTo(0, 0); }
 function lockHelper() { helper = false; QUICK = false; learnOK = false; }    // the device goes to another learner: helper mode ends (issue #49)
 const VIEWS = {};
 /* screens that are not "inside a profile": the main menu, making a profile and the adults' area (issues #51, #66) */
-const NOKID = ['who', 'newp', 'adults', 'gate', 'pin', 'helper', 'learners', 'legend', 'guide', 'check', 'recorder', 'rev', 'outbox', 'chkres'];
+const NOKID = ['who', 'newp', 'gate', 'pin', 'helper', 'learners', 'legend', 'guide', 'check', 'recorder', 'rev', 'outbox', 'chkres'];
 const todayN = p => p.last === dayN() ? (p.today || 0) : 0;          // lessons done today (☀️ goal: 3)
 const sunDots = n => [0, 1, 2].map(i => `<i class="${n > i ? 'on' : ''}"></i>`).join('');
 function render() {
@@ -14,7 +14,8 @@ function render() {
   $('hdr').className = kid ? 'kid' : '';
   $('hme').textContent = kid ? p.av : '';
   $('hstat').innerHTML = (kid ? `<span onclick="tip('seeds')">${Array.from(plantOf(p.seeds || 0)[1])[0]}${p.seeds || 0}</span><span class="hday" onclick="tip('day')">☀️${sunDots(todayN(p))}</span>` : '') +
-    `<button class="hgear" onclick="adultOpen()" aria-label="For adults: helpers, learners, what things mean">⚙️${nb ? `<b class="gbadge">${nb}</b>` : ''}</button>`;
+    `<button class="hgear" onclick="adultOpen()" aria-expanded="false" aria-label="For adults: helpers, learners, what things mean">⚙️${nb ? `<b class="gbadge">${nb}</b>` : ''}</button>`;
+  adultMenuDraw();                                                    // the ⚙ menu, if open: badge and the active page
   const tab = {list: 'games', memory: 'games'}[view] || view;          // games inside "Play" keep the bottom bar
   $('nav').innerHTML = p && ['home', 'games', 'dict', 'me'].includes(tab) ? [['home', '🛤️', 'Path', 'Yo'], ['games', '🎲', 'Play', 'Tugo'], ['dict', '📖', 'Words', 'Weche'], ['me', p.av, 'Me', 'An']]
     .map(n => `<button class="${tab === n[0] ? 'on' : ''}" onclick="go('${n[0]}')"><span>${n[1]}</span>${TT(n[2], n[3])}</button>`).join('') : '';
@@ -201,24 +202,42 @@ function tip(k) {
 function tipClose() { const d = $('tip'); if (d) d.remove(); tip.k = ''; }
 
 /* ================= HELPERS (adults, native speakers) ================= */
-/* ⚙ in the header (issue #51, split into three pages in #66) opens a small menu:
+/* ⚙ in the header (issue #51; three pages since #66; a side menu since #72) slides out a menu under the header:
    ✎ Helpers (the sum, or the PIN on a super-helper's device; turns helper mode on), 👥 Learners (the sum only, never the PIN),
-   ℹ️ What things mean (no gate: children may look). ‹ on the menu returns to where ⚙ was tapped; ‹ on a page returns to the menu.
-   The menu itself is never in helper mode: leaving the Helpers page ends it (#55), leaving the Learners page asks for the sum again. */
+   🌈 What things mean (no gate: children may look). ⚙ again, a tap outside it or back closes it; the page open is marked.
+   Leaving the adults' area (back key, the gate's Back, the PIN's cancel, “Leave helper mode”) returns to where ⚙ was first
+   tapped and ends helper mode (#55). Choosing another page in the menu ends helper mode and the Learners sum too, as before. */
 let adultFrom = 'home';
 const adultBack = () => go(adultFrom === 'home' && P() ? 'home' : 'who');
 function adultLeave() { lockHelper(); adultBack(); }   // leaving the adults' area for a child's screen ends helper mode (button and back key)
-function adultMenu() { lockHelper(); go('adults'); }
-function adultOpen() { if (!NOKID.includes(view) && P()) adultFrom = 'home'; else if (['who', 'newp'].includes(view) || !P()) adultFrom = 'who'; adultMenu(); }
+const AREA = {helper: 'helper', pin: 'helper', recorder: 'helper', check: 'helper', guide: 'helper', rev: 'helper', outbox: 'helper', learners: 'learners', chkres: 'learners', legend: 'legend'};
+function adultArea() { return view === 'gate' ? ctx.to : view === 'dict' ? (ctx.from === 'helper' ? 'helper' : '') : AREA[view] || ''; }
+function adultOpen() {                                   // ⚙ opens the menu, or closes it when it is open
+  if ($('amenu')) return adultClose();
+  if (!NOKID.includes(view) && P()) adultFrom = 'home'; else if (['who', 'newp'].includes(view) || !P()) adultFrom = 'who';
+  const d = document.createElement('div'); d.id = 'amenu'; d.onclick = e => { if (e.target === d) adultClose(); };   // a tap outside the menu closes it
+  d.innerHTML = '<nav class="apanel" aria-label="For adults"></nav>'; document.body.appendChild(d); adultMenuDraw();
+}
+function adultClose() { const d = $('amenu'), g = document.querySelector('.hgear'); if (d) d.remove(); if (g) { g.classList.remove('on'); g.setAttribute('aria-expanded', 'false'); } }
+function adultMenuDraw() {
+  const d = $('amenu'), g = document.querySelector('.hgear'); if (!d) return;
+  const nb = S.sup && REVQ ? openItems().length : 0, a = adultArea();
+  d.style.top = Math.max(0, $('hdr').getBoundingClientRect().bottom) + 'px';      // under the header, so ⚙ stays there to close it
+  d.firstChild.innerHTML = [['helper', '✎', 'Helpers', nb ? `<b class="bell">🔔 ${nb}</b>` : ''], ['learners', tone('👥'), 'Learners', ''], ['legend', '🌈', 'What things mean', '']]
+    .map(x => `<button class="aitem${a === x[0] ? ' on' : ''}"${a === x[0] ? ' aria-current="page"' : ''} onclick="adultPick('${x[0]}')"><span class="e">${x[1]}</span><span class="al">${x[2]}</span>${x[3]}</button>`).join('');
+  if (g) { g.classList.add('on'); g.setAttribute('aria-expanded', 'true'); }
+}
+function adultPick(k) {
+  const a = adultArea(); adultClose();
+  if (k === a && view === k) return;                     // that page is already open
+  if (k !== a) lockHelper();                             // another page: helper mode and the Learners sum end (#55, #66)
+  if (k === 'helper') helperGate(); else if (k === 'learners') learnersGate(); else go('legend');
+}
 const sumGate = to => ({a: 6 + Math.floor(Math.random() * 4), b: 6 + Math.floor(Math.random() * 4), to});
 function helperGate() { if (helper) return go('helper'); if (S.sup && S.sup.pin) return go('pin', {mode: 'open'}); go('gate', sumGate('helper')); }
 function learnersGate() { if (helper || learnOK) return go('learners'); go('gate', sumGate('learners')); }
-VIEWS.adults = app => { const nb = S.sup && REVQ ? openItems().length : 0;
-  app.innerHTML = `<div class="grid amenu">${[['helperGate()', '✎', 'Helpers', nb ? ` <b class="bell">🔔 ${nb}</b>` : ''], ['learnersGate()', tone('👥'), 'Learners', ''], [`go('legend')`, 'ℹ️', 'What things mean', '']]
-    .map(x => `<button class="tile" onclick="${x[0]}"><span class="e">${x[1]}</span>${x[2]}${x[3]}</button>`).join('')}</div>
-  <button class="small-link" onclick="adultLeave()">‹ Back</button>`; };
 VIEWS.gate = app => { app.innerHTML = `<div class="card"><p class="note">${ctx.to === 'learners' ? 'For adults' : 'For helpers'}. Type the answer:</p><div class="tt">${ctx.a} × ${ctx.b} = ?</div>
-  <input id="gin" inputmode="numeric" class="tin" onkeydown="if(event.key==='Enter')gateTry()"><div class="row2"><button class="btn alt" onclick="adultMenu()">Back</button><button class="btn" onclick="gateTry()">OK</button></div></div>`; };
+  <input id="gin" inputmode="numeric" class="tin" onkeydown="if(event.key==='Enter')gateTry()"><div class="row2"><button class="btn alt" onclick="adultLeave()">Back</button><button class="btn" onclick="gateTry()">OK</button></div></div>`; };
 function gateTry() {
   if (+$('gin').value !== ctx.a * ctx.b) { toast('✗'); return; }
   if (ctx.to === 'learners') { learnOK = true; return go('learners'); }
@@ -235,7 +254,7 @@ function voiceInfo() {
 VIEWS.helper = app => {
   const all = checkable(), chk = all.filter(it => S.edits[it.id] || it.chk).length, uns = all.filter(it => statusOf(it) === 'unsure').length, rec = all.concat(KIND.syl).filter(it => hasAudio(it.id, 'luo')).length;
   const tg = (k, lab) => `<button class="chip ${S.set[k] ? 'on' : ''}" onclick="S.set.${k}=!S.set.${k};save();render()">${S.set[k] ? '☑' : '☐'} ${lab}</button>`;
-  app.innerHTML = `<button class="small-link back" onclick="adultMenu()">‹ ⚙️</button><h2>✎ Helpers</h2>${voiceInfo()}<button class="btn alt wide" onclick="go('guide')">📖 The full guide for helpers</button>${S.sup && openItems().length ? `<button class="btn wide" onclick="go('rev',{})">🔔 ${openItems().length} to check</button>` : ''}
+  app.innerHTML = `<h2>✎ Helpers</h2>${voiceInfo()}<button class="btn alt wide" onclick="go('guide')">📖 The full guide for helpers</button>${S.sup && openItems().length ? `<button class="btn wide" onclick="go('rev',{})">🔔 ${openItems().length} to check</button>` : ''}
    <p class="note">The Dholuo in this app was written without a native speaker. <b>${chk}</b> of ${all.length} entries are checked, <b>${uns}</b> are marked “not sure”. <b>${rec}</b> of ${all.length + KIND.syl.length} have a recorded Dholuo voice, <b>${recPool('path', 'en').filter(it => hasAudio(it.id, 'en')).length}</b> of ${recPool('path', 'en').length} a recorded English voice.</p>
    <div class="hl"><button class="btn" onclick="go('check',{})">✓ Check the Dholuo</button><button class="btn" onclick="go('recorder',{lang:'luo'})">🎙️ Record Dholuo</button><button class="btn" onclick="go('recorder',{lang:'en'})">🎙️ Record English</button>
    <button class="btn alt" onclick="openAdd()">+ Add our own word</button><button class="btn alt" onclick="go('dict',{from:'helper'})">📖 Find a word and fix it</button></div>
@@ -268,7 +287,7 @@ VIEWS.helper = app => {
 };
 /* 👥 Learners (issue #66): the children's profiles first, then what the signs in each row mean (one short paragraph each) */
 VIEWS.learners = app => {
-  app.innerHTML = `<button class="small-link back" onclick="adultMenu()">‹ ⚙️</button><h2>${tone('👥')} Learners</h2>
+  app.innerHTML = `<h2>${tone('👥')} Learners</h2>
    ${S.profiles.map(p => { const cs = p.checks || [];
      return `<div class="dr lrn"><span class="dp">${p.av}</span><span class="dt"><b>${esc(p.name || '–')}</b><span class="lday">☀️<span class="hday">${sunDots(todayN(p))}</span> · 🔁 ${reviewDue(p).length}</span><i>${p.seeds || 0} 🌱 · ${Object.keys(p.stars).length} lessons · ${mastered(p)} words · ${p.dir === 'en' ? 'learns English' : 'learns Dholuo'}</i>
        ${cs.slice(-3).reverse().map(c => `<small>${new Date(c.at).toLocaleDateString()}: ${chkLine(c)}</small>`).join('')}
@@ -282,9 +301,9 @@ VIEWS.learners = app => {
      <p><b></b><span>The way in (new / can read / learns Dholuo) is chosen when a child's profile is made and cannot be changed. If it was wrong, delete the profile and make a new one.</span></p>
    </div>`;
 };
-/* ℹ️ What things mean (issue #66): open for everyone, one short paragraph per symbol; more will come here */
+/* 🌈 What things mean (issue #66, 🌈 since #72): open for everyone, one short paragraph per symbol; more will come here */
 VIEWS.legend = app => {
-  app.innerHTML = `<button class="small-link back" onclick="adultMenu()">‹ ⚙️</button><h2>ℹ️ What things mean</h2><div class="legend">
+  app.innerHTML = `<h2>🌈 What things mean</h2><div class="legend">
      <p><b>🌱</b><span>Seeds. Every finished lesson gives ${SEEDS.lesson} seeds, ${SEEDS.lesson + SEEDS.first} the first time – the same for fast and slow children, right answers do not change it. The memory game and a two-player win give +${SEEDS.game}.</span></p>
      <p><b>💧</b><span>+${SEEDS.kept} 🌱 for each word the child got wrong and then right when it came again (“you kept going”; not when the child just tapped quickly).</span></p>
      <p><b>🪴</b><span>Seeds grow the child's plant: the first 🌱 sprout after ${SEEDS.sprout} seeds (about 9 lessons), then one step every ${SEEDS.stage} seeds (about 40 lessons): 🌿 → 🪴 → 🌳 → 🌳🍊 → forest.</span></p>
