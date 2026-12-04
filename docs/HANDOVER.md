@@ -41,7 +41,7 @@ src/                 the app (concatenated into one index.html by build.py)
   app_core.js        content index (ITEMS), storage, sound, skin tone, path generation, progress, mastery
   app_session.js     lesson runner + generic exercises (meet, pick, arr, match, say, type, q)
   app_write.js       handwriting engine (tracing), reading/writing course exercises, books, reading check
-  app_views.js       header, screens (profiles, path, games, dictionary, me, adults' area, recorder, export/import)
+  app_views.js       header, screens (profiles, path, games, dictionary, me, ⚙ menu: helpers/learners/legend, recorder, export/import)
   app_send.js        "Send" + outbox (what will be sent), super-helper keys + PIN, review queue (only var/function at top level)
   app_nav.js         Android back button (one extra history entry, backTarget()), contribution menu “✎ Jokony” in lessons
   app.css
@@ -95,7 +95,8 @@ MD/                  Philipp's private notes, git-ignored
   last export/send, super-helper key (`S.sup`), review answers (`S.rev`). IndexedDB `np_audio` / store `a`: recordings
   keyed `id|lang`. Nothing leaves the device except an explicit send or export by a helper. No accounts, no analytics,
   no tracking – keep it that way.
-- **Skin tone.** `tone()` adds the darkest skin tone to every people/hand emoji (switchable in settings). Wrap new
+- **Skin tone.** `tone()` adds the darkest skin tone to every people/hand emoji (no switch since #66: our own icons will
+  replace these emoji, #58/#59). Wrap new
   people/hand emoji in UI strings with `tone()`.
 - **Community data – send and review (v5).** App “Send” → `worker/somo-inbox.js` (checks size/consent, verifies the
   super-helper key, writes `role` into the file, strips any role/decisions sent by normal helpers) → one pull request
@@ -153,12 +154,18 @@ MD/                  Philipp's private notes, git-ignored
 - **Header and adults' area** (issue #51, decided in #19). Left: the logo is a button to the main menu (`go('who')`,
   which also ends helper mode); inside a profile the child's animal sits next to it and “Nawiri Pamoja” is hidden.
   Right, inside a profile only: 🌱 and ☀️ (today's goal; tap = bubble). No 🔥 streak (removed in #63). Right, always (not in lessons or two-player,
-  which are full screen): ⚙ → `helperGate()` (sum or PIN), with the super-helper 🔔 count as a badge. “Inside a profile”
+  which are full screen): ⚙ → `adultOpen()` → the ⚙ menu, with the super-helper 🔔 count as a badge. “Inside a profile”
   = a profile is chosen and the screen is not in `NOKID` (main menu, new profile, the adults' screens). Must fit 320 px.
-  The adults' area (`VIEWS.helper`) has three parts: Helpers, Learners (per child: ☀️ today, 🔁 due, big 📏 Reading
-  check, small ⋯ → `pMenu()`: rename, change animal, delete), Settings. Back/“Leave helper mode” return to where ⚙ was
-  tapped (`adultLeave()` → `adultBack()`); leaving the adults' area for a child's screen, also with the Android back key, ends
-  helper mode (Philipp's decision in #55); back inside the area (from recording, checking, the dictionary … to the overview) keeps it on. “Me” shows only the child's own things. 🔁 stays a button on the path. No dead ends: `list`
+  **The ⚙ menu** (`VIEWS.adults`, issue #66, gates decided by Philipp there) has three pages, no jump chips:
+  ✎ **Helpers** (`VIEWS.helper`, `helperGate()`: sum or PIN, turns helper mode on; everything for helpers, then
+  “Settings”: voices, all lessons open, voice test, install, Erokamano, “Leave helper mode”),
+  👥 **Learners** (`VIEWS.learners`, `learnersGate()`: always the sum, never the PIN, sets `learnOK`, not helper mode;
+  the profiles first – per child ☀️ today, 🔁 due, big 📏 Reading check, small ⋯ → `pMenu()`: rename, change animal,
+  delete – then one short paragraph per sign) and ℹ️ **What things mean** (`VIEWS.legend`, no gate; one paragraph per
+  symbol, the place for future explanations; Dholuo later with #50). The skin-tone switch is gone.
+  ‹ on a page and the back key return to the menu (`adultMenu()`: ends helper mode and `learnOK`, Philipp's decision
+  in #55); ‹ Back on the menu and “Leave helper mode” return to where ⚙ was tapped (`adultLeave()` → `adultBack()`);
+  back inside the Helpers page (from recording, checking, the dictionary … to the overview) keeps helper mode on. “Me” shows only the child's own things. 🔁 stays a button on the path. No dead ends: `list`
   and `memory` keep the bottom bar (Play active), dialogues and stories have a ✕ top left, the dictionary opened from
   the helper area has “‹ Helpers” (`tests/test_header_adults.py` checks every screen).
 - **Spaced repetition** for words and letters: box 0–6, intervals 0/1/2/4/8/16/32 days, right → up, wrong → down.
@@ -185,7 +192,7 @@ MD/                  Philipp's private notes, git-ignored
 | 📚 | “known well”: items in box ≥ 3, i.e. answered right on several different days. |
 | ✅ | lessons done (at least one star). |
 | Badges | first lesson; 10/50/100 lessons; 50/200/500 words known well; used the microphone 5×; played together (two-player); one per finished stage. |
-The helper area has the same explanations (“What the symbols mean”).
+The ⚙ menu has the same explanations on its own page (“ℹ️ What things mean”, `VIEWS.legend`).
 Seed economy: decisions and the pace table in `docs/seed-economy-review.md` (issues #39, #63). Still open: the garden and the skill view.
 
 **For children there are no text labels.** On “Me” the stats show only icon + number, badges only the icon. Tapping
@@ -214,7 +221,7 @@ answer the full sentence with all punctuation is shown. Distractors are compared
 - No Dholuo content is checked by native speakers yet (93 entries explicitly unsure; all may contain mistakes).
 - Syllable/word recordings do not exist yet; the Swahili TTS stand-in is rough.
 - Tested in desktop/emulated mobile Chrome with simulated touch; not yet on real low-end devices with children.
-- Emoji with skin tone may show squares on Android < 11 (switch exists).
+- Emoji with skin tone may show squares on Android < 11 (the switch was removed in #66; our own icons will replace them, #58/#59).
 - Progress lives only in the browser storage of one device; clearing browser data deletes it.
 
 ## 8. Tasks for a coding agent (in this order)

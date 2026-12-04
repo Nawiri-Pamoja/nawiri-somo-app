@@ -44,8 +44,8 @@ If it was wrong, a helper deletes the profile (⚙ → Learners → ⋯ → Dele
 
 **Header.** The Nawiri logo (with the child's animal inside a profile) goes back to the first screen, where a child
 chooses their profile. Inside a profile, the right side shows 🌱 seeds and ☀️ today's goal
-(3 lessons); tap any of them for a short explanation. **⚙** opens the adults' area (helpers, learners, settings)
-behind a small sum or the super-helper PIN. “An / Me” in the bottom bar shows only the child's own plant, stats and badges.
+(3 lessons); tap any of them for a short explanation. **⚙** opens a small menu for adults: **Helpers** (behind a small sum or
+the super-helper PIN; settings are at its bottom), **Learners** (behind the sum) and **What things mean** (open to all). “An / Me” in the bottom bar shows only the child's own plant, stats and badges.
 
 ### The reading and writing course (stage B)
 
@@ -116,7 +116,7 @@ and add your own words. `review/dholuo-review.csv` lists every entry for checkin
 Every word, sentence, letter, name and question the app speaks is a fixed entry that can be **recorded by a person**,
 in English as well as in Dholuo (about 1,900 English and 1,600 Dholuo entries).
 Recorded voices are shipped with the app and always win. Where nothing is recorded yet, the device's own
-text-to-speech voice reads English (and the Swahili voice reads Dholuo); both can be switched off in ⚙ → Settings.
+text-to-speech voice reads English (and the Swahili voice reads Dholuo); both can be switched off in ⚙ → Helpers → Settings.
 
 - **Record:** Helpers → *Record English* / *Record Dholuo*. “In lesson order” starts with what children meet first.
 - **Polished automatically:** when the app is built, every recording is trimmed (silence at start and end),
@@ -163,7 +163,7 @@ Setting up the Worker: [worker/README.md](worker/README.md).
 2. Android Settings → System → Languages → Text-to-speech (Speech Services by Google) → install the voice data for
    **English** (Kenya or UK) and **Swahili (Kenya)** while internet is available.
    English words are spoken by this voice. Until real Dholuo recordings exist, the Swahili voice reads Dholuo
-   syllables and words (the spelling is very similar). It can be switched off in ⚙ → Settings.
+   syllables and words (the spelling is very similar). It can be switched off in ⚙ → Helpers → Settings.
 3. Allow the microphone when asked. Test: airplane mode on, open the app.
 
 Progress and recordings stay on the device. “Clear browser data” deletes them.

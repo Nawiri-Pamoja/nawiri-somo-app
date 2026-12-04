@@ -1,10 +1,10 @@
 /* ================= SCREENS ================= */
-let view = 'who', ctx = {}, deferredInstall = null;
+let view = 'who', ctx = {}, deferredInstall = null, learnOK = false;   // learnOK: the sum for the Learners page was solved (issue #66)
 function go(v, c) { tipClose(); stopSound(); cancelRec(); cancelSayRec(); if (v === 'who') lockHelper(); view = v; ctx = c || {}; render(); window.scrollTo(0, 0); }
-function lockHelper() { helper = false; QUICK = false; }    // the device goes to another learner: helper mode ends (issue #49)
+function lockHelper() { helper = false; QUICK = false; learnOK = false; }    // the device goes to another learner: helper mode ends (issue #49)
 const VIEWS = {};
-/* screens that are not "inside a profile": the main menu, making a profile and the adults' area (issue #51) */
-const NOKID = ['who', 'newp', 'gate', 'pin', 'helper', 'guide', 'check', 'recorder', 'rev', 'outbox', 'chkres'];
+/* screens that are not "inside a profile": the main menu, making a profile and the adults' area (issues #51, #66) */
+const NOKID = ['who', 'newp', 'adults', 'gate', 'pin', 'helper', 'learners', 'legend', 'guide', 'check', 'recorder', 'rev', 'outbox', 'chkres'];
 const todayN = p => p.last === dayN() ? (p.today || 0) : 0;          // lessons done today (☀️ goal: 3)
 const sunDots = n => [0, 1, 2].map(i => `<i class="${n > i ? 'on' : ''}"></i>`).join('');
 function render() {
@@ -14,7 +14,7 @@ function render() {
   $('hdr').className = kid ? 'kid' : '';
   $('hme').textContent = kid ? p.av : '';
   $('hstat').innerHTML = (kid ? `<span onclick="tip('seeds')">${Array.from(plantOf(p.seeds || 0)[1])[0]}${p.seeds || 0}</span><span class="hday" onclick="tip('day')">☀️${sunDots(todayN(p))}</span>` : '') +
-    `<button class="hgear" onclick="helperGate()" aria-label="Adults: helpers, learners, settings">⚙️${nb ? `<b class="gbadge">${nb}</b>` : ''}</button>`;
+    `<button class="hgear" onclick="adultOpen()" aria-label="For adults: helpers, learners, what things mean">⚙️${nb ? `<b class="gbadge">${nb}</b>` : ''}</button>`;
   const tab = {list: 'games', memory: 'games'}[view] || view;          // games inside "Play" keep the bottom bar
   $('nav').innerHTML = p && ['home', 'games', 'dict', 'me'].includes(tab) ? [['home', '🛤️', 'Path', 'Yo'], ['games', '🎲', 'Play', 'Tugo'], ['dict', '📖', 'Words', 'Weche'], ['me', p.av, 'Me', 'An']]
     .map(n => `<button class="${tab === n[0] ? 'on' : ''}" onclick="go('${n[0]}')"><span>${n[1]}</span>${TT(n[2], n[3])}</button>`).join('') : '';
@@ -201,16 +201,27 @@ function tip(k) {
 function tipClose() { const d = $('tip'); if (d) d.remove(); tip.k = ''; }
 
 /* ================= HELPERS (adults, native speakers) ================= */
-/* ⚙ in the header (issue #51) opens the adults' area: helpers, learners (profiles), settings. Back/leave returns to where ⚙ was tapped. */
+/* ⚙ in the header (issue #51, split into three pages in #66) opens a small menu:
+   ✎ Helpers (the sum, or the PIN on a super-helper's device; turns helper mode on), 👥 Learners (the sum only, never the PIN),
+   ℹ️ What things mean (no gate: children may look). ‹ on the menu returns to where ⚙ was tapped; ‹ on a page returns to the menu.
+   The menu itself is never in helper mode: leaving the Helpers page ends it (#55), leaving the Learners page asks for the sum again. */
 let adultFrom = 'home';
 const adultBack = () => go(adultFrom === 'home' && P() ? 'home' : 'who');
 function adultLeave() { lockHelper(); adultBack(); }   // leaving the adults' area for a child's screen ends helper mode (button and back key)
-function helperGate() { if (!NOKID.includes(view) && P()) adultFrom = 'home'; else if (['who', 'newp'].includes(view) || !P()) adultFrom = 'who';
-  if (helper) return go('helper'); if (S.sup && S.sup.pin) return go('pin', {mode: 'open'}); const a = 6 + Math.floor(Math.random() * 4), b = 6 + Math.floor(Math.random() * 4); go('gate', {a, b}); }
-VIEWS.gate = app => { app.innerHTML = `<div class="card"><p class="note">For helpers. Type the answer:</p><div class="tt">${ctx.a} × ${ctx.b} = ?</div>
-  <input id="gin" inputmode="numeric" class="tin" onkeydown="if(event.key==='Enter')gateTry()"><div class="row2"><button class="btn alt" onclick="adultBack()">Back</button><button class="btn" onclick="gateTry()">OK</button></div></div>`; };
+function adultMenu() { lockHelper(); go('adults'); }
+function adultOpen() { if (!NOKID.includes(view) && P()) adultFrom = 'home'; else if (['who', 'newp'].includes(view) || !P()) adultFrom = 'who'; adultMenu(); }
+const sumGate = to => ({a: 6 + Math.floor(Math.random() * 4), b: 6 + Math.floor(Math.random() * 4), to});
+function helperGate() { if (helper) return go('helper'); if (S.sup && S.sup.pin) return go('pin', {mode: 'open'}); go('gate', sumGate('helper')); }
+function learnersGate() { if (helper || learnOK) return go('learners'); go('gate', sumGate('learners')); }
+VIEWS.adults = app => { const nb = S.sup && REVQ ? openItems().length : 0;
+  app.innerHTML = `<div class="grid amenu">${[['helperGate()', '✎', 'Helpers', nb ? ` <b class="bell">🔔 ${nb}</b>` : ''], ['learnersGate()', tone('👥'), 'Learners', ''], [`go('legend')`, 'ℹ️', 'What things mean', '']]
+    .map(x => `<button class="tile" onclick="${x[0]}"><span class="e">${x[1]}</span>${x[2]}${x[3]}</button>`).join('')}</div>
+  <button class="small-link" onclick="adultLeave()">‹ Back</button>`; };
+VIEWS.gate = app => { app.innerHTML = `<div class="card"><p class="note">${ctx.to === 'learners' ? 'For adults' : 'For helpers'}. Type the answer:</p><div class="tt">${ctx.a} × ${ctx.b} = ?</div>
+  <input id="gin" inputmode="numeric" class="tin" onkeydown="if(event.key==='Enter')gateTry()"><div class="row2"><button class="btn alt" onclick="adultMenu()">Back</button><button class="btn" onclick="gateTry()">OK</button></div></div>`; };
 function gateTry() {
   if (+$('gin').value !== ctx.a * ctx.b) { toast('✗'); return; }
+  if (ctx.to === 'learners') { learnOK = true; return go('learners'); }
   if (S.sup && !S.sup.pin) { NEWSUP = S.sup; return go('pin', {mode: 'new'}); }      // super-helper device from before PINs existed
   if (S.pendingKey) return setKey(S.pendingKey);                                      // key link was opened without internet
   helper = true; go('helper');
@@ -224,8 +235,7 @@ function voiceInfo() {
 VIEWS.helper = app => {
   const all = checkable(), chk = all.filter(it => S.edits[it.id] || it.chk).length, uns = all.filter(it => statusOf(it) === 'unsure').length, rec = all.concat(KIND.syl).filter(it => hasAudio(it.id, 'luo')).length;
   const tg = (k, lab) => `<button class="chip ${S.set[k] ? 'on' : ''}" onclick="S.set.${k}=!S.set.${k};save();render()">${S.set[k] ? '☑' : '☐'} ${lab}</button>`;
-  app.innerHTML = `<div class="chips ajump">${[['a-help', '✎ Helpers'], ['a-learn', '👥 Learners'], ['a-set', '⚙️ Settings']].map(x => `<button class="chip" onclick="$('${x[0]}').scrollIntoView()">${x[1]}</button>`).join('')}</div>
-   <h2 id="a-help">✎ Helpers</h2>${voiceInfo()}<button class="btn alt wide" onclick="go('guide')">📖 The full guide for helpers</button>${S.sup && openItems().length ? `<button class="btn wide" onclick="go('rev',{})">🔔 ${openItems().length} to check</button>` : ''}
+  app.innerHTML = `<button class="small-link back" onclick="adultMenu()">‹ ⚙️</button><h2>✎ Helpers</h2>${voiceInfo()}<button class="btn alt wide" onclick="go('guide')">📖 The full guide for helpers</button>${S.sup && openItems().length ? `<button class="btn wide" onclick="go('rev',{})">🔔 ${openItems().length} to check</button>` : ''}
    <p class="note">The Dholuo in this app was written without a native speaker. <b>${chk}</b> of ${all.length} entries are checked, <b>${uns}</b> are marked “not sure”. <b>${rec}</b> of ${all.length + KIND.syl.length} have a recorded Dholuo voice, <b>${recPool('path', 'en').filter(it => hasAudio(it.id, 'en')).length}</b> of ${recPool('path', 'en').length} a recorded English voice.</p>
    <div class="hl"><button class="btn" onclick="go('check',{})">✓ Check the Dholuo</button><button class="btn" onclick="go('recorder',{lang:'luo'})">🎙️ Record Dholuo</button><button class="btn" onclick="go('recorder',{lang:'en'})">🎙️ Record English</button>
    <button class="btn alt" onclick="openAdd()">+ Add our own word</button><button class="btn alt" onclick="go('dict',{from:'helper'})">📖 Find a word and fix it</button></div>
@@ -242,34 +252,50 @@ VIEWS.helper = app => {
    <h3>Feedback and ideas</h3>
    <p class="note">A mistake, an idea, something hard to understand, a technical problem – tell us. Dholuo or English.</p>
    <button class="btn alt wide" onclick="kmOther('helper')">💬 Write to Nawiri Pamoja</button>
-   ${CONFIG.feedbackMail ? `<p class="note">Pictures or something longer? E-mail <a href="mailto:${esc(CONFIG.feedbackMail)}?subject=Somo">${esc(CONFIG.feedbackMail)}</a></p>` : ''}
+   ${CONFIG.feedbackMail ? `<p class="note">Pictures or something longer?<br>E-mail <a href="mailto:${esc(CONFIG.feedbackMail)}?subject=Somo">${esc(CONFIG.feedbackMail)}</a></p>` : ''}
    <h3>Super-helpers</h3>
-   ${S.sup ? `<p class="note">⭐ <b>${esc(S.sup.name)}</b> – super-helper for ${S.sup.langs.map(langName).join(' and ')}. You check what others send.${REVQ === null ? ' Connect to the internet to see it.' : ''}</p>
+   ${S.sup ? `<p class="note">⭐ <b>${esc(S.sup.name)}</b> – super-helper for ${S.sup.langs.map(langName).join(' and ')}.<br>You check what others send.${REVQ === null ? ' Connect to the internet to see it.' : ''}</p>
      <div class="hl"><button class="btn ${openItems().length ? '' : 'alt'}" onclick="go('rev',{})">🔔 ${openItems().length} to check</button><button class="chip" onclick="dropKey()">Remove key from this device</button></div>`
    : `<p class="note">One or two trusted native speakers check everything others send before children see it. They get a personal key from Nawiri Pamoja.</p>
      <div class="hl"><input id="skey" placeholder="Super-helper key" autocomplete="off"><button class="btn alt" onclick="setKey($('skey').value)">OK</button></div>`}
-   <h3>What the symbols mean</h3><div class="legend">
-     <span>🌱</span><span>Seeds. Every finished lesson gives ${SEEDS.lesson} seeds, ${SEEDS.lesson + SEEDS.first} the first time – the same for fast and slow children, right answers do not change it. 💧 +${SEEDS.kept} for each word the child got wrong and then right when it came again (“you kept going”; not when the child just tapped quickly). Memory game and a two-player win give +${SEEDS.game}. Seeds grow the child's plant: the first 🌱 sprout after ${SEEDS.sprout} seeds (about 9 lessons), then one step every ${SEEDS.stage} seeds (about 40 lessons): 🌿 → 🪴 → 🌳 → 🌳🍊 → forest. On the first screen, “Pamoja” adds up the seeds of all children on this device.</span>
-     <span>☀️</span><span>Today's goal: 3 lessons. Each dot is one lesson done today. Nothing else counts across days: a missed day costs nothing.</span>
-     <span>🔁</span><span>Review: words and letters that are due to be practised again today (spaced repetition: what a child knows well comes back after longer breaks, what was hard comes back sooner).</span>
-     <span>⭐</span><span>Stars: 1–3 per lesson, depending on right answers. In reading and writing, 2 stars are needed to move on.</span>
-     <span>📚</span><span>Known well: words and letters the child answered right on several different days.</span>
-     <span>✅</span><span>Lessons done.</span>
-     <span>🏅</span><span>Badges on “Me”: first lesson, 10/50/100 lessons, 50/200/500 words known well, used the microphone, played together, and one for each finished stage.</span>
-   </div>
-   <h2 id="a-learn">👥 Learners</h2><p class="note">☀️ = lessons today (goal: 3) · 🔁 = words and letters to review today. 📏 Reading check: 5 minutes, the child does it alone. Do it every few weeks: the numbers show if the child really learns to read. ⋯ = rename, change the animal, delete. The way in (new / can read / learns Dholuo) is chosen when a child's profile is made and cannot be changed: if it was wrong, delete the profile and make a new one.</p>
+   <h2 class="sec">⚙️ Settings</h2><div class="chips"><button class="chip ${S.set.entts !== false ? 'on' : ''}" onclick="S.set.entts=S.set.entts===false;save();render()">${S.set.entts !== false ? '☑' : '☐'} Use the device's voice for English that is not recorded yet</button>${tg('sw', 'Read Dholuo with the Swahili voice until recorded')}${tg('openAll', 'All lessons open')}</div>
+   <p class="note">English voice: <b>${V.en ? esc(V.en.name) : '⚠ none'}</b> · Swahili voice: <b>${V.sw ? esc(V.sw.name) : 'not found'}</b>
+     <button class="chip" onclick="tts('Good morning. How are you?','en')">▶ test English</button><button class="chip" onclick="tts('Oyawore. Idhi nade?','sw').then(ok=>ok||toast('No Swahili voice'))">▶ test Dholuo</button></p>
+   ${deferredInstall ? `<button class="btn wide" onclick="installApp()">📲 Install on this device</button>` : ''}
+   ${COMMUNITY.by && COMMUNITY.by.length ? `<h3>Erokamano!</h3><p class="note">${COMMUNITY.by.map(esc).join(' · ')}</p>` : ''}
+   <button class="btn alt wide" onclick="adultLeave()">Leave helper mode</button>`;
+  offlineVoices(); sendCount(); if (S.sup) refreshQueue();      // every visit (throttled), so new things show up
+};
+/* 👥 Learners (issue #66): the children's profiles first, then what the signs in each row mean (one short paragraph each) */
+VIEWS.learners = app => {
+  app.innerHTML = `<button class="small-link back" onclick="adultMenu()">‹ ⚙️</button><h2>${tone('👥')} Learners</h2>
    ${S.profiles.map(p => { const cs = p.checks || [];
      return `<div class="dr lrn"><span class="dp">${p.av}</span><span class="dt"><b>${esc(p.name || '–')}</b><span class="lday">☀️<span class="hday">${sunDots(todayN(p))}</span> · 🔁 ${dueItems(p).length}</span><i>${p.seeds || 0} 🌱 · ${Object.keys(p.stars).length} lessons · ${mastered(p)} words · ${p.dir === 'en' ? 'learns English' : 'learns Dholuo'}</i>
        ${cs.slice(-3).reverse().map(c => `<small>${new Date(c.at).toLocaleDateString()}: ${chkLine(c)}</small>`).join('')}
        ${p.dir === 'en' ? `<button class="btn chkb" onclick="startCheck('${p.id}')">📏 Reading check</button>` : ''}</span>
        <button class="spk sm more" onclick="pMenu('${p.id}')" aria-label="More">⋯</button></div>`; }).join('') || '<p class="note">none yet</p>'}
-   <h2 id="a-set">⚙️ Settings</h2><div class="chips">${tg('openAll', 'All lessons open')}<button class="chip ${S.set.entts !== false ? 'on' : ''}" onclick="S.set.entts=S.set.entts===false;save();render()">${S.set.entts !== false ? '☑' : '☐'} Use the device's voice for English that is not recorded yet</button><button class="chip ${S.set.tone !== false ? 'on' : ''}" onclick="S.set.tone=S.set.tone===false;save();location.reload()">${S.set.tone !== false ? '☑' : '☐'} Dark skin tone for people (switch off if you see squares)</button>${tg('sw', 'Read Dholuo with the Swahili voice until recorded')}</div>
-   <p class="note">English voice: <b>${V.en ? esc(V.en.name) : '⚠ none'}</b> · Swahili voice: <b>${V.sw ? esc(V.sw.name) : 'not found'}</b>
-     <button class="chip" onclick="tts('Good morning. How are you?','en')">▶ test English</button><button class="chip" onclick="tts('Oyawore. Idhi nade?','sw').then(ok=>ok||toast('No Swahili voice'))">▶ test Dholuo</button></p>
-   ${COMMUNITY.by && COMMUNITY.by.length ? `<h3>Erokamano!</h3><p class="note">${COMMUNITY.by.map(esc).join(' · ')}</p>` : ''}
-   ${deferredInstall ? `<button class="btn wide" onclick="installApp()">📲 Install on this device</button>` : ''}
-   <button class="btn alt wide" onclick="adultLeave()">Leave helper mode</button>`;
-  offlineVoices(); sendCount(); if (S.sup) refreshQueue();      // every visit (throttled), so new things show up
+   <div class="legend lexp">
+     <p><b>☀️</b><span>Lessons done today. The goal is 3.</span></p>
+     <p><b>🔁</b><span>Words and letters to review today.</span></p>
+     <p><b>📏</b><span>Reading check: 5 minutes, the child does it alone. Do it every few weeks: the numbers show if the child really learns to read.</span></p>
+     <p><b>⋯</b><span>Rename, change the animal, delete.</span></p>
+     <p><b></b><span>The way in (new / can read / learns Dholuo) is chosen when a child's profile is made and cannot be changed. If it was wrong, delete the profile and make a new one.</span></p>
+   </div>`;
+};
+/* ℹ️ What things mean (issue #66): open for everyone, one short paragraph per symbol; more will come here */
+VIEWS.legend = app => {
+  app.innerHTML = `<button class="small-link back" onclick="adultMenu()">‹ ⚙️</button><h2>ℹ️ What things mean</h2><div class="legend">
+     <p><b>🌱</b><span>Seeds. Every finished lesson gives ${SEEDS.lesson} seeds, ${SEEDS.lesson + SEEDS.first} the first time – the same for fast and slow children, right answers do not change it. The memory game and a two-player win give +${SEEDS.game}.</span></p>
+     <p><b>💧</b><span>+${SEEDS.kept} 🌱 for each word the child got wrong and then right when it came again (“you kept going”; not when the child just tapped quickly).</span></p>
+     <p><b>🪴</b><span>Seeds grow the child's plant: the first 🌱 sprout after ${SEEDS.sprout} seeds (about 9 lessons), then one step every ${SEEDS.stage} seeds (about 40 lessons): 🌿 → 🪴 → 🌳 → 🌳🍊 → forest.</span></p>
+     <p><b>🌳</b><span>On the first screen, “Pamoja” adds up the seeds of all children on this device.</span></p>
+     <p><b>☀️</b><span>Today's goal: 3 lessons. Each dot is one lesson done today. Nothing else counts across days: a missed day costs nothing.</span></p>
+     <p><b>🔁</b><span>Review: words and letters that are due to be practised again today (spaced repetition: what a child knows well comes back after longer breaks, what was hard comes back sooner).</span></p>
+     <p><b>⭐</b><span>Stars: 1–3 per lesson, depending on right answers. In reading and writing, 2 stars are needed to move on.</span></p>
+     <p><b>📚</b><span>Known well: words and letters the child answered right on several different days.</span></p>
+     <p><b>✅</b><span>Lessons done.</span></p>
+     <p><b>🏅</b><span>Badges on “Me”: first lesson, 10/50/100 lessons, 50/200/500 words known well, used the microphone, played together, and one for each finished stage.</span></p>
+   </div>`;
 };
 /* HELPERS.md, built into the app by build.py, so it is there without internet too */
 VIEWS.guide = app => { app.innerHTML = `<button class="small-link" onclick="go('helper')">‹ Helpers</button><div class="card guide">${GUIDE}</div><button class="btn alt wide" onclick="go('helper')">‹ Helpers</button>`; };

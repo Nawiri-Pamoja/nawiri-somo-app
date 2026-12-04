@@ -2,8 +2,8 @@
    Runs after app_send.js (var/function only at top level).
 
    Back (Android gesture or button): the app keeps one extra history entry while there is somewhere to go back
-   to. Back then closes a sheet or bubble, leaves a lesson, goes from a helper page to the adults' area, from there
-   to where ⚙ was tapped (helper mode ends there, like “Leave helper mode”), from a game to "Play", from a tab to the path, from the path to the profiles. On the profile screen, back closes the app as before. */
+   to. Back then closes a sheet or bubble, leaves a lesson, goes from a helper page to the Helpers page, from the Helpers,
+   Learners and “What things mean” pages to the ⚙ menu (helper mode ends there, #66), from the menu to where ⚙ was tapped, from a game to "Play", from a tab to the path, from the path to the profiles. On the profile screen, back closes the app as before. */
 var NAVTRAP = false, NAVSKIP = 0;
 function backTarget() {
   if ($('tip')) return tipClose;
@@ -13,8 +13,11 @@ function backTarget() {
     case 'home': case 'newp': return () => go('who');
     case 'ses': return quitSession;
     case 'outbox': return ctx.lesson && ses ? () => go('ses') : () => go('helper');
-    case 'recorder': case 'check': case 'guide': case 'rev': case 'chkres': return () => go('helper');
-    case 'gate': case 'pin': case 'helper': return adultLeave;         // back to where ⚙ was tapped; ends helper mode (within the area it stays on)
+    case 'recorder': case 'check': case 'guide': case 'rev': return () => go('helper');
+    case 'chkres': return learnersGate;
+    case 'adults': return adultLeave;                                  // back to where ⚙ was tapped
+    case 'pin': return pinCancel;
+    case 'gate': case 'helper': case 'learners': case 'legend': return adultMenu;   // back to the ⚙ menu; ends helper mode (within the Helpers page it stays on)
     case 'dict': return ctx.from === 'helper' ? () => go('helper') : () => go(P() ? 'home' : 'who');
     case 'list': case 'memory': return () => go('games');
     case 'dlg': case 'story': return ctx.k ? () => go('list', {k: ctx.k}) : () => go('home');
@@ -104,7 +107,7 @@ function kmOther(from) {          // from: 'km' (inside a lesson) or 'helper' (h
   sheet(`<div class="tt">Something else</div>
     <p class="note">A mistake in a lesson, an idea, something hard to understand, a technical problem – write it here. Dholuo or English is fine.</p>
     <textarea id="kmt" rows="5" maxlength="1000"></textarea>
-    ${from === 'helper' && CONFIG.feedbackMail ? `<p class="note">Pictures or something longer? E-mail <a href="mailto:${esc(CONFIG.feedbackMail)}?subject=Somo">${esc(CONFIG.feedbackMail)}</a></p>` : ''}
+    ${from === 'helper' && CONFIG.feedbackMail ? `<p class="note">Pictures or something longer?<br>E-mail <a href="mailto:${esc(CONFIG.feedbackMail)}?subject=Somo">${esc(CONFIG.feedbackMail)}</a></p>` : ''}
     <p class="note">It goes to the Nawiri Pamoja team with the next “Send”.</p>`,
     [['✓ Save', `kmOtherSave('${from}')`], ['Cancel', from === 'km' ? 'kmSheet()' : 'closeModal()', 'alt']]);
   $('modal').dataset.back = from === 'km' ? 'km' : '';

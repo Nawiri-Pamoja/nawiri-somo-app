@@ -4,15 +4,18 @@ This app teaches children to read and write and to speak English, through Dholuo
 by a computer program, not by a Luo speaker. Some of it is wrong or sounds strange. **You are the ones who can fix it.**
 
 ## Open the helper area (⚙)
-Tap **⚙** at the top right – on the first screen or inside a child's profile – then answer the small sum
-(it only keeps small children out). The adults' area has three parts:
-- **Helpers**: everything to check, record, send and explain (sections 1–5 and 8 below);
-- **Learners**: one row per child with ☀️ (lessons today, the goal is 3) and 🔁 (words and letters to review today),
-  a big **📏 Reading check** button and a small **⋯** to rename the child, change the animal or delete the profile;
-- **Settings**: voices, skin tone, all lessons open.
+Tap **⚙** at the top right – on the first screen or inside a child's profile. A small menu opens with three pages:
+- **✎ Helpers**: everything to check, record, send and explain (sections 1–5 and 8 below), and at the bottom
+  **Settings** (voices, all lessons open, voice test). Opens after a small sum (it only keeps small children out),
+  or with the PIN on a super-helper's device;
+- **👥 Learners**: one row per child with ☀️ (lessons today, the goal is 3) and 🔁 (words and letters to review today),
+  a big **📏 Reading check** button and a small **⋯** to rename the child, change the animal or delete the profile.
+  What the signs mean is explained below the list. Opens after the small sum (never the PIN);
+- **ℹ️ What things mean**: what the seeds, ☀️, stars and badges mean. Open for everyone, children too.
 
-The chips at the top jump to each part. **Leave helper mode** at the bottom closes it again. The phone's back button does the same when it leaves the
-adults' area; inside it (for example from recording back to the overview) helper mode stays on.
+**‹** at the top of a page goes back to the menu, **‹ Back** in the menu goes back to where you tapped ⚙.
+Going back from the Helpers page, or **Leave helper mode** at its bottom, closes helper mode; the phone's back button
+does the same. Inside the Helpers page (for example from recording back to the overview) helper mode stays on.
 The Nawiri logo at the top left always goes back to the first screen (choose a child).
 Children find only their own things under **An / Me**: their plant, stars and badges.
 Every finished lesson gives the child the same seeds 🌱, whether the answers were right or not: effort counts, not speed.
