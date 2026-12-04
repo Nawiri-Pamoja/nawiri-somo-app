@@ -158,10 +158,11 @@ function syllab(w) { const g = LG(w), out = []; let cur = '';
    so such words get letter tiles instead (#24). */
 function sylTiles(w) { const sy = syllab(w);
   return sy.length >= 2 && sy.every(p => { const g = LG(p); return g.length < 2 || isV(g[0]) || isV(g[1]) || g[1] === 'w' || g[1] === 'y' || ['mb', 'nd', 'nj'].includes(g[0] + g[1]); }) ? sy : null; }
+/* a sure Dholuo word the child can read with the letters in K (a Set) */
+const decodable = (it, K) => { const l = luoOf(it); return !!l && !!(it.sure || S.edits[it.id]) && /^[a-z']+$/i.test(l) && l.length <= 9 && it.topic !== 'cvc' && LG(l).every(g => K.has(g)); };
 function decWords(known, pics) {
   const K = new Set(known);
-  return KIND.w.filter(it => { const l = luoOf(it); return l && (it.sure || S.edits[it.id]) && /^[a-z']+$/i.test(l) && l.length <= 9 && (!pics || it.picOk) && it.topic !== 'cvc' && LG(l).every(g => K.has(g)); })
-    .filter((it, i, a) => a.findIndex(x => luoOf(x) === luoOf(it)) === i);
+  return KIND.w.filter(it => (!pics || it.picOk) && decodable(it, K)).filter((it, i, a) => a.findIndex(x => luoOf(x) === luoOf(it)) === i);
 }
 const sylItem = s => I('syl_' + slug(s));
 const lsound = l => isV(l) ? sylItem(l) : sylItem(l + 'a');
