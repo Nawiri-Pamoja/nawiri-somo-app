@@ -1,6 +1,7 @@
 # Somo (Nawiri Pamoja) – notes for coding agents
 
 Read `docs/HANDOVER.md` first: architecture, decisions and why, symbols, open tasks.
+Status and order of all open issues: issue #38 (the only status list; update it when an issue is merged, decided or opened).
 
 - Users are children on cheap Android phones and tablets, often offline and alone. Simplicity, robustness and offline use beat features.
 - Edit sources in `src/`. `index.html`, `audio/`, `audio/manifest.json`, `src/data_community.js` and `.cache/` are generated – never edit by hand.
