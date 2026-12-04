@@ -71,18 +71,45 @@ function sessionFor(u) {
   }
   return [];
 }
+/* Review 🔁 (issue #20): a task may only use what the child can already do – never by the item alone.
+   Stage A/B child (learns English): hear → tap the picture (a>p); Dholuo reading (n>p, p>n, kb) only for words made of
+   letters whose lesson it passed. English text and spelling only from stage C on (B2 passed, or started at C),
+   or for learners of Dholuo (dir 'luo'). Letters (lt) and English letters (abc) come back as in their own lessons. */
+function canDo(p) {
+  const en = p.dir !== 'en' || frontier(p) >= firstIdx('C'), keys = p.dir !== 'en' ? [] : en ? LIT_SEQ.slice() : LIT_SEQ.filter(l => PATH.some(u => u.kind === 'LT' && u.l === l && passed(p, u)));
+  return {en, keys, K: new Set(keys), rd: keys.length ? decWords(keys, true) : []};    // rd: picture words it can read (the choices)
+}
+function reviewModes(p, it, can) {
+  can = can || canDo(p);
+  if (it.kind === 'lt') return ['lt'];
+  if (it.kind === 'abc') return ['p>t'];                       // the same task as in its B2 lesson
+  if (it.kind !== 'w') return can.en ? ['txt'] : [];
+  const m = [];
+  if (it.picOk && canT(it)) m.push('a>p');
+  if (p.dir === 'en' && it.picOk && can.rd.length >= 3 && decodable(it, can.K)) m.push('n>p', 'p>n', 'kb');
+  if (can.en) { m.push('a>t'); if (nText(it)) m.push('n>t'); if (it.picOk) m.push('p>t'); if (spellable(it, p.dir)) m.push('sp'); }
+  return m;
+}
+/* due today and solvable by this child: the number on 🔁 and what the review draws from */
+function reviewDue(p, can) {
+  can = can || canDo(p);
+  return dueItems(p).filter(it => (p.dir === 'en' || !!luoOf(it)) && reviewModes(p, it, can).length);
+}
 function reviewSession(p) {
-  const due = shuffle(dueItems(p).filter(usable)), lts = due.filter(it => it.kind === 'lt').slice(0, 4);
+  const can = canDo(p), due = shuffle(reviewDue(p, can)), lts = due.filter(it => it.kind === 'lt').slice(0, 4);
   return shuffle(lts.concat(due.filter(it => it.kind !== 'lt').slice(0, 12 - lts.length))).map(it => {
     if (it.kind === 'lt') { const l = it.luo, known = LIT_SEQ.slice(0, LIT_SEQ.indexOf(l) + 1), r = Math.random(), f = firstSound(l, 1)[0];
       if (r < .35) return Object.assign(findEx(l, known), {lt: it.id});
       if (r < .65 && f) return Object.assign(f, {lt: it.id});
       return W(l, 3, {lt: it.id}); }
     const pool = (TOPICS[it.topic] ? TOPICS[it.topic].ids.map(I) : KIND[it.kind] || []).filter(usable);
-    if (it.kind === 'w') { const c = ['n>t', 'a>t']; if (it.picOk) c.push('p>t'); if (it.picOk && canT(it)) c.push('a>p'); if (spellable(it, dir())) c.push('sp'); const m = c[Math.floor(Math.random() * c.length)];
-      if (!nText(it) && m === 'n>t') return pk(it, 'p>t', pool); return m === 'sp' ? arrSpell(it, dir()) : pk(it, m, pool); }
     if (it.kind === 'abc') return pk(it, 'p>t', KIND.abc);
-    return buildable(it) && Math.random() < .5 ? arrBuild(it, pool) : pk(it, 'n>t', pool);
+    const c = reviewModes(p, it, can), m = c[Math.floor(Math.random() * c.length)];
+    if (m === 'txt') return buildable(it) && Math.random() < .5 ? arrBuild(it, pool) : pk(it, 'n>t', pool);
+    if (m === 'sp') return arrSpell(it, dir());
+    if (m === 'kb') return {t: 'kb', it, keys: can.keys};
+    if (m === 'n>p' || m === 'p>n') { const ws = can.rd.filter(x => x.id !== it.id).concat([it]); return pk(it, m, ws, Math.max(2, Math.min(4, ws.length)), 1); }   // choices the child can read
+    return pk(it, m, pool);
   });
 }
 

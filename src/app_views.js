@@ -57,7 +57,7 @@ VIEWS.home = app => {
   const p = P(); if (!p) return go('who');
   const fr = frontier(p), sts = stagesFor(p), stage = ctx.stage || PATH[fr].stage, st = sts.find(s => s.id === stage) || sts[0];
   let units = PATH.filter(u => u.stage === st.id); const own = st.id === 'H' && ownUnit(); if (own) units = [own].concat(units);
-  const due = dueItems(p).length;          // ☀️ (today's goal) is in the header
+  const due = reviewDue(p).length;          // only what this child can solve (#20); ☀️ (today's goal) is in the header
   app.innerHTML = `<div class="stages">${sts.map(s => { const us = PATH.filter(u => u.stage === s.id), d = us.filter(u => p.stars[u.id]).length;
       return `<button class="${s.id === st.id ? 'on' : ''}" onclick="go('home',{stage:'${s.id}'})"><span>${s.e}</span><small>${d}/${us.length}</small></button>`; }).join('')}</div>
     <div class="sthead"><h2>${st.e} ${TT(st.en, st.luo)}</h2>
@@ -109,9 +109,9 @@ function gamePool() {
   return its;
 }
 VIEWS.games = app => {
-  const p = P(), due = dueItems(p).length;
+  const p = P(), due = reviewDue(p).length;
   app.innerHTML = `<div class="grid">
-    <button class="tile" onclick="startReview()"><span class="e">🔁</span>${TT('Review', 'Nwo')}<small>${due}</small></button>
+    <button class="tile ${due ? '' : 'off'}" ${due ? 'onclick="startReview()"' : 'disabled'}><span class="e">🔁</span>${TT('Review', 'Nwo')}<small>${due || ''}</small></button>
     <button class="tile" onclick="go('memory',{})"><span class="e">🧩</span>${TT('Memory', 'Par')}</button>
     <button class="tile" onclick="go('duel',{})"><span class="e">🤝</span>${TT('Two players', 'Ji ariyo')}</button>
     <button class="tile" onclick="go('list',{k:'D'})"><span class="e">💬</span>${TT('Dialogues', 'Wuoyo')}</button>
@@ -270,7 +270,7 @@ VIEWS.helper = app => {
 VIEWS.learners = app => {
   app.innerHTML = `<button class="small-link back" onclick="adultMenu()">‹ ⚙️</button><h2>${tone('👥')} Learners</h2>
    ${S.profiles.map(p => { const cs = p.checks || [];
-     return `<div class="dr lrn"><span class="dp">${p.av}</span><span class="dt"><b>${esc(p.name || '–')}</b><span class="lday">☀️<span class="hday">${sunDots(todayN(p))}</span> · 🔁 ${dueItems(p).length}</span><i>${p.seeds || 0} 🌱 · ${Object.keys(p.stars).length} lessons · ${mastered(p)} words · ${p.dir === 'en' ? 'learns English' : 'learns Dholuo'}</i>
+     return `<div class="dr lrn"><span class="dp">${p.av}</span><span class="dt"><b>${esc(p.name || '–')}</b><span class="lday">☀️<span class="hday">${sunDots(todayN(p))}</span> · 🔁 ${reviewDue(p).length}</span><i>${p.seeds || 0} 🌱 · ${Object.keys(p.stars).length} lessons · ${mastered(p)} words · ${p.dir === 'en' ? 'learns English' : 'learns Dholuo'}</i>
        ${cs.slice(-3).reverse().map(c => `<small>${new Date(c.at).toLocaleDateString()}: ${chkLine(c)}</small>`).join('')}
        ${p.dir === 'en' ? `<button class="btn chkb" onclick="startCheck('${p.id}')">📏 Reading check</button>` : ''}</span>
        <button class="spk sm more" onclick="pMenu('${p.id}')" aria-label="More">⋯</button></div>`; }).join('') || '<p class="note">none yet</p>'}
@@ -290,7 +290,7 @@ VIEWS.legend = app => {
      <p><b>🪴</b><span>Seeds grow the child's plant: the first 🌱 sprout after ${SEEDS.sprout} seeds (about 9 lessons), then one step every ${SEEDS.stage} seeds (about 40 lessons): 🌿 → 🪴 → 🌳 → 🌳🍊 → forest.</span></p>
      <p><b>🌳</b><span>On the first screen, “Pamoja” adds up the seeds of all children on this device.</span></p>
      <p><b>☀️</b><span>Today's goal: 3 lessons. Each dot is one lesson done today. Nothing else counts across days: a missed day costs nothing.</span></p>
-     <p><b>🔁</b><span>Review: words and letters that are due to be practised again today (spaced repetition: what a child knows well comes back after longer breaks, what was hard comes back sooner).</span></p>
+     <p><b>🔁</b><span>Review: words and letters that are due to be practised again today (spaced repetition: what a child knows well comes back after longer breaks, what was hard comes back sooner). Only tasks the child can already do: before stage C pictures and sound, and Dholuo words made of letters it has learnt.</span></p>
      <p><b>⭐</b><span>Stars: 1–3 per lesson, depending on right answers. In reading and writing, 2 stars are needed to move on.</span></p>
      <p><b>📚</b><span>Known well: words and letters the child answered right on several different days.</span></p>
      <p><b>✅</b><span>Lessons done.</span></p>

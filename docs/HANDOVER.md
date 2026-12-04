@@ -169,6 +169,13 @@ MD/                  Philipp's private notes, git-ignored
   and `memory` keep the bottom bar (Play active), dialogues and stories have a ✕ top left, the dictionary opened from
   the helper area has “‹ Helpers” (`tests/test_header_adults.py` checks every screen).
 - **Spaced repetition** for words and letters: box 0–6, intervals 0/1/2/4/8/16/32 days, right → up, wrong → down.
+- **The review 🔁 only asks what the child can already do** (issue #20), never by the item alone. One rule,
+  `reviewModes(p, it)` in app_session.js (`canDo(p)` says what the child can do): a learner of English before stage C
+  (B2 not passed) gets hear → tap the picture (`a>p`) and, for words made of letters whose lesson it passed, the Dholuo
+  reading tasks (`n>p`, `p>n`, `kb`; choices only words it can read). English text and spelling (`n>t`, `a>t`, `p>t`, `sp`)
+  only from stage C on, and always for learners of Dholuo. Letters (`lt`) and English letters (`abc`) come back as in
+  their lessons. `reviewDue(p)` = due and solvable: the number on 🔁 (path, Play, Learners). Other due words wait
+  (keep their date) until the child can solve them; with nothing solvable there is no 🔁 on the path and the Play tile is off.
 - **Reading check** modelled on EGRA (the Early Grade Reading Assessment used in Kenya): correct per minute for letter
   sounds, words, sentences, plus 4 spelling words. Stored per child with date.
 - **Small letters before capitals** in early booklets on purpose (capitals are taught later).
@@ -187,7 +194,7 @@ MD/                  Philipp's private notes, git-ignored
 | 💧 | “you kept going”: +1 🌱 per item answered wrong and then right on its re-ask in the same lesson, shown small on the result screen (tap = bubble). No bonus when more than half of the lesson's answers were wrong taps on a choice less than 1 s after it appeared (guessing); never a penalty. |
 | ☀️ ●●● | today's goal: 3 lessons, in the header (tap = bubble). When the third is done, the result screen shows a rising ☀️ 🎉 3/3 (▶ still goes on). Nothing else counts across days: no streaks (removed in #63, so a missed day never costs anything). |
 | ▶ / 🛤️ (result screen) | ▶ starts the next unlocked lesson (B/B2: only once passed, otherwise ↻ pulses). The white pill “🛤️ Yo / Path” below, with the same word as the bottom bar, goes back to the path. |
-| 🔁 N | words and letters due for review today; tap = review session (max 12, up to 4 letters). |
+| 🔁 N | words and letters due for review today that this child can solve (#20: before stage C only pictures, sound and the Dholuo it can read); tap = review session (max 12, up to 4 letters). |
 | ⭐ | stars, 1–3 per lesson (best result counts). |
 | 📚 | “known well”: items in box ≥ 3, i.e. answered right on several different days. |
 | ✅ | lessons done (at least one star). |

@@ -87,3 +87,38 @@ def test_answers_are_counted_per_skill(page):
     read = r['read']
     assert read['n'] > 50 and read['ok'] == r['right']['read']['ok'] and read['last'] == '0' * 50    # only the recent answers are kept
     assert r['en']['n'] > 0 and r['saved']
+
+# Daily review 🔁 (issue #20): tasks only in modes the child can already do.
+REVIEW = """([start, letters, n]) => {ctx={av:'🦁'};mkP('en',start);const p=P();
+  (letters==='all'?LIT_SEQ:letters).forEach(l=>p.stars[PATH.find(u=>u.kind==='LT'&&u.l===l).id]=3);
+  KIND.w.slice(0,300).forEach(it=>p.prog[it.id]={b:0,d:0});
+  const can=canDo(p),ex=[];for(let i=0;i<n;i++)reviewSession(p).forEach(e=>ex.push(e));
+  return {en:can.en,due:reviewDue(p).length,ex:ex.map(e=>({t:e.t,m:e.mode||'',spell:!!e.spell,luo:e.it?luoOf(e.it):'',read:e.it?LG(luoOf(e.it)).every(g=>can.K.has(g)):false}))}}"""
+
+def test_review_stage_a_child_only_hears_and_taps_pictures(page):
+    r = page.evaluate(REVIEW, ['A', [], 20])
+    assert not r['en'] and r['due'] > 0 and r['ex']
+    assert {(e['t'], e['m']) for e in r['ex']} == {('pick', 'a>p')}
+    # no voice for the words: nothing solvable is due, so no 🔁 on the path and an empty Play tile
+    page.evaluate("()=>{S.set.entts=false;go('home')}"); page.wait_for_timeout(100)
+    assert page.evaluate("()=>reviewDue(P()).length") == 0 and page.locator('#app .due').count() == 0
+    page.evaluate("()=>go('games')"); page.wait_for_timeout(100)
+    assert page.locator('#app .tile.off[disabled]').count() == 1
+
+def test_review_stage_b_child_reads_only_dholuo_it_knows(page):
+    r = page.evaluate(REVIEW, ['B', ['a', 'm', 'o', 't', 'i', 'k', 'u', 'n', 'l', 'e', 'p', 'r'], 30])
+    modes = {e['m'] for e in r['ex'] if e['t'] == 'pick'}
+    assert not r['en'] and not any(e['spell'] for e in r['ex'])
+    assert modes <= {'a>p', 'n>p', 'p>n'} and {'n>p', 'p>n'} & modes
+    assert all(e['read'] for e in r['ex'] if e['t'] == 'kb' or e['m'] in ('n>p', 'p>n'))
+
+def test_review_b2_child_still_gets_no_english_text(page):
+    r = page.evaluate(REVIEW, ['B', 'all', 20])
+    assert not r['en'] and {e['m'] for e in r['ex'] if e['t'] == 'pick'} <= {'a>p', 'n>p', 'p>n'}
+    assert not any(e['t'] == 'arr' for e in r['ex'])
+
+def test_review_c_child_may_get_every_mode(page):
+    r = page.evaluate(REVIEW, ['C', [], 30])
+    modes = {e['m'] for e in r['ex'] if e['t'] == 'pick'}
+    assert r['en'] and {'a>p', 'n>t', 'a>t', 'p>t'} <= modes and any(e['spell'] for e in r['ex'])
+    assert page.evaluate("()=>reviewModes(P(),I('ani_dog'))").count('n>t') == 1

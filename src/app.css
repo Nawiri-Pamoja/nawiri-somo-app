@@ -89,7 +89,7 @@ body.full header,body.full #nav{display:none!important}body.full main{padding:0;
 .story{display:grid;gap:10px;margin-bottom:16px}.story button{background:#fff;border-radius:18px;padding:12px 16px;text-align:left;box-shadow:0 3px 0 var(--line)}
 /* games */
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}.tile.used{visibility:hidden}
-.grid .tile{background:#fff;border-radius:22px;padding:14px 8px;font-size:19px;min-height:130px;box-shadow:0 5px 0 var(--line);border:0}.grid .e{display:block;font-size:50px}
+.grid .tile{background:#fff;border-radius:22px;padding:14px 8px;font-size:19px;min-height:130px;box-shadow:0 5px 0 var(--line);border:0}.grid .tile.off{opacity:.45}.grid .e{display:block;font-size:50px}
 .mem{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.mc{aspect-ratio:1;background:var(--green);color:#fff;border-radius:18px;font-size:34px;font-weight:800;display:grid;place-items:center;text-align:center;padding:4px}
 .mc.up{background:#fff;color:var(--ink);font-size:clamp(15px,4vw,22px);border:3px solid var(--line)}.mc.done{background:#d7f3e1}.mce{display:block;font-size:34px}
 .duel{height:100vh;display:flex;flex-direction:column}.dside{flex:1;padding:10px 14px;display:flex;flex-direction:column;justify-content:center;gap:8px;text-align:center}.dside.flip{transform:rotate(180deg);background:#eef6fb}
