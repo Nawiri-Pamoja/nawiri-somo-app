@@ -146,6 +146,16 @@ MD/                  Philipp's private notes, git-ignored
   they are mb, nd, nj or consonant + w/y. Other words (*mtoka*, *kudni*) get letter tiles instead.
 - **Picture-based checks work without audio.** Children know the Dholuo names of pictures, so first-sound and
   read-and-choose-the-picture tasks work even before recordings exist.
+- **Only clear pictures where a child reads or hears a first sound and taps a picture** (issue #25). `kidPic(it)` in
+  app_write.js, used by `decWords(…, true)` (so also by the review 🔁 via `canDo(p).rd`, the `read` level of the games and
+  the reading check), `firstSound()`, `reviewModes()` and `gameSetup()`. Out: decoration pictures (`~`), the topics in
+  `KID_OFF` (`num` digits, `gram`, `time`, `math`, `tech`) and every picture shared by words with different Dholuo names
+  (`sharedPics()`, computed from the data and helpers' corrections, words of `KID_OFF` do not count; today 🧍🏿 del/chung',
+  🧔🏿 baba/yie tik, 😢 kuyo/pi wang', 🍽️ chiemo/san, 🧹 oywech/yweyo, 🧼 sabun/luoko, 📖 buk/somo). The data field `kid`
+  (`📖|book|buk|kid`, set only on the Dholuo super-helper's word) brings a word back. A letter lesson with fewer than 3
+  clear picture words keeps the drills of the few words it has (the other pictures to tap are clear ones too) and gets
+  an extra “find the letter” task and syllables. Booklets are not filtered: their pictures belong to sentences, not to
+  topic words. Own pictures for such words: #75.
 - **Mastery.** In stages B/B2 a lesson counts with 2 of 3 stars (stars: ≥90 % right = 3, ≥70 % = 2, else 1); after 3 tries
   it opens anyway – nobody gets stuck. “Tem kendo! 💪🏿” instead of failure.
 - **One profile = one learning path** (issue #21, decided in #19). Direction (`p.dir`) and start stage (`p.start`) are

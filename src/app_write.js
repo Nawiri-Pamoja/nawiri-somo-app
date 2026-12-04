@@ -160,9 +160,20 @@ function sylTiles(w) { const sy = syllab(w);
   return sy.length >= 2 && sy.every(p => { const g = LG(p); return g.length < 2 || isV(g[0]) || isV(g[1]) || g[1] === 'w' || g[1] === 'y' || ['mb', 'nd', 'nj'].includes(g[0] + g[1]); }) ? sy : null; }
 /* a sure Dholuo word the child can read with the letters in K (a Set) */
 const decodable = (it, K) => { const l = luoOf(it); return !!l && !!(it.sure || S.edits[it.id]) && /^[a-z']+$/i.test(l) && l.length <= 9 && it.topic !== 'cvc' && LG(l).every(g => K.has(g)); };
+/* Issue #25: a picture every small child names with this one Dholuo word. Only such pictures are used where a child
+   reads a word or hears a first sound and taps the picture (letter lessons, reviews, games, reading check).
+   Out: decoration pictures (~), the topics in KID_OFF (digits, small words, time, maths, computer) and every picture shared
+   by words with different Dholuo names (🧹 oywech/yweyo; words of those topics do not count, a stage-B child never meets them) – computed, so it stays right when the data or a helper's
+   correction changes. The data flag "kid" (set only by the Dholuo super-helper, data_words.js) overrides this. */
+const KID_OFF = ['num', 'gram', 'time', 'math', 'tech'];
+function sharedPics() {
+  const m = {}; KIND.w.forEach(it => { const l = luoOf(it).trim().toLowerCase(); if (it.picOk && l && !KID_OFF.includes(it.topic)) (m[it.pic] = m[it.pic] || new Set()).add(l); });
+  return new Set(Object.keys(m).filter(p => m[p].size > 1));
+}
+const kidPic = (it, shared) => !!it && it.picOk && (!!it.kid || (!KID_OFF.includes(it.topic) && !(shared || sharedPics()).has(it.pic)));
 function decWords(known, pics) {
-  const K = new Set(known);
-  return KIND.w.filter(it => (!pics || it.picOk) && decodable(it, K)).filter((it, i, a) => a.findIndex(x => luoOf(x) === luoOf(it)) === i);
+  const K = new Set(known), sh = pics && sharedPics();
+  return KIND.w.filter(it => (!pics || kidPic(it, sh)) && decodable(it, K)).filter((it, i, a) => a.findIndex(x => luoOf(x) === luoOf(it)) === i);
 }
 const sylItem = s => I('syl_' + slug(s));
 const lsound = l => isV(l) ? sylItem(l) : sylItem(l + 'a');
@@ -174,8 +185,8 @@ const W = (text, lvl, o) => Object.assign({t: 'write', text, lvl}, o || {});
 /* ---------- lesson builders ---------- */
 function pwSession(u) { const q = []; u.shapes.forEach(s => { q.push({t: 'write', shape: s, text: s, lvl: 1}); q.push({t: 'write', shape: s, text: s, lvl: 2, noDemo: true}); }); return q; }
 function firstSound(l, n) {
-  const kw = I(KEYW[l]), all = [kw].concat(decWords(LIT_SEQ, true), KIND.w.filter(it => it.picOk && it.sure && /^[a-z']+$/i.test(luoOf(it)))).filter((it, i, a) => it && it.picOk && it.topic !== 'pl' && a.indexOf(it) === i);
-  const yes = [kw].filter(x => x && x.picOk && LG(luoOf(x))[0] === l).concat(shuffle(all.filter(it => LG(luoOf(it))[0] === l))).filter((x, i, a) => a.indexOf(x) === i),
+  const sh = sharedPics(), kw = I(KEYW[l]), all = [kw].concat(decWords(LIT_SEQ, true), KIND.w.filter(it => it.sure && /^[a-z']+$/i.test(luoOf(it)))).filter((it, i, a) => it && kidPic(it, sh) && it.topic !== 'pl' && a.indexOf(it) === i);
+  const yes = [kw].filter(x => x && kidPic(x, sh) && LG(luoOf(x))[0] === l).concat(shuffle(all.filter(it => LG(luoOf(it))[0] === l))).filter((x, i, a) => a.indexOf(x) === i),
     no = shuffle(all.filter(it => LG(luoOf(it))[0] !== l && LG(luoOf(it))[0] !== (LOOKALIKE[l] || '')[0])).filter((x, i, a) => a.findIndex(y => y.pic === x.pic) === i);   // distinct items and pictures
   return yes.slice(0, n).map((it, k) => ({t: 'ch', kind: 'first', l, it, opts: shuffle([it].concat(no.filter(x => x.pic !== it.pic).slice(k * 2, k * 2 + 2))), ans: it.id}));
 }
@@ -184,10 +195,10 @@ function findEx(l, known) {
   const others = []; for (let i = 0; others.length < 8; i++) others.push(pool.length ? pool[i % pool.length] : 'o');
   return {t: 'find', l, cells: shuffle([l, l, l, l].concat(others))};
 }
-function wordDrills(words, q, n) {
+function wordDrills(words, q, n, pics) {   // pics: the pictures to choose from (default: the words themselves)
   shuffle(words).slice(0, n).forEach((it, i) => {
     q.push({t: 'meet', it, read: true});
-    q.push(pk(it, 'n>p', words, 3, 1));
+    q.push(pk(it, 'n>p', pics || words, 3, 1));
     const sy = sylTiles(luoOf(it));
     if (sy && i % 2 === 0) q.push({t: 'arr', it, lang: 'luo', spell: true, parts: sy, extra: 'syl', known: words.known});
     else if (LG(luoOf(it)).length >= 2) q.push(Object.assign(arrSpell(it, 'luo'), {known: words.known}));
@@ -206,7 +217,16 @@ function letterSession(u) {
     shuffle(sy.filter(s => LG(s.luo).includes(l))).slice(0, 3).forEach(s => q.push(pk(s, 'la>n', sy))); }
   q.push(W(l, 3, {lt: ltId(l)}));
   const words = decWords(known, true).filter(it => LG(luoOf(it)).includes(l)); words.known = known;
-  wordDrills(words.sort((a, b) => luoOf(a).length - luoOf(b).length), q, 4);
+  words.sort((a, b) => luoOf(a).length - luoOf(b).length);
+  if (words.length >= 3) wordDrills(words, q, 4);
+  else {   // #25: fewer than 3 clear picture words. Never a bad picture: the few words keep their drills, but the other
+           // pictures to choose from are clear ones too (they are only looked at, not read); and tasks without a picture
+    const sh = sharedPics(), clear = shuffle(KIND.w.filter(it => kidPic(it, sh) && it.topic !== 'pl' && luoOf(it))).filter((x, i, a) => a.findIndex(y => y.pic === x.pic) === i);
+    if (words.length) wordDrills(words, q, 4, words.concat(clear.slice(0, 6)));
+    q.push(Object.assign(findEx(l, known), {lt: ltId(l)}));
+    if (canSyl() && cons.length && vow.length) { const sy = [].concat(...cons.map(c => vow.map(v => sylItem(c + v)))).filter(Boolean);
+      shuffle(sy.filter(s => LG(s.luo).includes(l))).slice(0, 2).forEach(s => q.push(pk(s, 'la>n', sy))); }
+  }
   const syl = isV(l) ? (cons.length ? cons[cons.length - 1] + l : null) : (vow.length ? l + vow[vow.length - 1] : null);
   if (syl) q.push(W(syl, 2));
   const short = words.filter(it => luoOf(it).length <= 5)[0]; if (short) q.push(W(luoOf(short), 2, {it: short}));
@@ -224,7 +244,7 @@ function reviewLit(u) {
   fresh.forEach(l => q.push(Object.assign(findEx(l, known), {lt: ltId(l)})));
   fresh.forEach(l => q.push(W(l, 3, {lt: ltId(l)})));
   const fw = shuffle(words.filter(it => LG(luoOf(it)).some(g => fresh.includes(g)))).concat(shuffle(words)).filter((x, i, a) => a.indexOf(x) === i).slice(0, 8);
-  if (fw.length >= 2) {
+  if (fw.length >= 3) {   // #25: picture tasks only with at least 3 clear picture words, otherwise the syllables below
     fw.slice(0, 4).forEach(it => q.push(pk(it, 'n>p', fw, Math.max(3, Math.min(4, fw.length)), 1)));
     fw.slice(0, 4).forEach(it => q.push(pk(it, 'p>n', fw, Math.max(2, Math.min(4, fw.length)), 1)));
     fw.filter(it => sylTiles(luoOf(it))).slice(0, 2).forEach(it => q.push({t: 'arr', it, lang: 'luo', spell: true, parts: sylTiles(luoOf(it)), extra: 'syl', known}));

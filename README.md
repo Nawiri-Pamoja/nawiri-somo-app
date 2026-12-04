@@ -84,6 +84,8 @@ so helpers can see over weeks whether a child is really learning to read.
 Which words a lesson uses is computed from the letters a child has learned: every task where the child has to read
 uses only letters already learned. Words shown as feedback after an answer (like the word under each picture after a
 first-sound task) may contain any letter. Every word a native speaker corrects or adds becomes reading material automatically.
+Pictures in these tasks are only ones a small child names with one Dholuo word: no digits, small words, time, maths or
+computer words, and no picture that stands for two different Dholuo words (🧹 *oywech* / *yweyo*).
 
 ### English letters and first English reading (stage B2)
 

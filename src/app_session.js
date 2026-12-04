@@ -77,7 +77,7 @@ function sessionFor(u) {
    or for learners of Dholuo (dir 'luo'). Letters (lt) and English letters (abc) come back as in their own lessons. */
 function canDo(p) {
   const en = p.dir !== 'en' || frontier(p) >= firstIdx('C'), keys = p.dir !== 'en' ? [] : en ? LIT_SEQ.slice() : LIT_SEQ.filter(l => PATH.some(u => u.kind === 'LT' && u.l === l && passed(p, u)));
-  return {en, keys, K: new Set(keys), rd: keys.length ? decWords(keys, true) : []};    // rd: picture words it can read (the choices)
+  return {en, keys, K: new Set(keys), rd: keys.length ? decWords(keys, true) : [], sh: sharedPics()};    // rd: picture words it can read (the choices); sh: unclear pictures (#25)
 }
 function reviewModes(p, it, can) {
   can = can || canDo(p);
@@ -86,7 +86,7 @@ function reviewModes(p, it, can) {
   if (it.kind !== 'w') return can.en ? ['txt'] : [];
   const m = [];
   if (it.picOk && canT(it)) m.push('a>p');
-  if (p.dir === 'en' && it.picOk && can.rd.length >= 3 && decodable(it, can.K)) m.push('n>p', 'p>n', 'kb');
+  if (p.dir === 'en' && kidPic(it, can.sh) && can.rd.length >= 3 && decodable(it, can.K)) m.push('n>p', 'p>n', 'kb');   // #25: only clear pictures
   if (can.en) { m.push('a>t'); if (nText(it)) m.push('n>t'); if (it.picOk) m.push('p>t'); if (spellable(it, p.dir)) m.push('sp'); }
   return m;
 }

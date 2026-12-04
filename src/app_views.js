@@ -114,7 +114,7 @@ function gameSetup(p, game) {
   const can = canDo(p), uniq = f => (it, i, a) => a.findIndex(x => f(x) === f(it)) === i;
   const met = Object.keys(p.prog).map(I).filter(it => it && it.kind === 'w' && luoOf(it) && it.en.length < 16);
   if (can.en) return {lv: 'en', pool: met};
-  const read = can.rd.length >= 3 ? met.filter(it => it.picOk && decodable(it, can.K)).filter(uniq(luoOf)).filter(uniq(it => it.pic)) : [];
+  const read = can.rd.length >= 3 ? met.filter(it => kidPic(it, can.sh) && decodable(it, can.K)).filter(uniq(luoOf)).filter(uniq(it => it.pic)) : [];
   if (read.length >= GAME_MIN) return {lv: 'read', pool: read};
   return {lv: 'hear', pool: met.filter(it => it.picOk && (game !== 'duel' || canT(it))).filter(uniq(it => it.pic))};   // the duel is played by ear: only words with a voice
 }
