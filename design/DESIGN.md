@@ -1,10 +1,12 @@
-<!-- Copy of the design system "Nawiri Pamoja" (claude.ai artifact, version 1796340556-f7b3, 4 Dec 2026).
+<!-- Copy of the design system "Nawiri Pamoja" (claude.ai artifact, version 1796342144-20e0, 4 Dec 2026).
      The design system is the source: change things there, then copy them here again (ask Claude: "sync the design system").
      Do not edit this copy by hand. -->
 
 > **For agents and developers (English summary).** This folder is a copy of the Nawiri Pamoja design system (in German below).
-> - `tokens.css` / `tokens.json` / `tokens.md`: colours, type, spacing, radius, press edges. `tokens.css` refers to font files
->   inside the design system (`../_blob/…`). Those paths do not exist here: the app must embed its own fonts (offline, one file).
+> - `tokens.json`: the colour list, type, spacing, radius and press edges. **This is the source for values.**
+> - `tokens.css`: **generated here** from `tokens.json` by `python3 tools/design_tokens.py` (a test checks it is up to date).
+>   Never copy `tokens.css` or `api/tokens.md` from the design system: those derived files there do not always update.
+>   It has no `@font-face`: the app must embed its own fonts (offline, one file).
 > - `logo/np-mark.svg`: the logo mark (book, person, seedling), 152 × 152.
 > - `icons/`: our own icons, once they are designed (see `icons/README.md`).
 > - **Rules that matter for the app:**
@@ -16,6 +18,8 @@
 > - **Missing icon? Do not improvise.** Open a GitHub issue with the label `design`: what it shows, where it appears (screen, word id),
 >   which emoji is there today, and whether it is a control icon or a picture icon.
 > - **Look & feel of the app is a proposal (v1).** Changes to the app's look go through issues labelled `design`.
+> - **Syncing** (for Claude): copy `project/README.md` → `DESIGN.md` (this header on top), `project/tokens.json` → `tokens.json`, logos and icons;
+>   then run `tools/design_tokens.py`. Check that `tokens.json` holds the logo colours (e.g. `brand-blue` #1c75b8).
 
 # Nawiri Pamoja
 
@@ -99,7 +103,7 @@ Die App zeigt heute rund **445 verschiedene Emoji**: etwa 86 in der Bedienung, d
 - **Aus dem Alltag in Boro:** Ziege, Mangobaum, Boda-Boda, Schuluniform, Brunnen, Lehmziegelhaus, Ugali, Victoriasee. Tiere, Dinge und Menschen so, wie die Kinder sie kennen.
 - **Menschen** mit dunkler Haut (`illu-skin`), rundem Kopf wie im Logo und einfachem, freundlichem Gesicht (zwei Punkte, ein Bogen).
 - **Auf 48px erkennbar.** Ein Motiv, keine Szenen, keine Schrift im Bild.
-- **Dateien:** SVG, `viewBox` 0 0 96 96 (bzw. 48), Farben als `fill`-Attribut, kein `<style>`, keine Schrift. Dateiname auf Englisch in Kleinbuchstaben wie die Wort-ID der App (`animal_goat.svg`).
+- **Dateien:** SVG, `viewBox` 0 0 96 96 (bzw. 48), Farben als `fill`-Attribut, kein `<style>`, keine Schrift. Dateiname auf Englisch in Kleinbuchstaben wie die Wort-ID der App (`ani_goat.svg`) oder nach der Aufgabe des Bedien-Icons (`ui/settings.svg`).
 
 ## Bewegung (Vorschlag)
 
@@ -115,7 +119,7 @@ Die App zeigt heute rund **445 verschiedene Emoji**: etwa 86 in der Bedienung, d
 ## Zusammenarbeit (für Menschen und Agenten)
 
 - **Hier ist die Quelle.** Farben, Regeln, Logos und fertige Icons liegen in diesem Design System. Wer etwas gestaltet oder baut, liest zuerst dieses README.
-- **Im Repo liegt eine Kopie** für Agenten ohne Zugriff hierauf: `design/` mit `DESIGN.md`, `tokens.css` und `icons/` (geplant).
+- **Im Repo liegt eine Kopie** für Agenten ohne Zugriff hierauf: `design/` mit `DESIGN.md`, `tokens.json`, `tokens.css`, `logo/` und `icons/`. Abgleich: Claude im Design-System-Chat bitten („sync the design system“); `tokens.css` wird dabei aus `tokens.json` erzeugt.
 - **Fehlt ein Icon, wird es nicht improvisiert.** Wer es braucht, schreibt ein GitHub-Issue mit dem Label `design`: Was soll es zeigen? Wo erscheint es (Bildschirm, Wort-ID)? Welches Emoji steht dort heute? Bedien- oder Bild-Icon? Die Icons werden hier gestaltet und per Pull Request ins Repo gebracht.
 - **Neue Bildschirme** (z. B. Keimling-System, Einstellungen) erst als Entwurf gegen dieses System, dann bauen.
 

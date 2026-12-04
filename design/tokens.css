@@ -1,42 +1,38 @@
-/* Nawiri Pamoja — generated from tokens.json */
-:root, [data-theme="light"] {
-  --brand-blue: #0f76ba; /* Logo-Blau (Figur, Kopf, oberer Buchrand). Markenfarbe Nr. 1 für Logo, Überschriften im Marketing, Icon-Konturen. Weiß darauf 4.9:1 – auch für Text ok. */
-  --brand-orange: #f89c35; /* Logo-Orange (Buchseiten, Tagline). Nur Flächen, Akzente und Icons – NIE als Textfarbe auf hellem Grund (2.0:1) und kein weißer Text darauf (2.1:1); dunkle Schrift (ink) darauf geht (6.7:1). */
-  --brand-leaf: #2eb455; /* Logo-Hellgrün (obere Blattbänder). Fläche und Icon-Füllung; kein Text darauf oder damit (Weiß 2.7:1). */
-  --brand-green: #15a04a; /* Logo-Tiefgrün (Stiel, untere Blattbänder). Fläche und Icon-Füllung; weißer Text nur ab 24px (3.4:1). */
-  --green: #138a40; /* App-Primärfarbe (src/app.css --green): Header, Hauptbuttons, aktive Chips, theme_color im Manifest. Weiß darauf 4.43:1 – knapp unter 4.5, also Buttontext fett und ≥ 18px halten. */
-  --green-deep: #0d6a30; /* App --green-d: Druckkante unter grünen Buttons, Titeltext (.tt) und aktive Navigation. Auf cream 6.4:1. */
-  --sun: #f79c34; /* App --sun: 'Los!'-Button, aktueller Lernschritt, Sonnen-Ziel. HINWEIS: die App setzt heute weißen Text darauf (2.15:1, fällt durch) – besser ink darauf (6.7:1). */
-  --sun-deep: #c97a1c; /* Druckkante unter dem sun-Button (.go). */
-  --clay: #c9502c; /* App --clay: Dholuo-Wörter (.nt, .opt.luo), Warn-Button. Auf Weiß 4.5:1, auf cream 4.26:1 – auf cream nur ab 24px oder fett. */
-  --clay-deep: #8f3518; /* Druckkante unter dem clay-Button (.btn.warn). */
-  --sky: #1175b9; /* App --sky: Buchstaben-Glyphen, Fälligkeits-Badges, englische Bildwörter. Weiß darauf 4.9:1. */
-  --ok: #2e9e5b; /* App --ok: richtig, erledigt, Fortschrittsbalken. Nur als Rand, Balken oder Icon – Weiß darauf 3.4:1. */
-  --bad: #d64545; /* App --bad: falsch (sanft!), Aufnahme läuft. Nie strafend groß einsetzen – nur Rand oder Schütteln. Weiß darauf 4.38:1. */
-  --surface-cream: #fff8ea; /* App-Seitenhintergrund (--cream, background_color im Manifest). */
-  --surface-card: #ffffff; /* Karten, Buttons zweiter Ordnung, Navigation. */
-  --surface-web: #fbf8f1; /* Website-Hintergrund (theme-color von nawiri-pamoja.org). */
-  --surface-paper: #fffdf6; /* Schreibfläche beim Nachspuren (.tr canvas). */
-  --tint-green: #e4f4e9; /* Grüne Tönung: Dorf-Banner, Sprech-Buttons, erledigte Knoten. */
-  --tint-sun: #fff3df; /* Sonnen-Tönung: ausgewählte Antwort, aktive Stufe, Schlüsselwort. */
-  --tint-clay: #fbe3da; /* Clay-Tönung: Dholuo-Sprechbutton, Aufnahme-Button. */
-  --tint-sky: #dcecf8; /* Blau-Tönung: eigene Aufnahme abspielen. */
-  --tint-ok: #d7f3e1; /* Hintergrund einer richtigen Antwort. */
-  --tint-bad: #fbdcdc; /* Hintergrund einer falschen Antwort. */
-  --tint-tag: #fde7c7; /* Tag- und Stift-Hintergrund; Text darauf in ink-tag (5.65:1). */
-  --ink: #2b2a26; /* Text auf surface-cream (13.6:1) und auf allen Tönungen; auch Text auf sun/brand-orange. */
-  --ink-muted: #6b665a; /* Hinweistext (.note), Links: auf cream 5.4:1. */
-  --ink-faint: #9b937f; /* Überspringen-Pfeil, 'keine Stimme'. 2.9:1 auf cream – nur für große oder nebensächliche Zeichen. */
-  --ink-tag: #8a4b00; /* Text auf tint-tag (5.65:1). */
-  --line: #eadfc6; /* App --line: Ränder, Trenner, Druckkante unter weißen Karten und Buttons, leere Fortschrittsbalken. */
-  --line-strong: #c9bfa5; /* Platzhalter und Silbenzeilen (.ph, .ns). 1.8:1 auf Weiß – nur Deko, kein lesewichtiger Text. */
-  --press-line: 0 4px 0 #eadfc6; /* Weiße Buttons, Chips, Kacheln, Avatare. */
-  --press-card: 0 5px 0 #eadfc6; /* Lernkarten und Lernpfad-Knoten. */
-  --press-green: 0 4px 0 #0d6a30; /* Grüner Hauptbutton. */
-  --press-sun: 0 6px 0 #c97a1c; /* Großer 'Los!'-Button. */
-  --press-clay: 0 4px 0 #8f3518; /* Warn-Button. */
-}
+/* Nawiri Pamoja — generated from tokens.json by tools/design_tokens.py. Do not edit by hand.
+   No @font-face here: the app embeds its own fonts (offline, one file). */
 :root {
+  --brand-blue: #1c75b8; /* Logo-Blau (Vektorwert aus der Logo-SVG). Markenfarbe Nr. 1: Wortmarke, Logo, Überschriften im Marketing. In der App die Farbe für ORIENTIERUNG: Navigation, Kopfleiste, Auswahl. Weiß darauf 4.9:1. */
+  --brand-orange: #f89c36; /* Logo-Orange (Buchseiten, Tagline). In der App die Farbe für JETZT und BELOHNUNG: aktueller Schritt, 'Los!'-Button, Sterne, Sonne. Nur Fläche oder Icon – Text darauf in ink (6.7:1), nie weiß (2.1:1), nie als Textfarbe. */
+  --brand-leaf: #2bb454; /* Logo-Hellgrün (obere Blattbänder). Fläche und Icon-Füllung, Wachstum. Kein Text darauf oder damit (Weiß 2.7:1). */
+  --brand-green: #129e49; /* Logo-Tiefgrün (Stiel, untere Blätter). Fläche und Icon-Füllung. Weißer Text nur ab 24px fett (3.5:1) – für Buttons green nehmen. */
+  --blue-deep: #155a8c; /* Dunkles Blau: Druckkante unter blauen Buttons, blauer Text auf tint-blue (6.4:1), Weiß darauf 7.3:1. */
+  --green: #0f7a3b; /* UI-Grün für Buttons mit weißem Text (5.4:1): Weiter, Fertig, Richtig. Abgeleitet von brand-green, dunkler damit es lesbar bleibt. */
+  --green-deep: #0b5c2c; /* Druckkante unter grünen Buttons; grüne Titel und Lernwörter auf surface (7.7:1). */
+  --orange-deep: #c9711a; /* Druckkante unter orangen Buttons. Kein Text. */
+  --orange-text: #a65a0a; /* Orange, wenn es Text sein muss (4.8:1 auf surface, 4.6:1 auf tint-orange). */
+  --clay: #b5462a; /* Rote Erde von Siaya: Farbe für DHOLUO-Wörter und -Sprechbuttons (5.1:1 auf surface). Vorschlag. */
+  --bad: #c63d3d; /* Falsch / Achtung – sanft einsetzen: Rand, Schütteln, kleines Icon. Weiß darauf 5.1:1. */
+  --surface: #fbf8f1; /* Seitenhintergrund – derselbe warme Ton wie die Website (theme-color von nawiri-pamoja.org). */
+  --surface-card: #ffffff; /* Karten, Kacheln, zweite Buttons, Navigation. */
+  --tint-green: #edf8f0; /* Helles Grün aus dem Logo-Blatt der Designerin: richtige Antwort, erledigt, Info-Flächen. */
+  --tint-blue: #e7f2f8; /* Helles Blau aus dem Logo-Blatt der Designerin: Auswahl, Hinweise, englische Sprechbuttons. */
+  --tint-orange: #fff1dc; /* Helles Orange: aktueller Schritt, Hervorhebung, Belohnungs-Flächen. */
+  --tint-clay: #fbe3da; /* Helles Clay: Dholuo-Sprechbutton. Text darauf in ink (klein) oder clay ab 18px fett (4.4:1). */
+  --tint-bad: #fbdcdc; /* Hintergrund einer falschen Antwort (nur zusammen mit Rand in bad). */
+  --ink: #2b2a26; /* Text: auf surface 13.5:1, auf allen Tönungen und auf brand-orange. */
+  --ink-muted: #6b665a; /* Nebentext, Hinweise (5.4:1 auf surface). */
+  --line: #eadfc6; /* Ränder, Trenner, Druckkante unter weißen Karten, leere Balken. */
+  --illu-sun: #ffc83d; /* Illustrations-Palette (Vorschlag): Sonne, Licht, Mais, Bananen. Nur in Bildern und Icons, nie für UI-Flächen mit Text. */
+  --illu-earth: #d9734e; /* Illustrations-Palette: Lehm, Ziegel, Erde, Hütten. */
+  --illu-wood: #8a5a34; /* Illustrations-Palette: Holz, Tiere (Ziege, Kuh), Körbe. */
+  --illu-skin: #6b3e26; /* Illustrations-Palette: Hautton der Figuren (passend zu tone() in der App, dunkelster Ton). */
+  --illu-sky: #9fd3f2; /* Illustrations-Palette: Himmel, Wasser, Victoriasee. */
+  --illu-stone: #a7a39a; /* Illustrations-Palette: Elefant, Stein, Metall, Wolken. */
+  --press-line: 0 4px 0 #eadfc6; /* Weiße Buttons, Chips, Kacheln, Avatare. */
+  --press-card: 0 5px 0 #eadfc6; /* Lernkarten und Pfad-Knoten. */
+  --press-green: 0 4px 0 #0b5c2c; /* Grüner Button (Weiter, Fertig). */
+  --press-blue: 0 4px 0 #155a8c; /* Blauer Button (Navigation, Auswahl bestätigen). */
+  --press-orange: 0 6px 0 #c9711a; /* Großer 'Los!'-Button und Belohnungen. */
   --space-xs: 4px; /* Abstand Icon zu Beschriftung, Navigationsinnenabstand. */
   --space-sm: 8px; /* Abstand zwischen Chips und Kacheln. */
   --space-md: 12px; /* Raster-Lücke zwischen Karten und Avataren. */
@@ -54,10 +50,10 @@
   --font-hand: NPHand, Nunito, system-ui, sans-serif;
   --text-wordmark: 400 64px/0.95 var(--font-display); /* Die Wortmarke und große Titel auf Plakaten, Covern, Splash-Screens. Immer in Großbuchstaben, wie im Logo. */
   --text-display-sm: 400 32px/1 var(--font-display); /* Kurze Display-Wörter: App-Name, Abschnittstitel auf Postern. Höchstens 2–3 Wörter. */
-  --text-tagline: 700 16px/1.2 var(--font-sans); /* Tagline unter dem Logo, in brand-orange auf Weiß nur ab 24px – sonst in brand-blue oder ink. */
-  --text-title: 800 40px/1.15 var(--font-sans); /* Lernwort auf der Karte (.tt, clamp 28–44px), in green-deep. */
+  --text-tagline: 700 16px/1.2 var(--font-sans); /* Tagline unter dem Logo. In brand-orange nur so groß wie im Logo neben der Wortmarke; allein stehend in orange-text, brand-blue oder ink. */
+  --text-title: 800 40px/1.15 var(--font-sans); /* Lernwort auf der Karte (28–44px je nach Bildschirm), in green-deep oder blue-deep. */
   --text-heading: 800 24px/1.2 var(--font-sans); /* Seitenüberschrift (h2). */
-  --text-body: 400 18px/1.4 var(--font-sans); /* Grundschrift der App (body 18px). */
+  --text-body: 400 18px/1.4 var(--font-sans); /* Grundschrift: 18px, weil Kinder auf kleinen Handys lesen. */
   --text-label: 700 18px/1.2 var(--font-sans); /* Buttons und Antwortkarten. */
   --text-small: 600 15px/1.3 var(--font-sans); /* Hinweise, Chips, Fußnoten. */
   --text-nav: 700 14px/1.1 var(--font-sans); /* Beschriftung unter Navigations-Icons. */
@@ -124,67 +120,4 @@
   line-height: 1.1;
   font-weight: 700;
   letter-spacing: 0;
-}
-@font-face {
-  font-family: "Nunito";
-  src: url("../_blob/19157dfb8b74e0f61b3493983818187c") format("truetype");
-  font-weight: 900;
-  font-style: normal;
-  font-display: swap;
-}
-@font-face {
-  font-family: "Nunito";
-  src: url("../_blob/85dde72b538b4b37ce7d64be971a4a9c") format("truetype");
-  font-weight: 700;
-  font-style: normal;
-  font-display: swap;
-}
-@font-face {
-  font-family: "Nunito";
-  src: url("../_blob/8f9936ecc079677e4144e76f4bf75636") format("truetype");
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
-@font-face {
-  font-family: "Nunito";
-  src: url("../_blob/6c0ea37dcb9555562be2a57cff479752") format("truetype");
-  font-weight: 600;
-  font-style: normal;
-  font-display: swap;
-}
-@font-face {
-  font-family: "Nunito";
-  src: url("../_blob/19157dfb8b74e0f61b3493983818187c") format("truetype");
-  font-weight: 900;
-  font-style: normal;
-  font-display: swap;
-}
-@font-face {
-  font-family: "Nunito";
-  src: url("../_blob/8f9936ecc079677e4144e76f4bf75636") format("truetype");
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
-@font-face {
-  font-family: "Milkyway DEMO";
-  src: url("../_blob/2030af642e9d5734adc778a083fb6602") format("truetype");
-  font-weight: 400;
-  font-style: normal;
-  font-display: swap;
-}
-@font-face {
-  font-family: "Nunito";
-  src: url("../_blob/85dde72b538b4b37ce7d64be971a4a9c") format("truetype");
-  font-weight: 700;
-  font-style: normal;
-  font-display: swap;
-}
-@font-face {
-  font-family: "Nunito";
-  src: url("../_blob/6c0ea37dcb9555562be2a57cff479752") format("truetype");
-  font-weight: 600;
-  font-style: normal;
-  font-display: swap;
 }
