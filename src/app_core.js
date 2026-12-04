@@ -266,8 +266,8 @@ const mastered = p => Object.keys(p.prog).filter(id => ITEMS[id] && p.prog[id].b
    kept: per item that was wrong and then right on its re-ask in the same lesson (💧 "you kept going"),
    not when most answers were wrong taps faster than fastMs · game: memory game done · duel: two-player win ·
    stage: seeds per plant stage – the stages come at a steady rhythm over the whole path (256 lessons, about every 40). */
-const SEEDS = {lesson: 10, first: 5, kept: 1, fastMs: 1000, game: 5, duel: 5, stage: 600};
-const PLANT = [['🌰', 'seed'], ['🌱', 'sprout'], ['🌿', 'plant'], ['🪴', 'young tree'], ['🌳', 'tree'], ['🌳🍊', 'fruit tree'], ['🌳🌳🌳', 'forest']].map((x, i) => [i * SEEDS.stage, x[0], x[1]]);
+const SEEDS = {lesson: 10, first: 5, kept: 1, fastMs: 1000, game: 5, duel: 5, sprout: 135, stage: 600};   // sprout ≈ 9 first lessons, so the idea is clear early; then one stage every 600
+const PLANT = [['🌰', 'seed'], ['🌱', 'sprout'], ['🌿', 'plant'], ['🪴', 'young tree'], ['🌳', 'tree'], ['🌳🍊', 'fruit tree'], ['🌳🌳🌳', 'forest']].map((x, i) => [i && SEEDS.sprout + (i - 1) * SEEDS.stage, x[0], x[1]]);
 const plantOf = n => PLANT.filter(x => n >= x[0]).pop();
 /* lessons today (☀️ goal: 3). Nothing else counts across days (issue #63). */
 function touchDay(p) { const d = dayN(); if (p.last !== d) { p.last = d; p.today = 0; } p.today = (p.today || 0) + 1; }
