@@ -10,7 +10,7 @@ python -m pytest -q tests          # about 3 minutes
 |---|---|
 | `test_lessons.py` | every lesson of the path plays to the end in both directions; every reading booklet only uses letters taught before it |
 | `test_writing.py` | tracing accepts correct and shaky strokes; wrong direction, scribbles and writing off the lines are caught |
-| `test_course.py` | 2-star mastery rule (and the way out after 3 tries), letters in the daily review, the timed reading check |
+| `test_course.py` | 2-star mastery rule (and the way out after 3 tries), letters in the daily review, the timed reading check, answers counted per skill (#64) |
 | `test_contributions.py` | two helper devices export → merge → build → a fresh device gets corrections, new words, voices and the thank-you list; works offline; an update downloads only the changed recording |
 | `test_guide.py` | the helper guide (HELPERS.md) is built into the app and opens offline |
 | `test_nav_feedback.py` | Android back button, the contribution menu in a lesson (sum gate, word sheet and back, something else, quick edit, outbox and back), helper-area feedback, notes in the review screen (forward, make an issue), a super-helper device locks when the learner changes and asks for the PIN before sending |

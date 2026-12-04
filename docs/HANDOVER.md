@@ -193,7 +193,13 @@ MD/                  Philipp's private notes, git-ignored
 | ✅ | lessons done (at least one star). |
 | Badges | first lesson; 10/50/100 lessons; 50/200/500 words known well; used the microphone 5×; played together (two-player); one per finished stage. |
 The ⚙ menu has the same explanations on its own page (“ℹ️ What things mean”, `VIEWS.legend`).
-Seed economy: decisions and the pace table in `docs/seed-economy-review.md` (issues #39, #63). Still open: the garden and the skill view.
+Seed economy: decisions and the pace table in `docs/seed-economy-review.md` (issues #39, #63). Still open: the garden and showing the skills.
+**Skills** (issue #64, step 1 done): every graded answer also counts for one skill – 👂 `listen`, 📖 `read`, ✍️ `write`,
+🗣️ `speak`, `en` (English words) – in `p.skill[s] = {ok, n, last}` (`last`: the last 50 answers as `1`/`0`, newest last,
+so a view can show the recent state). The mapping is one table, `SKILL_OF` in app_core.js (`countSkill()`, called from
+`exDone()`; 🗣️ from `X.sayNext()`: right = the child recorded, counted only on devices that can record). Picture
+choices count by the language of their text (English → `en`, Dholuo → `read`, no text → `listen`). Nobody sees it yet:
+step 2 (a plant per skill on “Me”, a line per child on the Learners page) waits for a design draft.
 
 **For children there are no text labels.** On “Me” the stats show only icon + number, badges only the icon. Tapping
 any of them (also the plant and ☀️ in the header, 💧 on the result screen) opens a small speech bubble (`tip()` / `tipText()` in

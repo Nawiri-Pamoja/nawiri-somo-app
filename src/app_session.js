@@ -96,6 +96,7 @@ function exDone(ok, graded) {
   const ex = ses.q[ses.i]; clearTimeout(ses.timer);
   if (ex.it) ses.seen[ex.it.id] = ex.it;
   if (ex.lt && I(ex.lt)) { ses.seen[ex.lt] = I(ex.lt); if (graded !== false && !ok) ses.miss[ex.lt] = 1; }
+  if (graded !== false) countSkill(ex, ok);
   if (ses.chk && ex.part && graded !== false) { const r = ses.chk[ex.part] = ses.chk[ex.part] || {ok: 0, n: 0}; r.n++; if (ok) r.ok++; }
   if (graded !== false) { ses.graded++; if (ok) { ses.right++; if (ex.re) ses.kept++; } else { if (ex.it) ses.miss[ex.it.id] = 1; if (!ex.re && !ses.chk) ses.q.push(Object.assign({}, ex, {re: true, st: null})); } }
   ses.i++; stopSound();
@@ -277,7 +278,7 @@ const X = {
       st.state = 'rec'; mr.start(); setTimeout(() => { try { if (mr.state === 'recording') mr.stop(); } catch (e) {} }, 8000); render();
     } catch (e) { toast('🎙️ ✗'); }
   },
-  sayNext() { cancelSayRec(); exDone(true, false); },
+  sayNext() { const ex = cur(); cancelSayRec(); if (navigator.mediaDevices && window.MediaRecorder) countSkill(ex, !!(ex.st && ex.st.blob)); exDone(true, false); },   // 🗣️ only where the device can record
   syl(s) { const it = I('syl_' + s); ++spk; if (canLuo(it)) sayLuo(it); else toast('🎙️ No Dholuo voice yet – helpers can record it'); },
   elSay() { sayAbc(cur().it); },
   type() {

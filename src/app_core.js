@@ -258,7 +258,33 @@ function grade(it, ok) {
   const p = P(); if (!p || !it || !ITEMS[it.id] || it.kind === 'syl' || it.kind === 'g') return;
   const r = p.prog[it.id] || {b: 0}; r.b = ok ? Math.min(r.b + 1, 6) : Math.max(r.b - 1, 0); r.d = dayN() + IV[r.b]; p.prog[it.id] = r;
 }
-const dueItems = p => Object.keys(p.prog).filter(id => ITEMS[id] && p.prog[id].d <= dayN()).map(I);
+/* Skills (issue #64, step 1): every graded answer counts for one skill. Nobody sees this yet; showing it waits for a design draft.
+   One table, easy to change. Key: exercise type, or "type:kind" (ch), "arr:spell" / "arr:build".
+   'text' = by the language of the text in the exercise: English → 'en', Dholuo → 'read'; no text at all (hear → tap the picture) → 'listen'. */
+const SKILLS = ['listen', 'read', 'write', 'speak', 'en'];      // 👂 📖 ✍️ 🗣️ English words
+const SKILL_OF = {
+  'ch:first': 'listen',                                                              // hear the first sound, tap the picture
+  'ch:cap': 'read', 'ch:name': 'read', 'ch:count': 'read', find: 'read', kb: 'read',
+  write: 'write', type: 'write', 'arr:spell': 'write',                               // tracing counts only at the graded (free) level
+  say: 'speak',                                                                      // right = the child recorded something
+  q: 'en',                                                                           // story questions are English
+  pick: 'text', tf: 'text', match: 'text', 'arr:build': 'text'
+};
+const SKILL_LAST = 50;                                           // p.skill[s].last: the last 50 answers, '1' right / '0' wrong, newest last
+function skillOf(ex) {
+  const s = SKILL_OF[ex.t + ':' + (ex.t === 'arr' ? (ex.spell ? 'spell' : 'build') : ex.kind)] || SKILL_OF[ex.t];
+  if (s !== 'text') return s || null;
+  const L = dir(), side = k => k === 't' ? L : k === 'n' ? (L === 'en' ? 'luo' : 'en') : k === 'l' ? 'en' : null;
+  const langs = ex.t === 'tf' ? [ex.lang] : ex.t === 'pick' ? (ex.st ? [ex.st.a, ex.st.b] : ex.mode.split('>')).map(side).filter(Boolean) : [L];
+  if (!langs.length) return 'listen';
+  return (langs.includes(L) ? L : langs[0]) === 'en' ? 'en' : 'read';
+}
+function countSkill(ex, ok) {
+  const p = P(), s = p && skillOf(ex); if (!s) return;
+  p.skill = p.skill || {}; const r = p.skill[s] = p.skill[s] || {ok: 0, n: 0, last: ''};
+  r.n++; if (ok) r.ok++; r.last = (r.last + (ok ? '1' : '0')).slice(-SKILL_LAST);
+}
+const dueItems = p =>Object.keys(p.prog).filter(id => ITEMS[id] && p.prog[id].d <= dayN()).map(I);
 const mastered = p => Object.keys(p.prog).filter(id => ITEMS[id] && p.prog[id].b >= 3).length;
 /* Seeds 🌱 pay for effort, not for right answers (issue #63, decided in #39). All numbers in one place, to tune.
    lesson: every finished lesson (also 🔁 review) · first: extra the first time a lesson is finished ·

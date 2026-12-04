@@ -68,3 +68,22 @@ def test_stage_b_review_sentences_use_only_known_letters(page):
       return {bad:[...new Set(bad)], tf, tiles:[...tiles].sort()}}""")
     assert r['bad'] == [] and r['tf'] > 50, r
     assert r['tiles'] == [], r['tiles']
+
+def test_answers_are_counted_per_skill(page):
+    """Issue #64, step 1: every graded answer counts for one skill (right / graded + the last 50 answers). Nothing is shown yet."""
+    r = page.evaluate("""()=>{ctx={av:'🦁',name:'Ann'};mkP('en','B');const p=P();
+      const map={apic:skillOf({t:'pick',mode:'a>p'}),npic:skillOf({t:'pick',mode:'n>p'}),pten:skillOf({t:'pick',mode:'p>t'}),
+        first:skillOf({t:'ch',kind:'first'}),spell:skillOf({t:'arr',spell:true}),build:skillOf({t:'arr'}),say:skillOf({t:'say'}),
+        tfen:skillOf({t:'tf',lang:'en'}),tfluo:skillOf({t:'tf',lang:'luo'}),kb:skillOf({t:'kb'}),write:skillOf({t:'write'}),meet:skillOf({t:'meet'})};
+      const play=(u,ok)=>{startSession(u,sessionFor(u));let g=0;while(view==='ses'&&g++<300){const ex=cur();
+        const graded=!['meet','lintro','eintro','write','blend','book','part','say'].includes(ex.t)||ex.lvl===3;exDone(ok,graded?undefined:false);}};
+      play(PATH.find(x=>x.id==='B_l_a'),true); const right=JSON.parse(JSON.stringify(p.skill));
+      for(let i=0;i<60&&p.skill.read.n<=50;i++) play(PATH.find(x=>x.id==='B_l_a'),false);
+      play(PATH.find(x=>x.kind==='W'&&x.stage!=='B'&&x.stage!=='B2'),true);
+      return {map,right,read:p.skill.read,en:p.skill.en,saved:JSON.parse(localStorage.np2).profiles[0].skill.read.n===p.skill.read.n}}""")
+    assert r['map'] == {'apic': 'listen', 'npic': 'read', 'pten': 'en', 'first': 'listen', 'spell': 'write', 'build': 'en', 'say': 'speak',
+                        'tfen': 'en', 'tfluo': 'read', 'kb': 'read', 'write': 'write', 'meet': None}
+    assert {'listen', 'read', 'write'} <= set(r['right']) and all(v['ok'] == v['n'] > 0 and v['last'] == '1' * min(v['n'], 50) for v in r['right'].values())
+    read = r['read']
+    assert read['n'] > 50 and read['ok'] == r['right']['read']['ok'] and read['last'] == '0' * 50    # only the recent answers are kept
+    assert r['en']['n'] > 0 and r['saved']
