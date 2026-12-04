@@ -6,6 +6,10 @@
    - empty Dholuo          = no Dholuo word known (English-only school / computer term).
    - optional 4th field "#id" keeps the old id when an English word is changed (progress and recordings use ids),
      e.g. 🚲|bike|ndiga|#go_bicycle (was "bicycle").
+   - optional field "kid"  = every small child names this picture with this Dholuo word. Only the Dholuo super-helper
+     decides this. Without it, reading and first-sound tasks in stage B leave out words from the topics num, gram, time,
+     math, tech and pictures shared by words with different Dholuo names (issue #25, kidPic in app_write.js);
+     "kid" brings such a word back, e.g. 📖|book|buk|kid. Fields after the Dholuo may come in any order.
    All Dholuo here was written without a native speaker. Helpers confirm or fix it inside the app. */
 const WORD_BLOCKS = [
 `num|🔢|Numbers|Kwan

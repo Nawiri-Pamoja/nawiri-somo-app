@@ -1,0 +1,75 @@
+"""Issue #25: where a stage-B child reads a word or hears a first sound and taps a picture, every picture is one a small
+   child names with that one Dholuo word (kidPic): no digits, small words, time, maths or computer words, no decoration
+   pictures (~), no picture shared by words with different Dholuo names. The data flag "kid" overrides this."""
+
+def test_unclear_pictures_are_computed_and_kid_overrides(page):
+    r = page.evaluate("""()=>{const sh=sharedPics(), off=KIND.w.filter(it=>['num','gram','time','math','tech'].includes(it.topic)&&it.picOk);
+      const b=I('sch_book'), was=kidPic(b); b.kid=true; const now=kidPic(b); delete b.kid;
+      S.edits.home_broom={luo:'yweyo'}; const fixed=sharedPics().has(I('home_broom').pic); delete S.edits.home_broom;
+      return {sh:[...sh].map(p=>KIND.w.filter(it=>it.picOk&&it.pic===p&&luoOf(it)).map(luoOf).sort().join('/')).sort(),
+        off:off.length, offKid:off.filter(it=>kidPic(it)).length, deco:KIND.w.filter(it=>!it.picOk&&kidPic(it)).length,
+        dog:kidPic(I('ani_dog')), was, now, fixed, broomNow:sharedPics().has(I('home_broom').pic)}}""")
+    for pair in ["chung'/del", 'baba/yie tik', "kuyo/pi wang'", 'oywech/yweyo', 'luoko/sabun', 'buk/somo']:
+        assert any(set(pair.split('/')) <= set(s.split('/')) for s in r['sh']), (pair, r['sh'])
+    assert any({'chiemo', 'san'} <= set(s.split('/')) for s in r['sh'])
+    assert r['off'] > 50 and r['offKid'] == 0 and r['deco'] == 0 and r['dog']
+    assert not r['was'] and r['now']                     # 📖 buk/somo: out, unless the Dholuo speaker sets "kid"
+    assert not r['fixed'] and r['broomNow']              # a correction that gives both the same name makes the picture clear again
+
+# every stage-B letter lesson and review, built 15 times and rendered: what the child reads or hears and taps
+LESSONS = """(reps)=>{ctx={av:'🦁',name:'T'};mkP('en','B'); const sh=sharedPics(), bad=new Set(), empty=[], few=[]; let n=0;
+  const chk=(u,it,what)=>{ n++; if(!kidPic(it,sh)) bad.add(u.id+' '+what+': '+it.pic+' '+luoOf(it)); };
+  PATH.filter(u=>u.stage==='B'&&(u.kind==='LT'||u.kind==='LR')).forEach(u=>{
+    if(u.kind==='LT'&&decWords(u.known,true).filter(it=>LG(luoOf(it)).includes(u.l)).length<3) few.push(u.l);
+    for(let r=0;r<reps;r++){ const q=sessionFor(u); if(!q.length){ empty.push(u.id); continue; } startSession(u,q);
+      q.forEach((ex,i)=>{ ses.i=i; render(); const st=ex.st||{};
+        if(ex.t==='ch'&&ex.kind==='first') ex.opts.forEach(o=>chk(u,o,'first'));
+        if(ex.t==='kb') chk(u,ex.it,'kb');
+        if(ex.t==='pick'&&(st.a==='p'||st.b==='p')&&I(ex.it.id).kind==='w') st.opts.forEach(o=>chk(u,o,ex.mode)); }); } });
+  view='home'; return {bad:[...bad].sort(), empty, few, n}}"""
+
+def test_stage_b_lessons_use_only_clear_pictures(page):
+    r = page.evaluate(LESSONS, 15)
+    assert r['empty'] == [] and r['n'] > 1000, r
+    assert r['bad'] == [], r['bad']
+    assert {'a', 'o'} <= set(r['few'])                    # letters with too few clear words still build (checked above)
+
+def test_letter_with_too_few_clear_words_falls_back(page):
+    """Fewer than 3 clear picture words: the few words keep their drills with clear pictures around them,
+       and the lesson gets tasks without a picture (find the letter)."""
+    r = page.evaluate("""()=>{ctx={av:'🦁'};mkP('en','B'); const u=PATH.find(x=>x.kind==='LT'&&x.l==='n'), o=PATH.find(x=>x.kind==='LT'&&x.l==='o');
+      const words=decWords(u.known,true).filter(it=>LG(luoOf(it)).includes('n')).map(luoOf).sort(), q=sessionFor(u), qo=sessionFor(o);
+      return {words, find:q.filter(e=>e.t==='find').length, read:q.filter(e=>e.t==='pick'&&e.mode==='n>p').map(e=>luoOf(e.it)),
+        oFind:qo.filter(e=>e.t==='find').length, oRead:qo.filter(e=>e.t==='pick'&&e.mode==='n>p').length}}""")
+    assert 'kano' not in r['words'] and r['words'] == ['mon', 'nam'], r     # 💾 kano is gone (the example in the issue)
+    assert r['find'] == 2 and sorted(r['read']) == ['mon', 'nam']
+    assert r['oFind'] == 2 and r['oRead'] == 0
+
+def test_review_and_read_games_use_only_clear_pictures(page):
+    r = page.evaluate("""()=>{ctx={av:'🦁'};mkP('en','B');const p=P();LIT_SEQ.forEach(l=>p.stars[PATH.find(u=>u.kind==='LT'&&u.l===l).id]=3);
+      KIND.w.forEach(it=>p.prog[it.id]={b:0,d:0}); const can=canDo(p), bad=new Set(); let n=0;
+      for(let i=0;i<30;i++){ const q=reviewSession(p); startSession({id:null},q);
+        q.forEach((ex,k)=>{ ses.i=k; render(); const st=ex.st||{};
+          if(ex.t==='kb'){ n++; if(!kidPic(ex.it,can.sh)) bad.add('kb '+ex.it.pic); }
+          if(ex.t==='pick'&&['n>p','p>n'].includes(ex.mode)) st.opts.forEach(o=>{ n++; if(!kidPic(o,can.sh)) bad.add(ex.mode+' '+o.pic+' '+luoOf(o)); });
+          if(ex.t==='ch'&&ex.kind==='first') ex.opts.forEach(o=>{ n++; if(!kidPic(o,can.sh)) bad.add('first '+o.pic); }); }); }
+      view='home'; go('memory',{}); const lv=ctx.lv, cards=(ctx.cards||[]).filter(c=>!kidPic(c.w,can.sh)).map(c=>c.w.pic);
+      return {bad:[...bad], n, rd:can.rd.filter(it=>!kidPic(it,can.sh)).length, lv, cards}}""")
+    assert r['n'] > 100 and r['bad'] == [], r['bad']
+    assert r['rd'] == 0 and r['lv'] == 'read' and r['cards'] == []
+
+def test_unclear_words_do_not_open_the_read_games(page):
+    """Met: 3 clear words and 4 unclear ones (💾 kano, ✅ ee, ➕ medo, 10 apar). The read level needs GAME_MIN clear words;
+       with only the 3 clear words met, the tiles stay 🔒."""
+    setup = """(ids)=>{ctx={av:'🦁'};mkP('en','B');const p=P();LIT_SEQ.forEach(l=>p.stars[PATH.find(u=>u.kind==='LT'&&u.l===l).id]=3);
+      ids.forEach(id=>p.prog[id]={b:0,d:dayN()+5});save();go('games');
+      return {lv:gameSetup(p,'memory').lv, on:[...document.querySelectorAll('#app .tile')].filter(b=>['memory','duel'].includes(b.dataset.g)).map(b=>!b.disabled)}}"""
+    clear = ['ani_dog', 'nat_lake', 'bod_nose']
+    unclear = page.evaluate("()=>KIND.w.filter(it=>['kano','ee','medo','apar'].includes(luoOf(it))&&!kidPic(it)).map(it=>it.id)")
+    assert len(unclear) == 4, unclear
+    r = page.evaluate(setup, clear + unclear)
+    assert r['lv'] == 'hear'                               # not 'read': only 3 clear words to read
+    r = page.evaluate(setup, clear)
+    assert r['on'] == [False, False]
+    page.evaluate("()=>go('memory',{})"); page.wait_for_timeout(100)
+    assert page.inner_text('#app .card .pic') == '🔒'

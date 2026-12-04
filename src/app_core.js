@@ -41,8 +41,9 @@ function loadBlocks(blocks, kind) {
       const f = l.split('|'); let pic, en, luo;
       if (kind === 'w') { pic = f[0]; en = f[1]; luo = f[2]; } else { pic = '~' + t.e; en = f[0]; luo = f[1]; }
       const [lt, sure] = unsure(luo, kind !== 'w'), ok = pic[0] !== '~';
-      const keep = kind === 'w' && f[3] && f[3][0] === '#' ? f[3].slice(1) : '';     // "…|#old_id": the English word changed, the id must not
+      const x = kind === 'w' ? f.slice(3) : [], keep = (x.find(v => v[0] === '#') || '').slice(1);     // "…|#old_id": the English word changed, the id must not
       const it = addItem({id: keep || t.code + '_' + slug(en), kind, topic: t.code, pic: ok ? pic : pic.slice(1), picOk: ok, en, luo: lt, sure});
+      if (x.includes('kid')) it.kid = true;          // "…|kid": every small child names this picture this way (issue #25, kidPic)
       t.ids.push(it.id);
     });
   });
