@@ -369,7 +369,7 @@ Object.assign(X, {
   chSay(i) { const ex = cur(); if (ex.kind === 'first') { ++spk; if (canLuo(lsound(ex.l))) sayLuo(lsound(ex.l)); } },
   ch(i) {
     const ex = cur(), st = ex.st; if (st.sel >= 0) return; st.sel = i; const opts = ex.kind === 'first' ? ex.opts.map(o => ({v: o.id})) : ex.opts, ok = opts[i].v === ex.ans, me = ses, at = ses.i;
-    beep(ok); render(); ++spk;
+    tapped(ok); beep(ok); render(); ++spk;
     if (ex.kind === 'first') { const it = I(ex.ans); if (canLuo(it)) sayLuo(it); }
     else if (ex.kind === 'count') { const it = I(['', 'num_one', 'num_two', 'num_three', 'num_four', 'num_five', 'num_six', 'num_seven', 'num_eight', 'num_nine'][ex.num]) || I('num_zero'); if (it) sayBoth(it); }
     else if (ex.kind === 'name') sayEn(ex.sayIt, ex.ans.replace("'", ''));
@@ -396,7 +396,7 @@ Object.assign(X, {
   },
   kbDel() { const st = cur().st; if (!st.show) { st.typed.pop(); render(); } },
   tfSay() { const ex = cur(); ++spk; if (ex.lang === 'en') sayEn(ex.sayIt, ex.text); else sayLuo(ex.sayIt); },
-  tf(v) { const ex = cur(), st = ex.st; if (st.sel !== null) return; st.sel = v; const ok = v === ex.truth, me = ses, at = ses.i; beep(ok); render();
+  tf(v) { const ex = cur(), st = ex.st; if (st.sel !== null) return; st.sel = v; const ok = v === ex.truth, me = ses, at = ses.i; tapped(ok); beep(ok); render();
     if (ex.lang === 'en') { ++spk; sayEn(ex.sayIt, ex.text); }
     if (ok || ses.chk) ses.timer = setTimeout(() => { if (ses === me && ses.i === at && view === 'ses') exDone(ok); }, ok ? 1300 : 900); }
 });

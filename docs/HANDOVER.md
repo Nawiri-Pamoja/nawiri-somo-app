@@ -10,7 +10,7 @@ No child uses Somo yet. Until Philipp says otherwise, **learners' progress does 
 **Free to change:**
 - Units can be split, merged, reordered or given new ids.
 - The path can be restructured.
-- The progress data in `np2` (stars, seeds, review schedule, streaks, profiles) can change format. No migration is needed.
+- The progress data in `np2` (stars, seeds, review schedule, profiles) can change format. No migration is needed.
 
 Old stored progress may simply be reset. It must not crash the app.
 
@@ -152,7 +152,7 @@ MD/                  Philipp's private notes, git-ignored
   not in the helper area or settings). A wrong pick → delete the profile in the adults' area (⚙ → Learners → ⋯ → Delete, `delP()`) and make a new one.
 - **Header and adults' area** (issue #51, decided in #19). Left: the logo is a button to the main menu (`go('who')`,
   which also ends helper mode); inside a profile the child's animal sits next to it and “Nawiri Pamoja” is hidden.
-  Right, inside a profile only: 🔥, 🌱 and ☀️ (today's goal; tap = bubble). Right, always (not in lessons or two-player,
+  Right, inside a profile only: 🌱 and ☀️ (today's goal; tap = bubble). No 🔥 streak (removed in #63). Right, always (not in lessons or two-player,
   which are full screen): ⚙ → `helperGate()` (sum or PIN), with the super-helper 🔔 count as a badge. “Inside a profile”
   = a profile is chosen and the screen is not in `NOKID` (main menu, new profile, the adults' screens). Must fit 320 px.
   The adults' area (`VIEWS.helper`) has three parts: Helpers, Learners (per child: ☀️ today, 🔁 due, big 📏 Reading
@@ -171,28 +171,28 @@ MD/                  Philipp's private notes, git-ignored
 - **Uncertain Dholuo** is marked with a trailing `?` in the data files; helpers see those entries first.
 - **Licences:** content and recordings CC BY-SA 4.0, code MIT, font SIL OFL 1.1. Helpers consent in the app before export.
 - **Inclusion:** darkest skin tone, women in professions, a gender-neutral parent, a caring uncle, a story about two
-  friends, a rainbow badge. Kept deliberately subtle (legal situation in Kenya); discuss before making it more explicit.
+  friends. (The rainbow 🌈 badge was “30 days in a row” and went with the streaks in #63.) Kept deliberately subtle (legal situation in Kenya); discuss before making it more explicit.
 
 ## 5. What the symbols and rewards mean
 | | |
 |---|---|
-| 🌱 seeds | 5 + one per right answer per lesson; memory game +5, two-player win +10. Plant grows at 30 🌱, 120 🌿, 300 🪴, 700 🌳, 1500 🌳🍊, 3000 forest. “Pamoja” on the first screen adds up all children on the device (cooperation, not ranking). |
-| 🔥 | days in a row with at least one lesson. Header (inside a profile) and “Me”: current streak (0 once a day is missed); the bubble also tells the best streak. |
-| ☀️ ●●● | today's goal: 3 lessons, in the header (tap = bubble). When the third is done, the result screen shows a rising ☀️ 🎉 3/3 (▶ still goes on). |
+| 🌱 seeds | effort, not accuracy (#63, decided in #39): every finished lesson (also 🔁 review) 10, +5 the first time a lesson is finished; independent of right answers. Memory game +5, two-player win +5. The reading check pays nothing. All numbers in `SEEDS` (app_core.js). Plant (`PLANT`): one stage every `SEEDS.stage` = 600 🌱 (about 40 lessons of the 256 on the path): 600 🌱, 1200 🌿, 1800 🪴, 2400 🌳, 3000 🌳🍊, 3600 forest – temporary until the garden replaces it. “Pamoja” on the first screen adds up all children on the device (cooperation, not ranking). |
+| 💧 | “you kept going”: +1 🌱 per item answered wrong and then right on its re-ask in the same lesson, shown small on the result screen (tap = bubble). No bonus when more than half of the lesson's answers were wrong taps on a choice less than 1 s after it appeared (guessing); never a penalty. |
+| ☀️ ●●● | today's goal: 3 lessons, in the header (tap = bubble). When the third is done, the result screen shows a rising ☀️ 🎉 3/3 (▶ still goes on). Nothing else counts across days: no streaks (removed in #63, so a missed day never costs anything). |
 | ▶ / 🛤️ (result screen) | ▶ starts the next unlocked lesson (B/B2: only once passed, otherwise ↻ pulses). The white pill “🛤️ Yo / Path” below, with the same word as the bottom bar, goes back to the path. |
 | 🔁 N | words and letters due for review today; tap = review session (max 12, up to 4 letters). |
 | ⭐ | stars, 1–3 per lesson (best result counts). |
 | 📚 | “known well”: items in box ≥ 3, i.e. answered right on several different days. |
 | ✅ | lessons done (at least one star). |
-| Badges | first lesson; 10/50/100 lessons; 3/7/30 days in a row (🔥 ☄️ 🌈); 50/200/500 words known well; used the microphone 5×; played together (two-player); one per finished stage. |
+| Badges | first lesson; 10/50/100 lessons; 50/200/500 words known well; used the microphone 5×; played together (two-player); one per finished stage. |
 The helper area has the same explanations (“What the symbols mean”).
-The seed economy has never been checked (pace, long-term goals, profiles, Pamoja): see `docs/seed-economy-review.md` and issue #39.
+Seed economy: decisions and the pace table in `docs/seed-economy-review.md` (issues #39, #63). Still open: the garden and the skill view.
 
 **For children there are no text labels.** On “Me” the stats show only icon + number, badges only the icon. Tapping
-any of them (also 🔥, the plant and ☀️ in the header) opens a small speech bubble (`tip()` / `tipText()` in
+any of them (also the plant and ☀️ in the header, 💧 on the result screen) opens a small speech bubble (`tip()` / `tipText()` in
 `app_views.js`) with one short Dholuo line (marked `?` until checked) and a kid-friendly English sentence, e.g.
-“You collected 16 stars in your lessons”, “Not yet: 7 days in a row. You can do it!”. Tap the bubble to close it.
-Dholuo lines to check: *Iseyudo sulwe N! · Ing'eyo weche N maber! · Ndalo N maluwore! · Puonjri kawuono! ·
+“You collected 16 stars in your lessons”, “Not yet: 50 lessons. You can do it!”. New bubbles are English only until a Dholuo line is checked (💧 has none). Tap the bubble to close it.
+Dholuo lines to check: *Iseyudo sulwe N! · Ing'eyo weche N maber! · Puonjri kawuono! ·
 Isetieko puonj N! · Ipidho kodhi N! · Iyude! · Pok!* Idea for later: helpers record these lines so non-readers hear them.
 
 **Sentence building (🧩):** word tiles carry no punctuation (`bare()` in `app_session.js`), so “you.” and “you?”

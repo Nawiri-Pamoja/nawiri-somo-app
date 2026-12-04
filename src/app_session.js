@@ -90,14 +90,14 @@ function reviewSession(p) {
 let ses = null;
 function startSession(u, q) {
   stopSound(); if (!q.length) { toast('Nothing to practise here yet'); return; }
-  ses = {u, q, i: 0, right: 0, graded: 0, miss: {}, seen: {}}; go('ses');
+  ses = {u, q, i: 0, right: 0, graded: 0, miss: {}, seen: {}, kept: 0, fast: 0}; go('ses');
 }
 function exDone(ok, graded) {
   const ex = ses.q[ses.i]; clearTimeout(ses.timer);
   if (ex.it) ses.seen[ex.it.id] = ex.it;
   if (ex.lt && I(ex.lt)) { ses.seen[ex.lt] = I(ex.lt); if (graded !== false && !ok) ses.miss[ex.lt] = 1; }
   if (ses.chk && ex.part && graded !== false) { const r = ses.chk[ex.part] = ses.chk[ex.part] || {ok: 0, n: 0}; r.n++; if (ok) r.ok++; }
-  if (graded !== false) { ses.graded++; if (ok) ses.right++; else { if (ex.it) ses.miss[ex.it.id] = 1; if (!ex.re && !ses.chk) ses.q.push(Object.assign({}, ex, {re: true, st: null})); } }
+  if (graded !== false) { ses.graded++; if (ok) { ses.right++; if (ex.re) ses.kept++; } else { if (ex.it) ses.miss[ex.it.id] = 1; if (!ex.re && !ses.chk) ses.q.push(Object.assign({}, ex, {re: true, st: null})); } }
   ses.i++; stopSound();
   if (ses.chk && ses.partEnd && Date.now() > ses.partEnd) skipPart();
   if (ses.i >= ses.q.length) (ses.chk ? finishCheck() : finishSession()); else render();
@@ -105,17 +105,22 @@ function exDone(ok, graded) {
 function finishSession() {
   const p = P(), acc = ses.graded ? ses.right / ses.graded : 1, stars = acc >= .9 ? 3 : acc >= .7 ? 2 : 1;
   Object.values(ses.seen).forEach(it => grade(it, !ses.miss[it.id]));
-  const gain = ses.right + 5; p.seeds = (p.seeds || 0) + gain;
-  const old = ses.u && ses.u.id ? (p.stars[ses.u.id] || 0) : 0;
+  /* seeds for finishing, not for right answers (issue #63); +1 per item got right on its re-ask, unless the child mostly guessed */
+  const old = ses.u && ses.u.id ? (p.stars[ses.u.id] || 0) : 0, guess = ses.fast * 2 > ses.graded;
+  const gain = SEEDS.lesson + (ses.u && ses.u.id && !old ? SEEDS.first : 0), kept = guess ? 0 : ses.kept * SEEDS.kept;
+  p.seeds = (p.seeds || 0) + gain + kept;
   if (ses.u && ses.u.id) { p.stars[ses.u.id] = Math.max(old, stars); p.tries = p.tries || {}; p.tries[ses.u.id] = (p.tries[ses.u.id] || 0) + 1; }
-  touchDay(p); p.best = Math.max(p.best || 0, p.streak || 0); save();
-  ses.res = {stars, gain, first: !old, goal: p.today === 3}; beep(true); go('res');
+  touchDay(p); save();
+  ses.res = {stars, gain, kept, first: !old, goal: p.today === 3}; beep(true); go('res');
 }
 function quitSession() { stopSound(); cancelSayRec(); ses = null; go('home'); }
 
 const HINT = {book: '📖', part: '⏱️', meet: '👀 👂', pick: '👆', arr: '🧩', match: '🔗', say: '🎙️', lintro: '🔤 👂', eintro: '🔤 👂', write: '✍️', type: '⌨️', q: '❓', ch: '👆', find: '🔍', blend: '🔗', kb: '⌨️', tf: '✅ ❌'};
+/* a wrong tap on a choice very soon after the options appeared looks like guessing (no 💧 bonus then, never a penalty) */
+function tapped(ok) { if (!ok && Date.now() - ses.t0 < SEEDS.fastMs) ses.fast++; }
 function sesView(app) {
   const ex = ses.q[ses.i];
+  if (ses.ti !== ses.i) { ses.ti = ses.i; ses.t0 = Date.now(); }
   app.innerHTML = `<div class="sx"><div class="sxtop"><button class="x" onclick="quitSession()" aria-label="Stop">✕</button>
     <div class="bar">${ses.chk && ses.partEnd ? `<i class="tick" style="animation-duration:${Math.max(0, (ses.partEnd - Date.now()) / 1000)}s"></i>` : `<i style="width:${Math.round(100 * ses.i / ses.q.length)}%"></i>`}</div><span class="hint">${tone(HINT[ex.t] || '')}</span>${ses.chk ? '' : '<button class="km" onclick="kmOpen()" aria-label="Helpers">✎ Jokony</button>'}</div>
     <div id="exb" class="exb"></div></div>`;
@@ -234,11 +239,11 @@ const norm = s => s.toLowerCase().replace(/\([^)]*\)/g, '').replace(/^to /, '').
 const X = {
   pick(i) {
     const ex = cur(), st = ex.st; if (st.sel >= 0) return; st.sel = i;
-    const ok = val(st.opts[i], st.b) === val(ex.it, st.b), me = ses, at = ses.i; beep(ok); render();
+    const ok = val(st.opts[i], st.b) === val(ex.it, st.b), me = ses, at = ses.i; tapped(ok); beep(ok); render();
     if (ex.mode === 'a>l') sayPrompt(ex); else if ((st.a === 'la' || ex.la) && canLuo(ex.it)) { ++spk; sayLuo(ex.it); } else if (ex.it.en) sayT(ex.it);
     if (ok || ses.chk) ses.timer = setTimeout(() => { if (ses === me && ses.i === at && view === 'ses') exDone(ok); }, ok ? 1500 : 900);
   },
-  q(i) { const ex = cur(), st = ex.st; if (st.sel >= 0) return; st.sel = i; const ok = st.opts[i] === ex.a, me = ses, at = ses.i; beep(ok); render();
+  q(i) { const ex = cur(), st = ex.st; if (st.sel >= 0) return; st.sel = i; const ok = st.opts[i] === ex.a, me = ses, at = ses.i; tapped(ok); beep(ok); render();
     if (ok) ses.timer = setTimeout(() => { if (ses === me && ses.i === at && view === 'ses') exDone(true); }, 1100); },
   arrSay() { const ex = cur(); ++spk; if ((ex.lang || dir()) === 'en') sayEn(ex.it); else sayLuo(ex.it); },
   arrIn(k) {

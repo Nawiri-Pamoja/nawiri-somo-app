@@ -43,7 +43,7 @@ Three ways in, chosen when a child's profile is made:
 If it was wrong, a helper deletes the profile (⚙ → Learners → ⋯ → Delete) and the child makes a new one.
 
 **Header.** The Nawiri logo (with the child's animal inside a profile) goes back to the first screen, where a child
-chooses their profile. Inside a profile, the right side shows 🔥 days in a row, 🌱 seeds and ☀️ today's goal
+chooses their profile. Inside a profile, the right side shows 🌱 seeds and ☀️ today's goal
 (3 lessons); tap any of them for a short explanation. **⚙** opens the adults' area (helpers, learners, settings)
 behind a small sum or the super-helper PIN. “An / Me” in the bottom bar shows only the child's own plant, stats and badges.
 
@@ -93,7 +93,8 @@ three sets of sight words (*I, the, is, see, you, can, like, have …*) read in 
 
 ### Practising and motivation
 
-Stars per lesson, seeds that grow a plant into a tree, a daily goal of three lessons, day streaks, badges,
+Stars per lesson (accuracy), seeds for every finished lesson (effort, not accuracy; a small 💧 bonus for getting a word
+right the second time) that grow a plant into a tree, a daily goal of three lessons (no day streaks: a missed day costs nothing), badges,
 spaced repetition of weak words, a memory game, a two-player game, dialogues and stories.
 
 ## Content

@@ -2,7 +2,7 @@
 import json
 
 def start(page):
-    page.evaluate("""()=>{S.profiles=[{id:'p1',av:'🦁',name:'Kid',dir:'en',start:'A',seeds:0,stars:{},prog:{},streak:0}];S.cur=null;save();helper=false;go('who')}""")
+    page.evaluate("""()=>{S.profiles=[{id:'p1',av:'🦁',name:'Kid',dir:'en',start:'A',seeds:0,stars:{},prog:{}}];S.cur=null;save();helper=false;go('who')}""")
 
 def test_back_button_goes_back_instead_of_closing(page):
     start(page)

@@ -10,10 +10,10 @@ const sunDots = n => [0, 1, 2].map(i => `<i class="${n > i ? 'on' : ''}"></i>`).
 function render() {
   const p = P(), full = view === 'ses' || view === 'duel', kid = p && !full && !NOKID.includes(view), nb = S.sup && REVQ ? openItems().length : 0;
   document.body.className = full ? 'full' : '';
-  /* header: left the logo (→ main menu) and, inside a profile, the child's animal; right 🔥 🌱 ☀️ (inside a profile) and ⚙ (→ adults' area) */
+  /* header: left the logo (→ main menu) and, inside a profile, the child's animal; right 🌱 ☀️ (inside a profile) and ⚙ (→ adults' area) */
   $('hdr').className = kid ? 'kid' : '';
   $('hme').textContent = kid ? p.av : '';
-  $('hstat').innerHTML = (kid ? `<span onclick="tip('streak')">🔥${streakNow(p)}</span><span onclick="tip('seeds')">${Array.from(plantOf(p.seeds || 0)[1])[0]}${p.seeds || 0}</span><span class="hday" onclick="tip('day')">☀️${sunDots(todayN(p))}</span>` : '') +
+  $('hstat').innerHTML = (kid ? `<span onclick="tip('seeds')">${Array.from(plantOf(p.seeds || 0)[1])[0]}${p.seeds || 0}</span><span class="hday" onclick="tip('day')">☀️${sunDots(todayN(p))}</span>` : '') +
     `<button class="hgear" onclick="helperGate()" aria-label="Adults: helpers, learners, settings">⚙️${nb ? `<b class="gbadge">${nb}</b>` : ''}</button>`;
   const tab = {list: 'games', memory: 'games'}[view] || view;          // games inside "Play" keep the bottom bar
   $('nav').innerHTML = p && ['home', 'games', 'dict', 'me'].includes(tab) ? [['home', '🛤️', 'Path', 'Yo'], ['games', '🎲', 'Play', 'Tugo'], ['dict', '📖', 'Words', 'Weche'], ['me', p.av, 'Me', 'An']]
@@ -47,7 +47,7 @@ VIEWS.newp = app => {
 /* one profile = one learning path: dir and start are set here only and never change (issue #21).
    A wrong pick → delete the profile in the helper area (🗑) and make a new one. */
 function mkP(d, start) {
-  const p = {id: 'p' + Date.now().toString(36), av: ctx.av, name: (ctx.name || '').trim().slice(0, 16), dir: d, start, seeds: 0, stars: {}, prog: {}, streak: 0};
+  const p = {id: 'p' + Date.now().toString(36), av: ctx.av, name: (ctx.name || '').trim().slice(0, 16), dir: d, start, seeds: 0, stars: {}, prog: {}};
   S.profiles.push(p); S.cur = p.id; save(); go('home');
 }
 
@@ -80,8 +80,8 @@ VIEWS.res = app => {
   const nx = u && !again && PATH[u.idx + 1], more = nx && unlocked(p, nx);      // ▶ = go on: the next lesson, as in every exercise
   app.innerHTML = `<div class="card res"><div class="stars">${'⭐'.repeat(r.stars)}<span class="off">${'⭐'.repeat(3 - r.stars)}</span></div>
     ${r.goal ? '<div class="sungoal"><span class="sun">☀️</span><span>🎉 3/3</span></div>' : ''}
-    <div class="tt">${again ? 'Tem kendo! ' + tone('💪') : dir() === 'en' ? 'Ber ahinya!' : 'Well done!'}</div>${again ? '<div class="nt">Once more – you are getting it!</div>' : ''}<div class="gain">+${r.gain} 🌱</div><div class="plant">${pl[1]}</div>
-    <div class="nt">${p.seeds} 🌱 · 🔥 ${p.streak}</div></div>
+    <div class="tt">${again ? 'Tem kendo! ' + tone('💪') : dir() === 'en' ? 'Ber ahinya!' : 'Well done!'}</div>${again ? '<div class="nt">Once more – you are getting it!</div>' : ''}<div class="gain">+${r.gain} 🌱</div>${r.kept ? `<div class="kept" onclick="tip('kept')">💧 +${r.kept} 🌱</div>` : ''}<div class="plant">${pl[1]}</div>
+    <div class="nt">${p.seeds} 🌱</div></div>
     ${again ? `<div class="row2"><button class="go alt" onclick="go('home')">✕</button><button class="go pulse" onclick="${redo}">↻</button></div>`
       : `<div class="row2"><button class="go alt" onclick="${redo}">↻</button><button class="go" onclick="${more ? `openUnit('${nx.id}')` : "go('home')"}">▶</button></div>
         ${more ? `<button class="topath" onclick="go('home')"><span>🛤️</span>${TT('Path', 'Yo')}</button>` : ''}`}`;
@@ -129,7 +129,7 @@ VIEWS.memory = app => {
 function flip(i) {
   if (ctx.up.length >= 2 || ctx.up.includes(i)) return; ctx.up.push(i); const me = ctx;
   if (ctx.up.length === 2) { ctx.moves++; const [a, b] = ctx.up.map(k => ctx.cards[k]), ok = a.id === b.id;
-    if (ok) { ctx.matched.add(a.id); ctx.up = []; beep(true); ++spk; sayEn(a.w); if (ctx.matched.size === ctx.cards.length / 2) { const p = P(); p.seeds += 5; save(); } }
+    if (ok) { ctx.matched.add(a.id); ctx.up = []; beep(true); ++spk; sayEn(a.w); if (ctx.matched.size === ctx.cards.length / 2) { const p = P(); p.seeds += SEEDS.game; save(); } }
     else { beep(false); setTimeout(() => { if (ctx === me && view === 'memory') { ctx.up = []; render(); } }, 1100); } }
   render();
 }
@@ -145,7 +145,7 @@ function duelNext() { ctx.it = shuffle(ctx.pool.filter(x => x !== ctx.it))[0]; c
 function duelTap(k, i) {
   if (ctx.lock[k] || ctx.won !== null || ctx.score.some(s => s >= 5)) return; const me = ctx;
   if (tText(ctx.opts[i]) === tText(ctx.it)) { ctx.won = k; ctx.score[k]++; beep(true); sayT(ctx.it);
-    if (ctx.score[k] >= 5) { const p = P(); p.duels = (p.duels || 0) + 1; p.seeds += 10; save(); render(); return; } }
+    if (ctx.score[k] >= 5) { const p = P(); p.duels = (p.duels || 0) + 1; p.seeds += SEEDS.duel; save(); render(); return; } }
   else { ctx.lock[k] = true; beep(false); if (!ctx.lock[0] || !ctx.lock[1]) { render(); return; } ctx.won = -1; }
   render(); setTimeout(() => { if (ctx === me && view === 'duel') { duelNext(); render(); } }, 1300);
 }
@@ -170,22 +170,22 @@ VIEWS.me = app => {
   const p = P(), pl = plantOf(p.seeds || 0), nx = PLANT.find(x => x[0] > (p.seeds || 0)), stars = Object.values(p.stars).reduce((a, b) => a + b, 0);
   app.innerHTML = `<div class="card"><div class="pic xl">${p.av}</div><div class="tt">${esc(p.name || '')}</div>
     <div class="plant">${pl[1]}</div><div class="nt">${p.seeds || 0} 🌱${nx ? ` → ${nx[1]} ${nx[0]}` : ''}</div>
-    <div class="stats">${[['stars', '⭐', stars], ['known', '📚', mastered(p)], ['streak', '🔥', streakNow(p)], ['lessons', '✅', Object.keys(p.stars).length]]
+    <div class="stats">${[['stars', '⭐', stars], ['known', '📚', mastered(p)], ['lessons', '✅', Object.keys(p.stars).length]]
       .map(x => `<button onclick="tip('${x[0]}')">${x[1]}<b>${x[2]}</b></button>`).join('')}</div></div>
     <div class="badges">${badges(p).map((b, i) => `<button class="${b[2] ? 'on' : ''}" onclick="tip('b${i}')">${b[0]}</button>`).join('')}</div>`;      // only the child's own things (issue #51)
 };
 /* tap an icon → a small speech bubble that tells the child what it means.
    Dholuo lines are short and still need a check by a native speaker (marked ? on screen). */
 function tipText(k, p) {
-  const n = {stars: Object.values(p.stars).reduce((a, b) => a + b, 0), known: mastered(p), streak: streakNow(p), lessons: Object.keys(p.stars).length, seeds: p.seeds || 0}[k];
-  const pl = plantOf(p.seeds || 0), nx = PLANT.find(x => x[0] > (p.seeds || 0)), best = p.best || 0;
+  const n = {stars: Object.values(p.stars).reduce((a, b) => a + b, 0), known: mastered(p), lessons: Object.keys(p.stars).length, seeds: p.seeds || 0}[k];
+  const pl = plantOf(p.seeds || 0), nx = PLANT.find(x => x[0] > (p.seeds || 0));
   switch (k) {
     case 'stars': return ['⭐', n, `You collected ${n} stars in your lessons. One lesson gives up to 3 stars ⭐⭐⭐.`, `Iseyudo sulwe ${n}!`];
     case 'known': return ['📚', n, n ? `You already know ${n} words very well!` : `Words you know very well come here. Keep practising 🔁 and they will!`, `Ing'eyo weche ${n} maber!`];
-    case 'streak': return ['🔥', n, n ? `You learned ${n} days in a row! Come back tomorrow and the fire grows.` : `Learn today and the fire starts to burn!`, n ? `Ndalo ${n} maluwore!` : `Puonjri kawuono!`, best > n ? `Your best: ${best} 🔥` : ''];
     case 'lessons': return ['✅', n, `You finished ${n} lessons.`, `Isetieko puonj ${n}!`];
     case 'day': { const d = todayN(p); return ['☀️', `${Math.min(d, 3)}/3`, d >= 3 ? `You did 3 lessons today. The sun is up! ☀️` : `Today's goal: 3 lessons. You did ${d}.`, d >= 3 ? 'Iyude!' : 'Puonjri kawuono!']; }
-    case 'seeds': return [pl[1], n, `Every lesson gives you seeds 🌱. You have ${n}.${nx ? ` At ${nx[0]} your plant becomes ${nx[1]}!` : ''}`, `Ipidho kodhi ${n}!`];
+    case 'seeds': return [pl[1], n, `Every lesson you finish gives you seeds 🌱. You have ${n}.${nx ? ` At ${nx[0]} your plant becomes ${nx[1]}!` : ''}`, `Ipidho kodhi ${n}!`];
+    case 'kept': return ['💧', ses && ses.res ? '+' + ses.res.kept : '', `You got it right the second time. You kept going! 💧`, ''];      // English only (issue #63): no Dholuo line yet
   }
   const b = badges(p)[+k.slice(1)]; if (!b) return null;
   return [b[0], '', b[2] ? `You did it: ${b[1]}!` : `Not yet: ${b[1]}. You can do it!`, b[2] ? 'Iyude!' : 'Pok!'];
@@ -195,7 +195,7 @@ function tip(k) {
   if (tip.k === k && $('tip')) return tipClose();
   tipClose(); tip.k = k;
   const d = document.createElement('div'); d.id = 'tip'; d.className = 'tip' + (/^b/.test(k) && !t[2].startsWith('You did') ? ' lockd' : ''); d.onclick = tipClose;
-  d.innerHTML = `<span class="ti">${t[0]}${t[1] !== '' ? `<b>${t[1]}</b>` : ''}</span><span class="tx">${dir() === 'en' ? `<i>${esc(t[3])} <u title="not checked">?</u></i>` : ''}${esc(t[2])}${t[4] ? `<small>${esc(t[4])}</small>` : ''}</span>`;
+  d.innerHTML = `<span class="ti">${t[0]}${t[1] !== '' ? `<b>${t[1]}</b>` : ''}</span><span class="tx">${dir() === 'en' && t[3] ? `<i>${esc(t[3])} <u title="not checked">?</u></i>` : ''}${esc(t[2])}${t[4] ? `<small>${esc(t[4])}</small>` : ''}</span>`;
   document.body.appendChild(d);
 }
 function tipClose() { const d = $('tip'); if (d) d.remove(); tip.k = ''; }
@@ -249,14 +249,13 @@ VIEWS.helper = app => {
    : `<p class="note">One or two trusted native speakers check everything others send before children see it. They get a personal key from Nawiri Pamoja.</p>
      <div class="hl"><input id="skey" placeholder="Super-helper key" autocomplete="off"><button class="btn alt" onclick="setKey($('skey').value)">OK</button></div>`}
    <h3>What the symbols mean</h3><div class="legend">
-     <span>🌱</span><span>Seeds. Every lesson gives seeds (5 + one per right answer), games give more. Seeds grow the child's plant: 🌱 sprout → 🌿 → 🪴 → 🌳 → 🌳🍊 → forest. On the first screen, “Pamoja” adds up the seeds of all children on this device.</span>
-     <span>🔥</span><span>Days in a row with at least one lesson. On top: today's streak (0 if a day was missed). On “Me”: the same, plus the best streak so far.</span>
-     <span>☀️</span><span>Today's goal: 3 lessons. Each dot is one lesson done today.</span>
+     <span>🌱</span><span>Seeds. Every finished lesson gives ${SEEDS.lesson} seeds, ${SEEDS.lesson + SEEDS.first} the first time – the same for fast and slow children, right answers do not change it. 💧 +${SEEDS.kept} for each word the child got wrong and then right when it came again (“you kept going”; not when the child just tapped quickly). Memory game and a two-player win give +${SEEDS.game}. Seeds grow the child's plant, one step every ${SEEDS.stage} seeds (about 40 lessons): 🌱 sprout → 🌿 → 🪴 → 🌳 → 🌳🍊 → forest. On the first screen, “Pamoja” adds up the seeds of all children on this device.</span>
+     <span>☀️</span><span>Today's goal: 3 lessons. Each dot is one lesson done today. Nothing else counts across days: a missed day costs nothing.</span>
      <span>🔁</span><span>Review: words and letters that are due to be practised again today (spaced repetition: what a child knows well comes back after longer breaks, what was hard comes back sooner).</span>
      <span>⭐</span><span>Stars: 1–3 per lesson, depending on right answers. In reading and writing, 2 stars are needed to move on.</span>
      <span>📚</span><span>Known well: words and letters the child answered right on several different days.</span>
      <span>✅</span><span>Lessons done.</span>
-     <span>🏅</span><span>Badges on “Me”: first lesson, 10/50/100 lessons, 3/7/30 days in a row (30 = 🌈), 50/200/500 words known well, used the microphone, played together, and one for each finished stage.</span>
+     <span>🏅</span><span>Badges on “Me”: first lesson, 10/50/100 lessons, 50/200/500 words known well, used the microphone, played together, and one for each finished stage.</span>
    </div>
    <h2 id="a-learn">👥 Learners</h2><p class="note">☀️ = lessons today (goal: 3) · 🔁 = words and letters to review today. 📏 Reading check: 5 minutes, the child does it alone. Do it every few weeks: the numbers show if the child really learns to read. ⋯ = rename, change the animal, delete. The way in (new / can read / learns Dholuo) is chosen when a child's profile is made and cannot be changed: if it was wrong, delete the profile and make a new one.</p>
    ${S.profiles.map(p => { const cs = p.checks || [];
