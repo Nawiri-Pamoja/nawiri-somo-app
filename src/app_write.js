@@ -431,7 +431,7 @@ function checkSession() {
   });
   return q;
 }
-function startCheck(pid) { S.cur = pid; save(); helper = false; startSession({id: null, en: 'Reading check'}, checkSession()); ses.chk = {}; ses.chkFor = pid; render(); }
+function startCheck(pid) { S.cur = pid; save(); helper = false; learnOK = false; startSession({id: null, en: 'Reading check'}, checkSession()); ses.chk = {}; ses.chkFor = pid; render(); }
 EX.part = (ex, el) => {
   el.innerHTML = `<div class="card"><div class="pic xl">${ex.e}</div><div class="nt">${esc(ex.txt)}</div>${ex.secs ? `<div class="tt">⏱️ ${ex.secs}</div>` : ''}</div>${nextBtn('X.part()')}`;
 };

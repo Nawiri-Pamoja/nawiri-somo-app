@@ -8,11 +8,10 @@ function art(n) { return (/^[aeiou]/i.test(n) ? 'an ' : 'a ') + n; }
 function cap(s) { return s.charAt(0).toUpperCase() + s.slice(1); }
 const dayN = () => { const d = new Date(); return Math.floor((d.getTime() - d.getTimezoneOffset() * 6e4) / 864e5); };
 
-/* ---------- skin tone: people and hands are shown with the darkest skin tone (Helpers → Settings can switch it off) ---------- */
-const TONE_ON = (() => { try { const v = JSON.parse(localStorage.getItem('np2')); return !(v && v.set && v.set.tone === false); } catch (e) { return true; } })();
+/* ---------- skin tone: people and hands are shown with the darkest skin tone (no switch since #66; our own icons will replace these emoji, #58/#59) ---------- */
 const MOD_BASE = /[\u261D\u26F9\u270A-\u270D\u{1F385}\u{1F3C2}-\u{1F3C4}\u{1F3C7}\u{1F3CA}-\u{1F3CC}\u{1F442}\u{1F443}\u{1F446}-\u{1F450}\u{1F466}-\u{1F469}\u{1F46B}-\u{1F46E}\u{1F470}-\u{1F478}\u{1F47C}\u{1F481}-\u{1F483}\u{1F485}-\u{1F487}\u{1F48F}\u{1F491}\u{1F4AA}\u{1F574}\u{1F575}\u{1F57A}\u{1F590}\u{1F595}\u{1F596}\u{1F645}-\u{1F647}\u{1F64B}-\u{1F64F}\u{1F6A3}\u{1F6B4}-\u{1F6B6}\u{1F6C0}\u{1F6CC}\u{1F90C}\u{1F90F}\u{1F918}-\u{1F91C}\u{1F91E}\u{1F91F}\u{1F926}\u{1F930}-\u{1F939}\u{1F93D}\u{1F93E}\u{1F977}\u{1F9B5}\u{1F9B6}\u{1F9B8}\u{1F9B9}\u{1F9BB}\u{1F9CD}-\u{1F9CF}\u{1F9D1}-\u{1F9DD}\u{1FAC3}-\u{1FAC5}\u{1FAF0}-\u{1FAF8}]/u;
 function tone(str) {
-  if (!TONE_ON || !str) return str;
+  if (!str) return str;
   const cps = [...str], runs = []; let run = [];
   cps.forEach((c, i) => { run.push(i); if (c !== '\u200D' && cps[i + 1] !== '\u200D' && !(cps[i + 1] || '').match(/[\uFE0F\u{1F3FB}-\u{1F3FF}\u2640\u2642]/u)) { runs.push(run); run = []; } });
   if (run.length) runs.push(run);

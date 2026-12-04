@@ -127,7 +127,7 @@ input,button{font-family:inherit}
 table.chk{width:100%;border-collapse:collapse;font-size:20px}table.chk td{padding:8px 4px;border-bottom:1px solid var(--line)}table.chk td:first-child{font-size:28px;width:40px}
 .dt small{display:block;color:#6b665a;font-size:13px;opacity:1}
 .day{flex-wrap:wrap}.due small{display:inline;margin-left:6px;font-size:13px;opacity:.8}.stats span{text-align:center;flex:1}.stats small{font-size:12px;line-height:1.15;margin-top:2px}
-.legend{display:grid;grid-template-columns:36px 1fr;gap:6px 8px;align-items:start;font-size:15px}.legend span:nth-child(odd){font-size:22px;text-align:center}
+.legend{font-size:15px;line-height:1.45}.legend p{display:flex;gap:8px;align-items:flex-start;margin:0 0 14px}.legend p>b{flex:none;width:36px;font-size:22px;line-height:1.1;text-align:center}.lexp{margin-top:20px}
 .slots .pm{font-size:34px;font-weight:800;color:#a39d8c;align-self:center;margin-left:2px}
 .av .avn{display:block;font-weight:700;line-height:1.3;padding-bottom:4px}.av small{display:block;line-height:1.2}
 .dp.dn3{font-size:22px}.dp.dn4,.dp.dn5{font-size:17px;letter-spacing:-.5px}.dp{min-width:44px;width:auto}
@@ -168,7 +168,7 @@ textarea{width:100%;box-sizing:border-box;font:inherit;font-size:18px;line-heigh
 .pic.dig,.dp.dig{transform:translateY(.155em)}   /* the school font puts digits high in the line (room for descenders): centre them like emoji */
 /* dialogues and stories: ✕ top left, as in lessons · adults' area (issue #51) */
 .xtop{display:block;margin:-4px 0 0 -8px}.small-link.back{margin:0 0 6px;padding:6px 0}
-.ajump{position:sticky;top:58px;z-index:4;background:var(--cream);margin:0 -2px;padding:6px 2px}main h2[id^="a-"]{scroll-margin-top:120px;margin-top:26px;border-bottom:3px solid var(--line);padding-bottom:4px}
+h2.sec{margin-top:26px;border-bottom:3px solid var(--line);padding-bottom:4px}.amenu{margin-top:10px}
 .lrn{align-items:flex-start}.lrn .lday{display:block;font-size:16px;font-weight:700;margin:2px 0}.lrn .hday i{width:12px;height:12px;background:var(--line)}.lrn .hday i.on{background:var(--sun)}
 .chkb{display:block;margin:8px 0 2px;font-size:17px;padding:10px 14px;white-space:nowrap}.lrn .dt i{display:block;font-size:14px}.lrn .more{font-size:22px;padding:2px 12px}
 .sheet .avs{grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:8px}.sheet .av{min-height:0;padding:4px}.sheet .av span{font-size:40px}.av.on{outline:3px solid var(--sun)}

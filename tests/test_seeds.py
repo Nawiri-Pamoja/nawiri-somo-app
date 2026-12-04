@@ -72,6 +72,7 @@ def test_no_streak_anywhere(page):
     for v in ['home', 'me', 'games']:
         page.evaluate("(v)=>go(v)", v); page.wait_for_timeout(100); texts.append(page.inner_text('body'))
     page.evaluate("()=>{helper=true;go('helper')}"); page.wait_for_timeout(100); texts.append(page.inner_text('body'))
+    page.evaluate("()=>go('legend')"); page.wait_for_timeout(100); texts.append(page.inner_text('body'))
     tips = page.evaluate("()=>{const p=P();return ['stars','known','lessons','day','seeds','kept'].concat(badges(p).map((b,i)=>'b'+i)).map(k=>JSON.stringify(tipText(k,p)))}")
     for t in texts + tips:
         assert '🔥' not in t and 'in a row' not in t and 'streak' not in t.lower(), t
