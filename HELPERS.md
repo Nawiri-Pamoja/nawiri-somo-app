@@ -15,6 +15,9 @@ The chips at the top jump to each part. **Leave helper mode** at the bottom clos
 adults' area; inside it (for example from recording back to the overview) helper mode stays on.
 The Nawiri logo at the top left always goes back to the first screen (choose a child).
 Children find only their own things under **An / Me**: their plant, stars and badges.
+Every finished lesson gives the child the same seeds 🌱, whether the answers were right or not: effort counts, not speed.
+A small 💧 on the result screen means the child got a word right the second time (“you kept going”).
+There are no “days in a row”: a missed day costs nothing. Only ☀️ (3 lessons today) counts per day.
 
 ## 1. Your name and agreement
 Write your name (it goes into the thank-you list in the app) and tick the agreement:

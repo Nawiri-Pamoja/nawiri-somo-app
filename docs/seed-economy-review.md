@@ -1,28 +1,44 @@
-# Seed economy (🌱) – review brief
+# Seed economy (🌱) – decisions and pace
 
-Tracked in issue #39. This file is the working note for the review; decisions go into HANDOVER section 5 once made.
-Nothing here changes the app yet.
+Tracked in issue #39 (review) and #63 (first changes, decisions A, C, D-bonus of #39). HANDOVER section 5 has the
+short version. Still open: the garden (replaces the plant) and the skill view.
 
-## Today
-- Lesson: `5 + right answers` seeds (`finishSession`, src/app_session.js). Memory +5, two-player win +10 (src/app_views.js).
-- Plant: 🌰 0 · 🌱 30 · 🌿 120 · 🪴 300 · 🌳 700 · 🌳🍊 1500 · 🌳🌳🌳 3000 (`PLANT`, src/app_core.js).
-- Pamoja (first screen): sum over all profiles on the device, one 🌳 per 150, at most 12 (`VIEWS.who`).
-- Seeds never go down; repeating a lesson pays again; nothing after the last stage.
+## Decided and implemented (#63)
+- **Seeds pay for effort, not accuracy.** Every finished lesson (also 🔁 review) gives `SEEDS.lesson` = 10 🌱,
+  plus `SEEDS.first` = 5 the first time a lesson is finished. Right answers do not change it; stars (⭐, accuracy)
+  and the 2-star gate in reading and writing stay as they were. This also settles #34: shorter lessons pay the same
+  per lesson.
+- **Games stay small:** memory game +5 (`SEEDS.game`), two-player win +5 (`SEEDS.duel`). The reading check pays nothing.
+- **“You kept going” 💧:** +1 🌱 (`SEEDS.kept`) per item answered wrong and then right on its re-ask in the same
+  lesson, shown small on the result screen. **No bonus for guessing:** if more than half of the lesson's answers were
+  wrong taps on a choice (pick, question, first sound/choice, true/false) less than 1 s (`SEEDS.fastMs`) after the
+  exercise appeared, there is no 💧 bonus. Never a penalty.
+- **No streaks.** 🔥, “days in a row” (header, “Me”, result screen, bubbles, the badges 3/7/30 days) and the stored
+  `p.streak` / `p.best` are gone. Only ☀️ (3 lessons today) counts per day; a missed day costs nothing.
+- **Plant stages at a steady rhythm:** one stage every `SEEDS.stage` = 600 🌱 (`PLANT` is computed from it):
+  🌰 0 · 🌱 600 · 🌿 1200 · 🪴 1800 · 🌳 2400 · 🌳🍊 3000 · 🌳🌳🌳 3600. Temporary until the garden replaces the plant.
+- All numbers are in `SEEDS` in `src/app_core.js`. No migration (no learners yet, HANDOVER section 0).
 
-## Questions to decide (details in #39)
-1. Too fast done? Days/lessons per stage for 1, 3 and 10 lessons a day.
-2. Long-term goals after the last stage; link to course progress.
-3. Motivation and fun: reward moment, gentler streak, fairness for slow learners.
-4. Per profile: siblings on one device, new profile, reset, lost browser data.
-5. Pamoja: cap of 12 trees, shared goal, whether anything may leave the device (opt-in only, Philipp decides).
-6. Other: farming by repeating, +5 base, #34 shorter lessons, tracing/reading pay, two directions, docs and bubbles.
+## Pace (measured on the built page, Dec 2026)
+The path has 256 lessons (A 14, B 81, B2 22, C 21, D 29, E 26, F 24, G 11, H 28). Children who learn Dholuo from
+English start at C (139 lessons). Each lesson finished once, without reviews, repeats or games:
+
+| stage | seeds | lessons (no 💧) | lessons (2 💧 per lesson) | days at 1 / 3 / 10 lessons a day (no 💧) |
+|---|---|---|---|---|
+| 🌱 sprout | 600 | 40 | 36 | 40 / 14 / 4 |
+| 🌿 plant | 1200 | 80 | 71 | 80 / 27 / 8 |
+| 🪴 young tree | 1800 | 120 | 106 | 120 / 40 / 12 |
+| 🌳 tree | 2400 | 160 | 142 | 160 / 54 / 16 |
+| 🌳🍊 fruit tree | 3000 | 200 | 177 | 200 / 67 / 20 |
+| 🌳🌳🌳 forest | 3600 | 240 | 212 | 240 / 80 / 24 |
+
+The whole path gives about 3840 🌱 (15 per lesson) plus 💧, reviews (10 each) and games, so the forest comes near the
+end of the path. Pamoja (first screen) still shows one 🌳 per 150 seeds of all children, at most 12 – to be looked at
+with the garden.
 
 ## Rules for any change
-- Never lower a child's stage: keep earned seeds, only change how new ones are paid or what stages show.
+- Never lower a child's stage once learners exist: keep earned seeds, only change how new ones are paid or what stages show.
 - No loss, no ranking, no shop, no accounts, no analytics; everything stays on the device.
-- New Dholuo text is marked with `?`.
-- Update HANDOVER section 5, the helper guide (HELPERS.md) and the in-app bubbles (`tipText`) together.
-
-## How to measure (to be done)
-A throw-away script (not part of the app) that loads `PATH` from the built page, assumes an average of right
-answers per lesson (e.g. 70 % and 95 %), and prints lessons and days until each `PLANT` threshold. Put the table here.
+- New bubble texts for children in English only; any new or changed Dholuo line is marked with `?`.
+- Update HANDOVER section 5, the helper guide (HELPERS.md), the helper area (“What the symbols mean”) and the in-app
+  bubbles (`tipText`) together.

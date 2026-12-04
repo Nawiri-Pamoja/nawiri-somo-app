@@ -261,14 +261,19 @@ function grade(it, ok) {
 }
 const dueItems = p => Object.keys(p.prog).filter(id => ITEMS[id] && p.prog[id].d <= dayN()).map(I);
 const mastered = p => Object.keys(p.prog).filter(id => ITEMS[id] && p.prog[id].b >= 3).length;
-const streakNow = p => p.streak && p.last >= dayN() - 1 ? p.streak : 0;     // the streak only counts while it is not broken
-const PLANT = [[0, '🌰', 'seed'], [30, '🌱', 'sprout'], [120, '🌿', 'plant'], [300, '🪴', 'young tree'], [700, '🌳', 'tree'], [1500, '🌳🍊', 'fruit tree'], [3000, '🌳🌳🌳', 'forest']];
+/* Seeds 🌱 pay for effort, not for right answers (issue #63, decided in #39). All numbers in one place, to tune.
+   lesson: every finished lesson (also 🔁 review) · first: extra the first time a lesson is finished ·
+   kept: per item that was wrong and then right on its re-ask in the same lesson (💧 "you kept going"),
+   not when most answers were wrong taps faster than fastMs · game: memory game done · duel: two-player win ·
+   stage: seeds per plant stage – the stages come at a steady rhythm over the whole path (256 lessons, about every 40). */
+const SEEDS = {lesson: 10, first: 5, kept: 1, fastMs: 1000, game: 5, duel: 5, stage: 600};
+const PLANT = [['🌰', 'seed'], ['🌱', 'sprout'], ['🌿', 'plant'], ['🪴', 'young tree'], ['🌳', 'tree'], ['🌳🍊', 'fruit tree'], ['🌳🌳🌳', 'forest']].map((x, i) => [i * SEEDS.stage, x[0], x[1]]);
 const plantOf = n => PLANT.filter(x => n >= x[0]).pop();
-function touchDay(p) { const d = dayN(); if (p.last !== d) { p.streak = p.last === d - 1 ? (p.streak || 0) + 1 : 1; p.last = d; p.today = 0; } p.today = (p.today || 0) + 1; }
+/* lessons today (☀️ goal: 3). Nothing else counts across days (issue #63). */
+function touchDay(p) { const d = dayN(); if (p.last !== d) { p.last = d; p.today = 0; } p.today = (p.today || 0) + 1; }
 function badges(p) {
   const done = Object.keys(p.stars).length, m = mastered(p), stDone = id => { const us = PATH.filter(u => u.stage === id); return us.length && us.every(u => p.stars[u.id]); };
   return [['⭐', 'First lesson', done >= 1], ['🎒', '10 lessons', done >= 10], ['🏅', '50 lessons', done >= 50], ['🏆', '100 lessons', done >= 100],
-    ['🔥', '3 days in a row', (p.best || 0) >= 3], ['☄️', '7 days in a row', (p.best || 0) >= 7], ['🌈', '30 days in a row', (p.best || 0) >= 30],
     ['📗', '50 words', m >= 50], ['📘', '200 words', m >= 200], ['📚', '500 words', m >= 500], ['🎙️', 'I used my voice', (p.said || 0) >= 5], ['🤝', 'Played together', (p.duels || 0) >= 1]]
     .concat(stagesFor(p).map(s => [s.e, s.en + ' finished', stDone(s.id)]));
 }

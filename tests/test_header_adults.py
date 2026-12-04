@@ -2,8 +2,8 @@
 "Me" only for the child, and no dead end on any screen."""
 from conftest import open_page
 
-KID = """()=>{S.profiles=[{id:'p1',av:'🦒',name:'Achieng',dir:'en',start:'A',seeds:3000,stars:{},prog:{},streak:30,last:dayN(),today:2},
-  {id:'p2',av:'🐘',name:'Otieno',dir:'luo',start:'C',seeds:12,stars:{},prog:{},streak:0}];S.cur=null;delete S.sup;save();helper=false;go('who')}"""
+KID = """()=>{S.profiles=[{id:'p1',av:'🦒',name:'Achieng',dir:'en',start:'A',seeds:3000,stars:{},prog:{},last:dayN(),today:2},
+  {id:'p2',av:'🐘',name:'Otieno',dir:'luo',start:'C',seeds:12,stars:{},prog:{}}];S.cur=null;delete S.sup;save();helper=false;go('who')}"""
 
 
 def visible(page, sel):
@@ -12,20 +12,20 @@ def visible(page, sel):
 
 def test_header_and_main_menu(page):
     page.evaluate(KID)
-    # main menu: logo, name, ⚙ – no streak or seeds of the last child, no helper link
+    # main menu: logo, name, ⚙ – no seeds or ☀️ of the last child, no helper link
     page.evaluate("()=>{S.cur='p1';save();go('who')}"); page.wait_for_timeout(100)
     assert visible(page, '#hhome') and visible(page, 'header h1') and visible(page, '#hstat .hgear')
     h = page.inner_text('header'); assert '🔥' not in h and '☀' not in h and '🦒' not in h
     assert 'Jokony' not in page.inner_text('#app') and 'Helpers' not in page.inner_text('#app')
     assert visible(page, '.village')                                                  # Pamoja village stays
-    # inside a profile: the animal next to the logo, 🔥 🌱 ☀️ and ⚙ on the right, no avatar button
+    # inside a profile: the animal next to the logo, 🌱 ☀️ and ⚙ on the right (no 🔥: issue #63), no avatar button
     page.evaluate("()=>pickP('p1')"); page.wait_for_timeout(200)
     assert page.inner_text('#hme') == '🦒' and not visible(page, 'header h1')
-    h = page.inner_text('#hstat'); assert '🔥30' in h and '3000' in h and '☀' in h
+    h = page.inner_text('#hstat'); assert '🔥' not in h and '3000' in h and '☀' in h
     assert page.locator('#hstat .hday i.on').count() == 2 and page.locator('.hav').count() == 0
     assert page.locator('#app .dg').count() == 0                                      # ☀️ left the path
     page.click('#hstat .hday'); page.wait_for_timeout(100); assert '2/3' in page.inner_text('#tip')
-    page.click('#tip'); page.click('#hstat span >> nth=0'); page.wait_for_timeout(100); assert '30' in page.inner_text('#tip')
+    page.click('#tip'); page.click('#hstat span >> nth=0'); page.wait_for_timeout(100); assert '3000' in page.inner_text('#tip')
     page.click('#tip')
     # 🔁 stays a button on the path
     page.evaluate("()=>{P().prog.ani_dog={b:1,d:dayN()-5};save();go('home')}"); page.wait_for_timeout(100)
@@ -46,7 +46,7 @@ def test_header_and_main_menu(page):
 def test_header_fits_320px(browser, app_url):
     c, pg = open_page(browser, app_url, viewport={'width': 320, 'height': 640})
     pg.evaluate(KID)
-    pg.evaluate("()=>{S.sup={key:'x',name:'A',langs:['luo'],pin:pinHash('2580')};REVQ=[{opts:[{c:'q1'}]}];pickP('p1');P().seeds=13000;P().streak=365;save();render()}")
+    pg.evaluate("()=>{S.sup={key:'x',name:'A',langs:['luo'],pin:pinHash('2580')};REVQ=[{opts:[{c:'q1'}]}];pickP('p1');P().seeds=13000;save();render()}")
     pg.wait_for_timeout(200)
     for v in ['who', 'home', 'me', 'games', 'dict']:
         pg.evaluate("(v)=>{if(v!=='who')S.cur='p1';go(v)}", v); pg.wait_for_timeout(100)
