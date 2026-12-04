@@ -18,8 +18,7 @@ def test_back_button_goes_back_instead_of_closing(page):
     assert page.evaluate("()=>view") == 'helper'
     page.evaluate("()=>openEdit('ani_dog')"); page.wait_for_timeout(100); page.go_back(); page.wait_for_timeout(200)
     assert page.evaluate("()=>[view, !!$('modal')]") == ['helper', False]           # back closes a sheet first
-    page.go_back(); page.wait_for_timeout(200); assert page.evaluate("()=>[view, helper]") == ['adults', False]   # the ⚙ menu (#66)
-    page.go_back(); page.wait_for_timeout(200); assert page.evaluate("()=>view") == 'home'
+    page.go_back(); page.wait_for_timeout(200); assert page.evaluate("()=>[view, helper]") == ['home', False]     # where ⚙ was tapped (#72)
     page.go_back(); page.wait_for_timeout(200); assert page.evaluate("()=>view") == 'who'
     assert page.evaluate("()=>NAVTRAP") is False                                    # on the first screen back closes the app again
     assert page.errors == [], page.errors

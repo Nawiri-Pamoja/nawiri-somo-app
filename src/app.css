@@ -168,7 +168,15 @@ textarea{width:100%;box-sizing:border-box;font:inherit;font-size:18px;line-heigh
 .pic.dig,.dp.dig{transform:translateY(.155em)}   /* the school font puts digits high in the line (room for descenders): centre them like emoji */
 /* dialogues and stories: ✕ top left, as in lessons · adults' area (issue #51) */
 .xtop{display:block;margin:-4px 0 0 -8px}.small-link.back{margin:0 0 6px;padding:6px 0}
-h2.sec{margin-top:26px;border-bottom:3px solid var(--line);padding-bottom:4px}.amenu{margin-top:10px}
+h2.sec{margin-top:26px;border-bottom:3px solid var(--line);padding-bottom:4px}
 .lrn{align-items:flex-start}.lrn .lday{display:block;font-size:16px;font-weight:700;margin:2px 0}.lrn .hday i{width:12px;height:12px;background:var(--line)}.lrn .hday i.on{background:var(--sun)}
 .chkb{display:block;margin:8px 0 2px;font-size:17px;padding:10px 14px;white-space:nowrap}.lrn .dt i{display:block;font-size:14px}.lrn .more{font-size:22px;padding:2px 12px}
 .sheet .avs{grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:8px}.sheet .av{min-height:0;padding:4px}.sheet .av span{font-size:40px}.av.on{outline:3px solid var(--sun)}
+/* ⚙ side menu (issue #72): slides out from the right under the header, the rest dimmed; ⚙ again, a tap outside or back closes it */
+.hgear.on{background:rgba(255,255,255,.4)}
+#amenu{position:fixed;left:0;right:0;bottom:0;top:0;z-index:15;background:rgba(0,0,0,.4);animation:afade .2s ease-out}
+.apanel{position:absolute;top:0;right:0;width:min(86vw,320px);max-height:100%;overflow:auto;background:var(--cream);border-radius:0 0 0 24px;padding:14px 12px 4px;animation:aslide .22s ease-out}
+.aitem{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;background:#fff;border:3px solid var(--line);border-radius:18px;box-shadow:0 4px 0 var(--line);padding:8px 12px;margin-bottom:12px;font-size:19px;font-weight:700;text-align:left}
+.aitem .e{flex:none;width:40px;font-size:32px;text-align:center}.aitem .al{flex:1}.aitem .bell{margin:0}.aitem.on{border-color:var(--green);background:#e4f4e9}.aitem:active{transform:translateY(4px);box-shadow:none}
+@keyframes aslide{from{transform:translateX(100%)}}@keyframes afade{from{opacity:0}}
+@media (prefers-reduced-motion:reduce){#amenu,.apanel{animation:none}}

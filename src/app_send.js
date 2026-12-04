@@ -181,7 +181,7 @@ function sendPin() {          // before "Send" on a super-helper's device: a chi
   setTimeout(() => { try { $('sendpin').focus(); } catch (e) {} }, 50);
 }
 function sendPinTry(v) { if (pinOk(v)) { helperTouch = Date.now(); closeModal(); sendAll(true); } else sendPin(); }
-function pinCancel() { NEWSUP = null; adultMenu(); }
+function pinCancel() { NEWSUP = null; adultLeave(); }   // back to where ⚙ was tapped (#72)
 ['pointerdown', 'keydown'].forEach(e => document.addEventListener(e, () => { helperTouch = Date.now(); }, true));
 function helperIdle() { if (helper && S.sup && Date.now() - helperTouch > 600000) { helper = false; QUICK = false; if (view === 'ses' || view === 'duel') return; closeModal(); go(P() ? 'home' : 'who'); } }   // never interrupt a child's lesson
 setInterval(helperIdle, 20000);
@@ -202,7 +202,7 @@ async function refreshQueue() {
     const first = REVQ === null;
     REVQ = all.filter(i => S.sup.langs.includes(i.lang) || i.lang === 'any'); save();
     const typing = document.activeElement && /^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName);
-    if (!$('modal') && !typing && (['who', 'adults', 'helper'].includes(view) || (view === 'rev' && first))) render();   // never wipe what someone is typing
+    if (!$('modal') && !typing && (['who', 'helper'].includes(view) || (view === 'rev' && first))) render();   // never wipe what someone is typing
   } catch (e) {}
 }
 function playUrl(u) { return new Promise(res => { try { if (curAudio) curAudio.pause(); const a = new Audio(u); curAudio = a; a.onended = a.onerror = () => res(true); a.play().catch(() => res(false)); } catch (e) { res(false); } }); }
