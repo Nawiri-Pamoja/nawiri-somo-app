@@ -180,13 +180,14 @@ const decodable = (it, K) => { const l = luoOf(it); return !!l && !!(it.sure || 
    reads a word or hears a first sound and taps the picture (letter lessons, reviews, games, reading check).
    Out: decoration pictures (~), the topics in KID_OFF (digits, small words, time, maths, computer) and every picture shared
    by words with different Dholuo names (🧹 oywech/yweyo; words of those topics do not count, a stage-B child never meets them) – computed, so it stays right when the data or a helper's
-   correction changes. The data flag "kid" (set only by the Dholuo super-helper, data_words.js) overrides this. */
+   correction changes. The data flag "nokid" (issue #117: children name the picture differently, e.g. 🐃 a cow) leaves a word out
+   by hand; the data flag "kid" (set only by the Dholuo super-helper, data_words.js) overrides both. */
 const KID_OFF = ['num', 'gram', 'time', 'math', 'tech'];
 function sharedPics() {
   const m = {}; KIND.w.forEach(it => { const l = luoOf(it).trim().toLowerCase(); if (it.picOk && l && !KID_OFF.includes(it.topic)) (m[it.pic] = m[it.pic] || new Set()).add(l); });
   return new Set(Object.keys(m).filter(p => m[p].size > 1));
 }
-const kidPic = (it, shared) => !!it && it.picOk && (!!it.kid || (!KID_OFF.includes(it.topic) && !(shared || sharedPics()).has(it.pic)));
+const kidPic = (it, shared) => !!it && it.picOk && (!!it.kid || (!it.nokid && !KID_OFF.includes(it.topic) && !(shared || sharedPics()).has(it.pic)));
 function decWords(known, pics) {
   const K = new Set(known), sh = pics && sharedPics();
   return KIND.w.filter(it => (!pics || kidPic(it, sh)) && decodable(it, K)).filter((it, i, a) => a.findIndex(x => luoOf(x) === luoOf(it)) === i);
@@ -201,7 +202,7 @@ const W = (text, lvl, o) => Object.assign({t: 'write', text, lvl}, o || {});
 /* ---------- lesson builders ---------- */
 function pwSession(u) { const q = []; u.shapes.forEach(s => { q.push({t: 'write', shape: s, text: s, lvl: 1}); q.push({t: 'write', shape: s, text: s, lvl: 2, noDemo: true}); }); return q; }
 function firstSound(l, n) {
-  const sh = sharedPics(), kw = I(KEYW[l]), all = [kw].concat(decWords(LIT_SEQ, true), KIND.w.filter(it => it.sure && /^[a-z']+$/i.test(luoOf(it)))).filter((it, i, a) => it && kidPic(it, sh) && it.topic !== 'pl' && a.indexOf(it) === i);
+  const sh = sharedPics(), kw = I(KEYW[l]), all = [kw].concat(decWords(LIT_SEQ, true), KIND.w.filter(it => it.sure && /^[a-z']+$/i.test(luoOf(it)))).filter((it, i, a) => it && kidPic(it, sh) && !['pl', 'cvc', 'tr'].includes(it.topic) && a.indexOf(it) === i);   // cvc/tr: English reading copies, the same Dholuo word with another picture (#117)
   const yes = [kw].filter(x => x && kidPic(x, sh) && LG(luoOf(x))[0] === l).concat(shuffle(all.filter(it => LG(luoOf(it))[0] === l))).filter((x, i, a) => a.indexOf(x) === i),
     no = shuffle(all.filter(it => LG(luoOf(it))[0] !== l && LG(luoOf(it))[0] !== (LOOKALIKE[l] || '')[0])).filter((x, i, a) => a.findIndex(y => y.pic === x.pic) === i);   // distinct items and pictures
   return yes.slice(0, n).map((it, k) => ({t: 'ch', kind: 'first', l, it, opts: shuffle([it].concat(no.filter(x => x.pic !== it.pic).slice(k * 2, k * 2 + 2))), ans: it.id}));

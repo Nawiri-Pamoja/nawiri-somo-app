@@ -10,6 +10,9 @@
      decides this. Without it, reading and first-sound tasks in stage B leave out words from the topics num, gram, time,
      math, tech and pictures shared by words with different Dholuo names (issue #25, kidPic in app_write.js);
      "kid" brings such a word back, e.g. 📖|book|buk|kid. Fields after the Dholuo may come in any order.
+   - optional field "nokid" = children name this picture differently (🐃 "a cow", 🥤 "soda"), so stage-B reading and
+     first-sound tasks leave it out; it is still met and heard in stage A and used in text tasks from stage C on
+     (issue #117). "kid" wins over "nokid". Remove "nokid" when the word gets its own picture (#75), e.g. 🐃|buffalo|jowi|nokid.
    All Dholuo here was written without a native speaker. Helpers confirm or fix it inside the app. */
 const WORD_BLOCKS = [
 `num|🔢|Numbers|Kwan
@@ -80,7 +83,7 @@ const WORD_BLOCKS = [
 🦎|lizard|ng'ech?
 🦓|zebra|magwar?
 🦒|giraffe|tiga
-🐃|buffalo|jowi
+🐃|buffalo|jowi|nokid
 🦏|rhino|omuga
 🐆|leopard|kwach
 ~🐺|hyena|ondiek
@@ -94,10 +97,10 @@ const WORD_BLOCKS = [
 🐌|snail|kamnie?
 ~🐴|donkey|kanyna?
 🐪|camel|ngamia?
-🐠|tilapia|ngege
+🐠|tilapia|ngege|nokid
 ~🐟|Nile perch|mbuta
 ~🐟|small fish (omena)|omena
-🐮|calf|nyaroya
+🐮|calf|nyaroya|nokid
 ~🐾|wild animal|le
 ~🐄|livestock|jamni
 ~🐂|horn|tung'
@@ -149,9 +152,9 @@ const WORD_BLOCKS = [
 👧|girl|nyako
 👨|man|dichwo
 👩|woman|dhako
-🧑‍🤝‍🧑|friend|osiep
-👬|brother|owadwa
-👭|sister|nyaminwa
+🧑‍🤝‍🧑|friend|osiep|nokid
+👬|brother|owadwa|nokid
+👭|sister|nyaminwa|nokid
 ~👩‍🏫|teacher|japuonj
 ~🧑‍🎓|pupil|japuonjre
 ~👩‍⚕️|doctor|jathieth
@@ -159,9 +162,9 @@ const WORD_BLOCKS = [
 ~🎣|fisherman|jalupo
 ~👨‍🍳|cook|jatedo
 👮‍♀️|police officer|polis
-👑|chief|ruoth
+👑|chief|ruoth|nokid
 ~👴|elder|jaduong'
-👥|people|ji
+👥|people|ji|nokid
 ~🧑‍🦱|person|dhano
 ~👪|family|joot
 ~👶|children|nyithindo
@@ -209,7 +212,7 @@ const WORD_BLOCKS = [
 🍅|tomato|nyanya
 🧅|onion|kitungu
 🌶️|pepper|pilipili
-🎃|pumpkin|budho
+🎃|pumpkin|budho|nokid
 🍗|chicken meat|ring' gweno
 ~🍲|maize and beans|nyoyo
 ~🍐|guava|mapera
@@ -237,7 +240,7 @@ const WORD_BLOCKS = [
 ~🟤|soil|lowo
 ~🌤️|sky|polo
 ☁️|cloud|boche polo
-🌬️|wind|yamo
+🌬️|wind|yamo|nokid
 🌿|grass|lum
 🌸|flower|maua?
 🍃|leaf|oboke
@@ -256,9 +259,9 @@ const WORD_BLOCKS = [
 🏝️|island|chula
 ~👤|shadow|tipo
 ~🌑|darkness|mudho
-💡|light|ler
+💡|light|ler|nokid
 ~🥵|heat|liet
-🥶|cold|koyo
+🥶|cold|koyo|nokid
 ~🌊|wave|apaka`,
 
 `home|🏠|Home|Dala
@@ -319,10 +322,10 @@ const WORD_BLOCKS = [
 ~🖍️|chalk|chok
 ~📖|lesson|puonj
 ~📝|exam|penj
-❓|question|penjo
+❓|question|penjo|nokid
 ~✅|answer|dwoko
-🔢|number|namba
-🔤|letter|nyukta
+🔢|number|namba|nokid
+🔤|letter|nyukta|nokid
 ~💬|word|wach
 ~📖|story|sigana
 🎵|song|wer
@@ -367,31 +370,31 @@ const WORD_BLOCKS = [
 
 `verb|🏃|Actions|Timo
 🍽️|to eat|chiemo
-🥤|to drink|metho
+🥤|to drink|metho|nokid
 🛌|to sleep|nindo
 🏃|to run|ringo
 🚶|to walk|wuotho
 ~⚽|to play|tugo
 🧑‍🎤|to sing|wer
 📖|to read|somo
-✏️|to write|ndiko
+✏️|to write|ndiko|nokid
 ~🔢|to count|kwano
 ~👋|to come|biro
 ~➡️|to go|dhi
 ~🪑|to sit|bet
 🧍|to stand|chung'
-👀|to see|neno
+👀|to see|neno|nokid
 ~👂|to hear|winjo
-🗣️|to speak|wuoyo
+🗣️|to speak|wuoyo|nokid
 ~💬|to say|wacho
 ~🤲|to give|miyo
 ~✊|to take|kawo
 ~📦|to bring|kelo
 🧼|to wash|luoko
 🛀|to bathe|luokore?
-🍳|to cook|tedo
+🍳|to cook|tedo|nokid
 ~⛏️|to dig|puro
-🛒|to buy|nyiewo
+🛒|to buy|nyiewo|nokid
 ~💰|to sell|uso
 😂|to laugh|nyiero
 😭|to cry|ywak
@@ -415,7 +418,7 @@ const WORD_BLOCKS = [
 ~📣|to call|luongo
 ~❓|to ask|penjo
 ~✅|to answer|dwoko
-🤔|to think|paro
+🤔|to think|paro|nokid
 ~🤷|to forget|wil
 ~🔍|to find|yudo
 ~🔎|to look for|manyo
