@@ -77,10 +77,10 @@ def test_side_menu(page):
     assert menu_open(page) and page.evaluate("()=>view") == 'home'                        # no page: the path stays below
     assert page.locator('#amenu .aitem').count() == 3 and page.locator('#hstat .hgear.on').count() == 1
     assert page.evaluate("()=>[...document.querySelectorAll('#amenu .aitem')].map(b=>b.innerText.replace(/\\s+/g,' ').trim())") == ['✎ Helpers', page.evaluate("()=>tone('👥')") + ' Learners', '🌈 What things mean']
-    # under the header, on the right, big targets; the rest dimmed
+    # under the header, flush with its right edge (= the window edge, minus kept scrollbar space on desktop), big targets; the rest dimmed
     r = page.evaluate("""()=>{const h=$('hdr').getBoundingClientRect(), p=document.querySelector('.apanel').getBoundingClientRect(),
       b=[...document.querySelectorAll('#amenu .aitem')].map(e=>e.getBoundingClientRect().height);
-      return [Math.round(p.top-h.bottom), Math.round(innerWidth-p.right), Math.min(...b), getComputedStyle($('amenu')).backgroundColor]}""")
+      return [Math.round(p.top-h.bottom), Math.round(h.right-p.right), Math.min(...b), getComputedStyle($('amenu')).backgroundColor]}""")
     assert abs(r[0]) <= 1 and r[1] == 0 and r[2] >= 56 and r[3] != 'rgba(0, 0, 0, 0)', r
     # ⚙ again closes it
     page.click('#hstat .hgear'); page.wait_for_timeout(100)

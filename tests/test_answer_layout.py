@@ -25,3 +25,9 @@ def test_a_tap_moves_nothing(page, name, right):
     assert page.locator('#exb button.go').count() == (0 if right else 1)                           # ▶ only after a wrong tap
     if not right: assert page.locator('#exb button.go').is_visible()
     assert page.evaluate(BOXES) == before                                                           # the cards did not move
+
+
+def test_a_scrollbar_never_shifts_the_cards(page):
+    """Seen in CI (5 Dec): after a right tap the page grew a few px past 740, a classic scrollbar appeared and every card
+    moved 7 px to the left. The space for the scrollbar is always kept free (Android draws scrollbars over the page)."""
+    assert page.evaluate("() => getComputedStyle(document.documentElement).scrollbarGutter") == 'stable'
