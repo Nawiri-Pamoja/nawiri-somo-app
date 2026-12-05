@@ -186,7 +186,7 @@ MD/                  Philipp's private notes, git-ignored
   the reading check), `firstSound()`, `reviewModes()` and `gameSetup()`. Out: decoration pictures (`~`), the topics in
   `KID_OFF` (`num` digits, `gram`, `time`, `math`, `tech`) and every picture shared by words with different Dholuo names
   (`sharedPics()`, computed from the data and helpers' corrections, words of `KID_OFF` do not count; today 🧍🏿 del/chung',
-  🧔🏿 baba/yie tik, 😢 kuyo/pi wang', 🍽️ chiemo/san, 🧹 oywech/yweyo, 🧼 sabun/luoko, 📖 buk/somo). The data field `kid`
+  😢 kuyo/pi wang', 🍽️ chiemo/san, 🧹 oywech/yweyo, 🧼 sabun/luoko, 📖 buk/somo). The data field `kid`
   (`📖|book|buk|kid`, set only on the Dholuo super-helper's word) brings a word back. The data field `nokid`
   (`🐃|buffalo|jowi|nokid`, issue #117) leaves out by hand a picture children name differently (🐃 “a cow”, 🐠 “fish”,
   🥤 “soda”, ❓, 👑, relations, 💡 🌬️ 🥶, verbs shown by a face or a tool); it is still met and heard in stage A and used in
@@ -196,7 +196,7 @@ MD/                  Philipp's private notes, git-ignored
   clear picture words keeps the drills of the few words it has (the other pictures to tap are clear ones too) and gets
   an extra “find the letter” task and syllables (today a, m, o, t, i, k, u, n, h, f and, since #117, j). Booklets are not filtered: their pictures belong to sentences, not to
   topic words. Own pictures for such words: #75.
-- **Look-alike pictures never in the same task** (issue #116). At card size 🧑🏿 head, 👨🏿 man, 👦🏿 boy, 🧔🏿 father … are
+- **Look-alike pictures never in the same task** (issue #116). At card size 🧑🏿 head, 👨🏿 man, 👦🏿 boy, 🧔🏿 beard … are
   one head with shoulders. The groups are data: `PIC_LOOKALIKE` at the end of `data_words.js` (one line per group, item
   ids; a new word or a changed picture only needs an id there; the name `LOOKALIKE` is the look-alike *letters*).
   `lookAlike(x, y)` and `apart(its, n)` in app_core.js. Applied where a picture is shown: the choices of `options()`
@@ -327,6 +327,10 @@ answer the full sentence with all punctuation is shown. Distractors are compared
 - Syllable/word recordings do not exist yet; the Swahili TTS stand-in is rough.
 - Tested in desktop/emulated mobile Chrome with simulated touch; not yet on real low-end devices with children.
 - Emoji with skin tone may show squares on Android < 11 (the switch was removed in #66; our own icons will replace them, #58/#59).
+  So may the newer pictures from #118 (👨🏿‍🍼 father, 🥱 tired, 🪱 worm, 🤝🏿 to greet) until #59 step 2 shows the Noto files
+  (accepted by Philipp, 5 Dec 2026). #118 swapped six pictures children misread: 😂 → 😆 *to laugh* (tears = crying),
+  🧑🏿‍🎤 → 🎤 *to sing*, 🧔🏿 → 👨🏿‍🍼 *father* (no longer “father = beard”), 😫 → 🥱 *tired*, 🐛 → 🪱 *worm*, 👋🏿 → 🤝🏿 *to greet*.
+  🤝🏿 is written with its skin tone in the data: 🤝 is not in `MOD_BASE`, or `tone()` would skip 🧑🏿‍🤝‍🧑🏿 *friend*.
 - Progress lives only in the browser storage of one device; clearing browser data deletes it.
 
 ## 8. Open work
