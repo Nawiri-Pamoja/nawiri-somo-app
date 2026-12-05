@@ -95,7 +95,7 @@ const WORD_BLOCKS = [
 ~🐦|crow|agak
 🕊️|dove|akuru
 🦗|grasshopper|dede
-🐛|worm|kudni
+🪱|worm|kudni
 🦇|bat|olik
 🐌|snail|kamnie?
 ~🐴|donkey|kanyna?
@@ -146,7 +146,7 @@ const WORD_BLOCKS = [
 
 `fam|👪|People|Ji
 🤱|mother|mama
-🧔|father|baba
+👨‍🍼|father|baba
 🧒|child|nyathi
 👶|baby|nyathi matin
 👵|grandmother|dayo
@@ -378,7 +378,7 @@ const WORD_BLOCKS = [
 🏃|to run|ringo
 🚶|to walk|wuotho
 ~⚽|to play|tugo
-🧑‍🎤|to sing|wer
+🎤|to sing|wer
 📖|to read|somo
 ✏️|to write|ndiko|nokid
 ~🔢|to count|kwano
@@ -399,7 +399,7 @@ const WORD_BLOCKS = [
 ~⛏️|to dig|puro
 🛒|to buy|nyiewo|nokid
 ~💰|to sell|uso
-😂|to laugh|nyiero
+😆|to laugh|nyiero
 😭|to cry|ywak
 ~🦘|to jump|dum?
 💃|to dance|miel
@@ -440,7 +440,7 @@ const WORD_BLOCKS = [
 ~🚪|to enter|donjo
 ~🚶|to go out|wuok
 🙏|to pray|lamo
-👋|to greet|moso
+🤝🏿|to greet|moso
 ~▶️|to begin|chako
 ~🏁|to finish|tieko
 ~🎯|to try|temo
@@ -504,7 +504,7 @@ const WORD_BLOCKS = [
 ~🛤️|far|mabor
 😊|happy|mor
 😢|sad|kuyo
-😫|tired|ol
+🥱|tired|ol
 🤒|sick|tuo
 ~💪|healthy|ngima
 ~🦉|clever|riek
