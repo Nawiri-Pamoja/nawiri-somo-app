@@ -258,22 +258,19 @@ answer the full sentence with all punctuation is shown. Distractors are compared
 - Emoji with skin tone may show squares on Android < 11 (the switch was removed in #66; our own icons will replace them, #58/#59).
 - Progress lives only in the browser storage of one device; clearing browser data deletes it.
 
-## 8. Tasks for a coding agent (in this order)
-**Status and order of all open GitHub issues: issue #38** – the only status list. Other docs link to it instead of keeping their own copy.
-(Done: deploy verified, Worker set up, sending works since v5.3. More ideas, collected with Philipp, are in the
-claude.ai project doc `claude/todo-somo.md`, e.g. “settled” entries that need no more submissions.)
-1. **Check the issue path once for real** (v5.6): a “Something else” note from a phone → merged → issue with label
-   `feedback`; a passed-on note → admin's list → 🐙 → issue with comment.
-2. **Test the back gesture and the contribution menu on a real Android phone** (installed app, not only Chrome tab).
-3. **Independent review with fresh eyes** (report findings, fix what is clearly a bug):
-   performance on low-end Android (2 GB RAM, Chrome), memory of the tracing canvas, IndexedDB/storage quota with
-   thousands of recordings, service-worker update edge cases, export file size limits, accessibility (contrast,
-   touch target sizes), readability of the dense code for future volunteers.
-4. **Review step follow-ups** (section 9 is implemented in v5.0): maybe batch many sends into fewer pull requests
-   during big recording days; simple automatic flags for the reviewer (silent/very short recordings, URLs, digits).
-5. **Aggregate reading checks:** include `p.checks` (anonymised: avatar + name chosen by the child) in the helper
-   export and summarise them in `review/community-report.md` (per device, over time).
-6. **Android APK** (Trusted Web Activity / Bubblewrap) for sharing by memory card or Bluetooth without internet.
+## 8. Open work
+- **GitHub issues: status and order only in issue #38** (the only status list; update it when an issue is merged, decided or opened).
+- **Tasks for people** (recording, testing on real phones, questions for the Dholuo speaker): Todoist, linked from the issues.
+  The checks once done here (the issue path from a phone, the back gesture and ✎ Jokony in the installed app) are part
+  of the dress rehearsal before the trip; the checklist for first contact in the village is #91.
+- **Ideas that are not issues yet** (more in the claude.ai project doc `claude/todo-somo.md`):
+  - **Independent review with fresh eyes:** performance on low-end Android (2 GB RAM, Chrome), memory of the tracing
+    canvas, IndexedDB/storage quota with thousands of recordings, service-worker update edge cases, export file size
+    limits, accessibility (contrast, touch target sizes), readability of the dense code for future volunteers.
+  - **Fewer pull requests on big recording days** (batch sends). Automatic flags for recordings: #78.
+  - **Aggregate reading checks:** include `p.checks` (anonymised: avatar + name chosen by the child) in the helper
+    export and summarise them in `review/community-report.md` (per device, over time).
+  - **Android APK** (Trusted Web Activity / Bubblewrap) for sharing by memory card or Bluetooth without internet.
 
 ## 9. Review of helpers' contributions (implemented in v5.0)
 See “Community data – send and review” in section 3, README.md and worker/README.md. Decisions with reasons:
