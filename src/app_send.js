@@ -189,6 +189,8 @@ setInterval(helperIdle, 20000);
 function dropKey() { if (!confirm('Remove the super-helper key from this device?')) return; delete S.sup; delete S.pinTries; delete S.pinLock; REVQ = null; save(); render(); }
 
 /* ---------- the review queue ---------- */
+var REVWARN = {quiet: 'very quiet – listen carefully', short: 'cut off?', long: 'very long', clipped: 'distorted – too loud?', text: 'link or digits in the text'};   // automatic checks (issue #78)
+function revWarn(o) { return (o.warn || []).filter(w => REVWARN[w]).map(w => `<small class="rwarn">⚠ ${REVWARN[w]}</small>`).join(''); }
 function openItems() { return (REVQ || []).filter(i => !i.opts.every(o => S.rev.ans[o.c])); }
 function revBadge() { const n = S.sup && REVQ ? openItems().length : 0; return n ? ` <b class="bell">🔔 ${n}</b>` : ''; }
 var queueAt = 0;
@@ -240,14 +242,14 @@ VIEWS.rev = app => {
     const text = base ? (it.lang === 'en' ? base.en : luoOf(base)) : it.id;
     body = `<p class="note">${many ? 'Several recordings – which one sounds right and clear?' : 'Is this recording right and clear?'}</p>
       <div class="card"><div class="pic lg">${pic}</div><div class="tt">${esc(text)}</div>${it.now ? `<button class="chip" onclick="playAudio('${it.id}','${it.lang}')">▶ the one in the app now</button>` : ''}</div>
-      ${it.opts.map((o, n) => `<div class="ropt"><button class="bigspk sm" onclick="playUrl('${o.url}')">▶</button><span class="rby">${many ? '<b>' + 'ABCDEFGH'[n] + '</b> · ' : ''}${esc(o.by || '?')} · ${when(o.at)}</span>
+      ${it.opts.map((o, n) => `<div class="ropt"><button class="bigspk sm" onclick="playUrl('${o.url}')">▶</button><span class="rby">${many ? '<b>' + 'ABCDEFGH'[n] + '</b> · ' : ''}${esc(o.by || '?')} · ${when(o.at)}${revWarn(o)}</span>
         <button class="btn" onclick="revAnswer('pick','${o.c}')">✓ ${many ? 'This one' : 'Good'}</button></div>`).join('')}
       <div class="row3"><button class="btn warn" onclick="revAnswer('none')">✗ ${many ? 'None of them' : 'Not good'}</button><button class="btn alt" onclick="ctx.skip=(ctx.skip||[]).concat(ctx.q);render()">Later ›</button></div>`;
   } else {
     const now = it.kind === 'edit' ? (it.now || (base ? luoOf(base) : '')) : '';
     body = `<p class="note">${it.kind === 'word' ? 'A new word for the app. Is the Dholuo right?' : many ? 'Helpers suggest different Dholuo. Which one is right?' : o0.luo === now ? 'A helper says this Dholuo is right. Is it?' : 'A helper suggests a change. Is it right?'}</p>
       <div class="card"><div class="pic lg">${pic}</div><div class="tt">${en}</div>${now ? `<p class="note">In the app now: <b class="luo">${esc(now)}</b></p>` : ''}</div>
-      ${it.opts.map(o => `<div class="ropt"><span class="rtx"><b class="luo">${esc(o.luo)}</b><small>${esc(o.by || '?')} · ${when(o.at)}${o.note ? ' · “' + esc(o.note) + '”' : ''}</small></span>
+      ${it.opts.map(o => `<div class="ropt"><span class="rtx"><b class="luo">${esc(o.luo)}</b><small>${esc(o.by || '?')} · ${when(o.at)}${o.note ? ' · “' + esc(o.note) + '”' : ''}</small>${revWarn(o)}</span>
         <button class="btn" onclick="revAnswer('pick','${o.c}')">✓ ${many ? 'This one' : 'Right'}</button></div>`).join('')}
       ${ctx.fix ? `<div class="card"><label class="note">Correct is:</label><input id="rfix" value="${esc(it.opts[it.opts.length - 1].luo)}" onkeydown="if(event.key==='Enter')revAnswer('fix',this.value)"><button class="btn wide" onclick="revAnswer('fix',$('rfix').value)">✓ Save</button></div>` : ''}
       <div class="row3"><button class="btn warn" onclick="revAnswer('none')">✗ ${many ? 'None' : 'Wrong'}</button><button class="btn alt" onclick="ctx.fix=true;render();setTimeout(()=>{try{$('rfix').focus()}catch(e){}},50)">✎ Correct is …</button><button class="btn alt" onclick="ctx.skip=(ctx.skip||[]).concat(ctx.q);render()">Later ›</button></div>`;

@@ -24,9 +24,12 @@
 
    Recordings are polished if ffmpeg is installed: silence at start and end cut off, all at the same loudness,
    saved as small .m4a files (cached in .cache/audio, so later builds are fast). NP_NO_POLISH=1 switches this off.
+   They are also checked (issue #78, thresholds in CHECK): very quiet, cut off, very long, distorted. A flag is shown to
+   the reviewer (queue "warn"); a super-helper's flagged recording waits for a super-helper's listen instead of going
+   live. A normal helper's text with a link or digits is flagged too. Without ffmpeg there are no recording checks.
    Rules: for the same entry the newest correction wins; disagreements are listed in the report.
    build.py runs this automatically. Usage on its own: python3 tools/merge_contributions.py"""
-import base64, copy, glob, hashlib, json, os, re, shutil, subprocess, sys, tempfile
+import array, base64, copy, glob, hashlib, json, math, os, re, shutil, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 
@@ -54,6 +57,57 @@ def polish(raw, ext, cache):
         data = open(dst, 'rb').read()
     os.makedirs(cache, exist_ok=True); open(hit, 'wb').write(data)
     return data, 'm4a'
+
+# Automatic checks (issue #78): a hint for whoever listens, never a decision about the content. All numbers are here.
+# Measured on the recordings in contributions/ (Dec 2026): none of them is flagged. Synthetic examples: tests/test_checks.py.
+CHECK = {
+    'quiet': -35.0,          # dB: the loudest moment of the original (before any gain) is below this = almost no voice
+    'short': 0.25,           # s: less voice than this after cutting the silence = cut off (a syllable is short: keep it low)
+    'long': {'letter': 4.0, 'word': 8.0, 'other': 20.0},   # s of voice: longer = probably talking before or after
+    'full': 32440,           # |sample| (16 bit) at or above this = full scale (99 %)
+    'clipped': 0.002,        # share of full-scale samples in the original: more = distorted, phone too close
+}
+WARN_TEXT = {'quiet': 'very quiet', 'short': 'cut off?', 'long': 'very long', 'clipped': 'distorted (too loud)', 'text': 'link or digits in the text'}
+TEXT_FLAG = re.compile(r'https?:|www\.|\d', re.I)   # a normal helper's text with a link or digits
+LETTER_IDS = ('syl', 'lt', 'abc')                     # syllables, Dholuo letters, English letters
+WORD_IDS = {'pl', 'tr', 'cvc', 'own', 'sw', 'name'}   # + every topic code of WORD_BLOCKS in src/data_words.js
+
+def measure(raw, ext, cache):
+    """Loudest moment (dB), share of full-scale samples and seconds of voice after trimming like polish(). Cached."""
+    key = hashlib.sha1(raw).hexdigest(); hit = os.path.join(cache, key + '.chk1.json')
+    if os.path.exists(hit):
+        try: return json.load(open(hit))
+        except Exception: pass
+    pcm = lambda *a: subprocess.run([FFMPEG, '-hide_banner', '-nostats', '-i', src] + list(a) + ['-ac', '1', '-f', 's16le', '-acodec', 'pcm_s16le', '-'], capture_output=True)
+    with tempfile.TemporaryDirectory() as t:
+        src = os.path.join(t, 'in.' + ext); open(src, 'wb').write(raw)
+        r = pcm('-ar', '48000')
+        a = array.array('h', r.stdout[:len(r.stdout) // 2 * 2])
+        if sys.byteorder == 'big': a.byteswap()
+        if r.returncode or not a: m = {'peak': -99.0, 'clip': 0.0, 'dur': 0.0}
+        else:
+            top = max(max(a), -min(a)); full = CHECK['full']
+            peak = 20 * math.log10(top / 32768) if top else -99.0
+            gain = min(30.0, -3.0 - peak)                                       # the same gain and trimming as polish()
+            r2 = pcm('-af', 'highpass=f=70,volume=%.1fdB,%s' % (gain, TRIM), '-ar', '8000')
+            m = {'peak': round(peak, 1), 'clip': round(sum(1 for x in a if x >= full or x <= -full) / len(a), 5),
+                 'dur': round(len(r2.stdout) / 2 / 8000, 2) if not r2.returncode else 0.0}
+    os.makedirs(cache, exist_ok=True); open(hit, 'w').write(json.dumps(m))
+    return m
+
+def word_codes(root):
+    try: return WORD_IDS | set(re.findall(r'^`([a-z0-9]+)\|', open(os.path.join(root, 'src', 'data_words.js'), encoding='utf-8').read(), re.M))
+    except Exception: return set(WORD_IDS)
+
+def audio_flags(m, item, words):
+    """quiet / short / long / clipped for one measured recording of the entry `item`."""
+    if not m: return []
+    if m['peak'] < CHECK['quiet']: return ['quiet']                         # nothing else matters then
+    pre = item.split('_')[0]
+    f = ['short'] if m['dur'] < CHECK['short'] else []
+    if m['dur'] > CHECK['long']['letter' if pre in LETTER_IDS else 'word' if pre in words else 'other']: f.append('long')
+    if m['clip'] >= CHECK['clipped']: f.append('clipped')
+    return f
 
 def txt(v, n): return str(v or '').strip()[:n]
 def ms(iso):
@@ -127,6 +181,18 @@ def main(root=ROOT, quiet=False):
         name = txt(name, 40)
         if name and name != 'maintainer': people.setdefault(name, {'edits': 0, 'words': 0, 'voices': 0, 'reviews': 0})[what] += 1
     for x in decs.values(): credit(x['by'], 'reviews')
+    # automatic checks (issue #78): flags shown to the reviewer; a super-helper's flagged recording waits for a listen
+    cache, words = os.path.join(root, '.cache', 'audio'), word_codes(root)
+    def check(cd):
+        try: raw = base64.b64decode(cd['val']['data'], validate=True)
+        except Exception: return
+        cd['warn'] = audio_flags(measure(raw, cd['val']['ext'], cache), cd['val']['id'], words)
+    if FFMPEG:
+        with ThreadPoolExecutor(max_workers=os.cpu_count() or 2) as pool:
+            list(pool.map(check, [cd for (kind, key), cs in cands.items() if kind == 'audio' for cd in cs.values()]))
+    for (kind, key), cs in cands.items():
+        for cd in cs.values():
+            if kind in ('edit', 'word') and not cd['trusted'] and any(TEXT_FLAG.search(cd['val'].get(x) or '') for x in ('luo', 'en', 'note')): cd['warn'] = ['text']
     for (kind, key), cs in sorted(cands.items()):
         if kind == 'note':
             # Notes never change the app. "admin" notes (✎ → something else) become GitHub issues (make_issues.py).
@@ -147,7 +213,8 @@ def main(root=ROOT, quiet=False):
         for cd in cs.values():
             dec = decs.get(cd['c'])
             if dec and (cd['lang'] not in dec['langs'] or dec['a'] not in ('ok', 'no', 'fix')): dec = None
-            if cd['trusted'] or (dec and dec['a'] == 'ok'): acc.append(cd)
+            hold = kind == 'audio' and cd.get('warn') and cd['src'].split(os.sep)[0] == 'inbox'   # a super-helper's flagged recording
+            if (cd['trusted'] and not hold) or (dec and dec['a'] == 'ok'): acc.append(cd)
             elif dec and dec['a'] == 'fix' and kind != 'audio' and dec['v']:
                 f2 = copy.deepcopy(cd); f2['val']['luo'] = dec['v']; f2['ts'] = max(cd['ts'], dec['at']); f2['fixed'] = dec['by']
                 if kind == 'edit': f2['val']['status'] = 'corrected'
@@ -167,6 +234,7 @@ def main(root=ROOT, quiet=False):
             if kind == 'audio': item['now'] = bool(best)
             for cd in keep:
                 o = {'c': cd['c'], 'by': cd['by'], 'at': cd['ts']}
+                if cd.get('warn'): o['warn'] = cd['warn']
                 if kind == 'audio': o['url'] = 'review/audio/%s.%s' % (cd['c'], cd['val']['ext'])
                 else: o.update({k: v for k, v in cd['val'].items() if v})
                 item['opts'].append(o)
@@ -191,7 +259,6 @@ def main(root=ROOT, quiet=False):
             base, ext = os.path.splitext(os.path.basename(f)); ext = ext.lstrip('.').lower()
             if IDRE.match(base) and ext in ('webm', 'm4a', 'ogg', 'mp3', 'wav'):
                 jobs = [j for j in jobs if not (j[0] == lang and j[1] == base)] + [(lang, base, open(f, 'rb').read(), ext)]
-    cache = os.path.join(root, '.cache', 'audio')
     with ThreadPoolExecutor(max_workers=os.cpu_count() or 2) as pool:
         done = list(pool.map(lambda j: (j[0], j[1]) + polish(j[2], j[3], cache), jobs))
     for dest, name, data, ext in done:
@@ -241,9 +308,16 @@ def main(root=ROOT, quiet=False):
     if rejected:
         rep += ['## Rejected', '', '| Entry | Suggestion | By | Rejected by |', '|---|---|---|---|']
         rep += ['| `%s:%s` | %s | %s | %s |' % (cd['kind'], cd['key'], ('🎙️' if cd['kind'] == 'audio' else cd['val']['luo']).replace('|', '/'), cd['by'], who) for cd, who in rejected] + ['']
+    qc = {o['c'] for i in queue for o in i['opts']}
+    flagged = sorted(((cd, 'waiting' if cd['c'] in qc else 'live') for (kind, key), cs in cands.items() for cd in cs.values()
+                      if cd.get('warn') and (cd['c'] in qc or (live.get((kind, key)) or {}).get('c') == cd['c'])), key=lambda x: (x[0]['src'], x[0]['kind'], x[0]['key']))
+    if flagged:
+        rep += ['## Automatic checks', '', 'Flags are hints for whoever listens (issue #78); a flagged recording of a super-helper waits for her or his listen.', '',
+                '| Send | Entry | Language | Flag | Now |', '|---|---|---|---|---|']
+        rep += ['| %s | `%s:%s` | %s | ⚠ %s | %s |' % (os.path.basename(cd['src']), cd['kind'], cd['key'].split('|')[0], cd['lang'], ', '.join(WARN_TEXT[w] for w in cd['warn']), st) for cd, st in flagged] + ['']
     if skipped: rep += ['## Skipped', ''] + ['- ' + s for s in skipped] + ['']
     open(os.path.join(root, 'review', 'community-report.md'), 'w', encoding='utf-8').write('\n'.join(rep))
-    say('contributions: %d files, live %d entries / %d words / %d recordings (%s), waiting %d, rejected %d, %d people' % (nfiles, len(E), len(A), len(manifest['luo']) + len(manifest['en']), 'polished' if FFMPEG else 'not polished: no ffmpeg', sum(nq.values()), len(rejected), len(names)))
+    say('contributions: %d files, live %d entries / %d words / %d recordings (%s), waiting %d (%d flagged), rejected %d, %d people' % (nfiles, len(E), len(A), len(manifest['luo']) + len(manifest['en']), 'polished' if FFMPEG else 'not polished: no ffmpeg', sum(nq.values()), sum(st == 'waiting' for _, st in flagged), len(rejected), len(names)))
     return {'live': live, 'queue': queue, 'rejected': rejected}
 
 if __name__ == '__main__':
