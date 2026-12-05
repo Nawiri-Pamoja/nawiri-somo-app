@@ -95,7 +95,9 @@ function writer(box, ex, done) {
     anim = requestAnimationFrame(step);
   }
   const P = e => { const r = cv.getBoundingClientRect(); return [x0 + (e.clientX - r.left) / sc, y0 + (e.clientY - r.top) / sc]; };
-  cv.addEventListener('pointerdown', e => { if (lvl === 0 || st.ok || anim) return; e.preventDefault(); try { cv.setPointerCapture(e.pointerId); } catch (er) {} live = [P(e)]; paint(); });
+  // #89: a touch during a replay stops it, so a child who tries again at once sees their ink (👀 replays on request)
+  cv.addEventListener('pointerdown', e => { if (lvl === 0 || st.ok) return; e.preventDefault();
+    if (anim) { cancelAnimationFrame(anim); anim = null; st.overlay = false; } try { cv.setPointerCapture(e.pointerId); } catch (er) {} live = [P(e)]; paint(); });
   cv.addEventListener('pointermove', e => { if (!live) return; e.preventDefault(); const p = P(e), l = live[live.length - 1];
     if (Math.hypot(p[0] - l[0], p[1] - l[1]) > 1.2) { live.push(p); paint(); } });
   const up = () => { if (!live) return; const s = resample(live, 2); live = null; st.ink.push(s); check(); paint(); };

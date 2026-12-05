@@ -141,10 +141,17 @@ def test_strokes_in_another_order_are_fine(board):
     bad = [f'{g} L{lvl}' for g in 'dhmnrTH' for lvl in (1, 2) if not board.accepted(g, lvl, fine(board.model(g)[::-1]))]
     assert not bad, bad
 
-@pytest.mark.xfail(strict=True, reason='#89: touches are ignored while the demo replays after a mistake')
-def test_trying_again_at_once_after_a_mistake(board):
+def test_trying_again_at_once_after_a_mistake(board):   # #89: a touch during the replay stops it
     page = board.page
     m = board.model('l')
     res = page.evaluate("""async ([bad, good]) => { const cv = await __hwSetup('l', 1), ex = cur();
       __hwDraw(cv, bad); await wait(50); __hwDraw(cv, good); return [ex.st.miss, ex.st.ok]; }""", [m[0][::-1], fine(m)[0]])
     assert res == [1, True], res
+
+def test_touch_stops_the_replay_in_free_writing(board):   # #89: the hint shape does not stay on while the child writes again
+    page = board.page
+    m = board.model('l')
+    res = page.evaluate("""async ([bad, good]) => { const cv = await __hwSetup('l', 3), ex = cur();
+      __hwDraw(cv, bad); WR.check(); await wait(1100); const wasOn = ex.st.overlay; __hwDraw(cv, good);
+      return [ex.st.fails, wasOn, ex.st.overlay, ex.st.ink.length]; }""", [[[0, 120], [60, 120]], fine(m)[0]])
+    assert res == [1, True, False, 1], res
