@@ -100,11 +100,15 @@ There are super-helpers for **Dholuo** and for **English**.
   chosen or the app goes back to the first screen (the logo at the top left).
 - Before **📤 Send** the app asks for your PIN once more – what you send goes into the app directly.
 - Forgot the PIN? Open your link again and choose a new one. After 5 wrong tries the app waits one minute.
-- What you send yourself goes into the app directly (for your language).
+- What you send yourself goes into the app directly (for your language). Only a recording of yours that the computer
+  finds very quiet, cut off, very long or distorted comes back to you in **🔔 to check** first: listen, then keep it
+  (**✓ Good**) or record it again.
 - When others sent something, you see a red **5** on **⚙** and **🔔 5 to check** in the helper area. Tap it:
   - a correction or a new word: **✓ Right**, **✗ Wrong**, or **✎ Correct is …** and write it right;
   - a recording: listen, then **✓ Good** or **✗ Not good**; if several people recorded the same thing,
     listen to all and tap **✓ This one** at the best;
+  - **⚠** under an entry is a hint from the computer (“very quiet”, “cut off?”, “very long”, “distorted”,
+    “link or digits in the text”). Listen or read carefully. It can be wrong: if it is fine, tap **✓** as usual.
   - **Later** if you are not sure; **↶ undo** if you tapped wrong.
   - a note from a helper: do what is needed (**✎ Fix it now**), then **✓ Done** – or **✗ Dismiss**. If it is not about
     your language but about the app, tap **↪ To the admin**;

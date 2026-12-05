@@ -124,6 +124,9 @@ text-to-speech voice reads English (and the Swahili voice reads Dholuo); both ca
 - **Record:** Helpers → *Record English* / *Record Dholuo*. “In lesson order” starts with what children meet first.
 - **Polished automatically:** when the app is built, every recording is trimmed (silence at start and end),
   brought to the same loudness and stored as a small `.m4a` file (needs `ffmpeg`; the deploy workflow installs it).
+- **Checked automatically** (same build, thresholds in `CHECK` in `tools/merge_contributions.py`): very quiet,
+  cut off, very long, distorted. The reviewer sees a ⚠ line; a super-helper's flagged recording waits for a listen
+  (in her own 🔔 list) instead of going live. Her other recordings stay live as before.
 - One clear, calm voice per language is best: children get used to it. A Kenyan English speaker, for example a teacher,
   gives children the English they will hear at school.
 
@@ -148,6 +151,8 @@ helper taps “Send” ─▶ receiving Worker ─▶ pull request in contributi
    - files the maintainer uploaded by hand into `contributions/` (outside `inbox/` and `unreviewed/`).
    Everything else waits in `review/queue.json`. Super-helpers see “🔔 N to check” in their app and answer
    *right / wrong / correct is …* or pick the better of several recordings. Their answers travel with their next **Send**.
+   Automatic checks add a small ⚠ hint (very quiet, cut off?, very long, distorted, a link or digits in the text);
+   a super-helper's recording with such a flag also waits until a super-helper of that language listened to it.
 4. Super-helpers get a personal key: `python3 tools/make_key.py "Name" luo` (or `en`, `luo,en`) prints a link to send
    them privately; opening it once on their device is enough. Keys are checked by the Worker, never stored in the app.
 5. Teachers and helpers tap **✎ Jokony** in any exercise: correct what is on the screen, record a better voice, or
