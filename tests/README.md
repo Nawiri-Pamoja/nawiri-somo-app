@@ -10,6 +10,7 @@ python -m pytest -q tests          # about 3 minutes
 |---|---|
 | `test_lessons.py` | every lesson of the path plays to the end in both directions; every reading booklet only uses letters taught before it |
 | `test_answer_layout.py` | #31: a tap on a choice (picture choice, first sound, true/false, story question) moves nothing on a 360×740 screen: feedback line and ▶ keep their place from the start |
+| `test_prompt_letter.py` | #112: the big handwriting letter of a prompt card (first sound, capitals, find the letter) stays inside the white card for every letter of `LIT_SEQ` and every capital, ascenders, the apostrophe of ng' and descenders included, at 320 and 360 px |
 | `test_kid_pictures.py` | #25: stage-B reading, first-sound, review and `read`-level game tasks use only clear pictures (no digits, small words, time, maths, computer, no picture shared by two Dholuo words; the data flag `kid` overrides); a letter with too few clear words still builds |
 | `test_numbers_stage_a.py` | #26: before its NUM lesson a child sees the numbers 1–10 as dots, not digits (stage-A lessons, review, two players; only dots around dots); digits come with the NUM lessons, started at C or learning Dholuo; the dots fit a 320 px screen |
 | `test_writing.py` | tracing accepts correct and shaky strokes; wrong direction, scribbles and writing off the lines are caught |
