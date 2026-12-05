@@ -135,6 +135,14 @@ MD/                  Philipp's private notes, git-ignored
   a child must not send live changes after the PIN was entered). Forgotten PIN: open the key link again. The PIN only keeps children out; the key
   itself is the real secret and is checked by the Worker.
   Recordings are trimmed and loudness-normalised with ffmpeg.
+  **Automatic checks** (issue #78, `CHECK` table at the top of `merge_contributions.py`, cached like `polish()`, nothing
+  without ffmpeg): `quiet` (loudest moment of the original below −35 dB), `short` (< 0.25 s of voice after trimming),
+  `long` (> 4 s for `syl`/`lt`/`abc`, 8 s for a word, 20 s otherwise), `clipped` (≥ 0.2 % full-scale samples), and
+  `text` (a normal helper's edit or new word with a link or digits). Flags go into the queue as `opts[].warn` (per
+  suggestion: one entry can have several recordings), the review screen shows one ⚠ line each (`REVWARN`), the report
+  lists them per send. **A super-helper's flagged recording does not go live** but waits in the queue for a super-helper
+  of that language (decided by Philipp, 5 Dec 2026: nothing broken reaches children during the recording week); her
+  other recordings and maintainer uploads stay live. Flags are hints, never decisions.
 
 ## 4. Decisions and why (please keep unless there is a good reason)
 - **Dholuo literacy first, then English.** Dholuo is written almost as spoken; children learn decoding with words they
@@ -269,7 +277,7 @@ answer the full sentence with all punctuation is shown. Distractors are compared
   - **Independent review with fresh eyes:** performance on low-end Android (2 GB RAM, Chrome), memory of the tracing
     canvas, IndexedDB/storage quota with thousands of recordings, service-worker update edge cases, export file size
     limits, accessibility (contrast, touch target sizes), readability of the dense code for future volunteers.
-  - **Fewer pull requests on big recording days** (batch sends). Automatic flags for recordings: #78.
+  - **Fewer pull requests on big recording days** (batch sends).
   - **Aggregate reading checks:** include `p.checks` (anonymised: avatar + name chosen by the child) in the helper
     export and summarise them in `review/community-report.md` (per device, over time).
   - **Android APK** (Trusted Web Activity / Bubblewrap) for sharing by memory card or Bluetooth without internet.
