@@ -31,7 +31,8 @@ def test_sent_notes_show_what_became_of_them(browser, served):
       S.notes.push({id:'ani_dog',lang:'luo',text:'  we say guok here, not the other word, in Boro  ',ctx:'x',at:1764900000000,by:'Mary'});
       S.notes.push({id:'',lang:'admin',text:'Can we have more stories? 🙂',ctx:'helper area',at:1764900000500,by:'Mary'});save();sendAll()}""")
     pg.wait_for_function("()=>(($('modal')||{}).innerText||'').includes('Sent. Erokamano')", timeout=10000)
-    pg.evaluate("()=>{closeModal();queueAt=0;go('helper')}"); pg.wait_for_timeout(600)
+    # no queueAt reset here: closing the sheet may already render the helper area and fetch; a second fetch within 30 s must not happen
+    pg.evaluate("()=>{closeModal();go('helper')}"); pg.wait_for_timeout(600)
     sent = pg.evaluate("()=>S.sentNotes"); dev = pg.evaluate("()=>S.dev")
     assert pg.evaluate("()=>S.notes.length") == 0 and [n['text'] for n in sent] == ['we say guok here, not the other word, in Boro', 'Can we have more stories? 🙂']
     notes = [{'id': 'ani_dog', 'at': 1764900000000, 'text': '  we say guok here, not the other word, in Boro  '}, {'id': '', 'at': 1764900000500, 'text': 'Can we have more stories? 🙂'}]
