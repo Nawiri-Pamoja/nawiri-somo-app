@@ -23,6 +23,7 @@ jobs:
           node-version: '22'
       - name: Install
         run: |
+          command -v ffmpeg >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg; }   # recording checks (#78) need it
           pip install --quiet pytest playwright fonttools
           bash tools/ci_browser.sh
       - name: Run all tests (every lesson, tracing, mastery, reading check, helper contributions, send and review, offline)
