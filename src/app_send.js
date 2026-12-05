@@ -126,8 +126,28 @@ function afterSend() {          // sent: leave the overview – back to the less
 async function sendCount() {
   const el = $('sendn'); if (!el) return; const since = S.lastExport || 0;
   let n = Object.keys(S.edits).filter(k => (S.edits[k].at || 1) > since).length + S.added.filter(w => (w.at || 1) > since).length + (S.notes || []).filter(x => x.at > since).length + unsentAnswers().length;
-  try { for (const k of await DB.keys()) { const r = await DB.get(k); if (r && (r.ts || 1) > since) n++; } } catch (e) {}
+  await recScan(); const na = recsUnsent(); n += na;
   if ($('sendn')) $('sendn').textContent = n ? '(' + n + ' new)' : '– all sent ✓';
+  const w = $('keepw'); if (!w) return;            // under the send button (#100); no line without navigator.storage
+  w.innerHTML = na && STORE.persisted !== null ? `📤 ${na} recording${na === 1 ? '' : 's'} not sent yet` + (storeLow() ? '<br><b>⚠ Send soon: this phone may delete unsent recordings when it is full.</b>' : '') : '';
+}
+
+/* ---------- unsent recordings stay safe on big recording days (#100) ----------
+   Unsent recordings live only in IndexedDB. Chrome may clear "best-effort" storage on a nearly full phone, so the app
+   asks to keep it (persist(): no prompt, Chrome decides silently). The answer is kept in memory only. */
+var STORE = {persisted: null, free: null};     // null = unknown (no navigator.storage)
+var RECS = null;                               // recordings on this device: Map key → ts; null = not read yet
+async function keepStorage() {                 // the helper area opens, a recording is kept
+  const s = navigator.storage; if (!s || !s.persist || !s.persisted) return;
+  try { if (STORE.persisted !== true) STORE.persisted = !!(await s.persisted()) || !!(await s.persist()); } catch (e) {}
+  try { if (s.estimate) { const e = await s.estimate(); STORE.free = e && e.quota ? e.quota - (e.usage || 0) : null; } } catch (e) {}
+}
+function storeLow() { return STORE.persisted === false || (STORE.free !== null && STORE.free < 50e6); }
+async function recScan() { const m = new Map(); try { for (const k of await DB.keys()) { const r = await DB.get(k); if (r) m.set(k, r.ts || 1); } } catch (e) {} RECS = m; return m; }
+function recsUnsent() { const since = S.lastExport || 0; let n = 0; if (RECS) RECS.forEach(ts => { if (ts > since) n++; }); return n; }
+function sendNowPill() {                       // in the recorder: from 30 unsent recordings, only online; never blocks recording
+  if (!RECS) { recScan().then(() => { if (view === 'recorder' && !$('modal')) render(); }); return ''; }
+  const n = recsUnsent(); return CONFIG.sendUrl && navigator.onLine && n >= 30 ? `<button class="chip sendnow" onclick="sendAll()">📤 Send now (${n})</button>` : '';
 }
 
 /* ---------- what will be sent: look, listen, take things out, or keep collecting ---------- */
@@ -300,5 +320,6 @@ VIEWS.rev = app => {
   if (m) { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} setKey(m[1]); }   // then: choose a PIN
   setTimeout(refreshQueue, 1200);
   window.addEventListener('online', refreshQueue);
+  ['online', 'offline'].forEach(e => window.addEventListener(e, () => { if (view === 'recorder' && !$('modal')) render(); }));   // the 📤 Send now pill (#100)
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') refreshQueue(); });   // back to the app      // a key saved offline is checked when someone opens the helper area
 })();

@@ -99,6 +99,11 @@ MD/                  Philipp's private notes, git-ignored
   last export/send, super-helper key (`S.sup`), review answers (`S.rev`). IndexedDB `np_audio` / store `a`: recordings
   keyed `id|lang`. Nothing leaves the device except an explicit send or export by a helper. No accounts, no analytics,
   no tracking – keep it that way.
+  **Unsent recordings stay safe** (#100, app_send.js): when the helper area opens and after “✓ Keep”, `keepStorage()` asks
+  `navigator.storage.persist()` if `persisted()` is false (no prompt; answer in memory only, `STORE`). Under the send
+  button: “📤 N recordings not sent yet”, plus “⚠ Send soon …” when the storage is not kept or `estimate()` leaves
+  < 50 MB (no line without `navigator.storage`). The recorder shows “📤 Send now (N)” next to “‹ Helpers” from 30
+  unsent recordings, only online (`sendNowPill()`, count from `RECS`, a key → ts map of IndexedDB). Nothing is deleted or sent automatically.
 - **Skin tone.** `tone()` adds the darkest skin tone to every people/hand emoji (no switch since #66: our own icons will
   replace these emoji, #58/#59). Wrap new
   people/hand emoji in UI strings with `tone()`.

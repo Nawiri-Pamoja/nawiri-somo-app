@@ -20,6 +20,7 @@ python -m pytest -q tests          # about 3 minutes
 | `test_checks.py` | automatic checks (#78): synthetic clips (silence, 0.1 s, 30 s, clipped, normal) get the right flag; a super-helper's silent clip waits in the queue with `warn`, her normal one is live; text with links/digits; ⚠ on the review screen (recording checks need ffmpeg, skipped without) |
 | `test_review.py` | review rules: normal helpers wait, super-helpers of the right language go live and decide, superseded suggestions drop, hand uploads; what became of notes (`done` in the queue, closed issues from fake `gh` output, #79) |
 | `test_note_answers.py` | #79: sent notes stay in “Your notes” as ⏳, the published `done` turns them into ✓ / 👀 with one toast, the app's note id equals the build's, no queue request without notes waiting |
+| `test_keep_recordings.py` | #100: `navigator.storage.persist()` (stubbed) asked in the helper area and after keeping a recording, no error without `navigator.storage`; “⚠ Send soon” only when the storage is not kept or nearly full; “📤 Send now” in the recorder at 30 unsent recordings, not at 29, not offline |
 | `test_worker.py` | the receiving Worker alone (`worker/test_worker.mjs`): roles, limits, CORS, errors |
 | `test_send.py` | the full path with the real Worker: send on mobile data / offline → Dholuo and English super-helpers review (A/B recordings) → only approved things go live |
 

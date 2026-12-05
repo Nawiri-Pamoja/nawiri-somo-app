@@ -183,3 +183,4 @@ h2.sec{margin-top:26px;border-bottom:3px solid var(--line);padding-bottom:4px}
 @keyframes aslide{from{transform:translateX(100%)}}@keyframes afade{from{opacity:0}}
 @media (prefers-reduced-motion:reduce){#amenu,.apanel{animation:none}}
 .mynotes{font-size:14px;color:#6b665a;margin:10px 0}.mynotes ul{list-style:none;padding:0;margin:4px 0}.mynotes li{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:3px 0}.mynotes li span{color:var(--ink);font-weight:700}.mynotes summary{cursor:pointer;padding:4px 0}
+.keepw:empty{display:none}.revtop .sendnow{margin:4px 0;white-space:nowrap}

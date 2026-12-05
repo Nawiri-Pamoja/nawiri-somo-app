@@ -71,6 +71,7 @@ another day – nothing is lost. **📤 Send all** sends it straight to Nawiri P
 - **No internet?** The app tells you. Nothing is lost – it stays on the device until you send it.
 - **Mobile data?** The app tells you how big it is (for example “about 4 MB”) and asks: send now, or wait for Wi-Fi.
 - Send often, for example every evening. Only what is new is sent, so it stays small.
+- Recording many voices? Send after each block, on Wi-Fi if possible: until they are sent, recordings live only on this phone, and a nearly full phone may delete them. The app reminds you (“⚠ Send soon” under the send button, “📤 Send now” in the recorder from 30 unsent recordings).
 - No internet for a long time? **Save as a file** and send the file by WhatsApp or e-mail. Another device can open
   such a file with **Import**.
 
