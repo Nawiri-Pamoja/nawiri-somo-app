@@ -10,6 +10,8 @@
            audio/luo/, audio/en/, audio/manifest.json   accepted recordings, served with the app
            review/queue.json, review/audio/            what still waits for a super-helper (shown in their app)
            review/community-report.md  what came in, by whom, what waits, what was rejected
+           .cache/closed-notes.json    optional: {c: done|seen} of closed GitHub issues labelled "feedback"
+                                       (tools/make_issues.py --closed, written by the deploy workflow)
 
    Review rules ("always review"):
    - A change goes live only if it comes from a super-helper for that language (Dholuo: text, new words and
@@ -17,6 +19,9 @@
      approved it in the app ("decisions" in their sent files).
    - Feedback notes (from the ✎ in a lesson) never change the app; they wait until a super-helper of that language
      (or any super-helper for "other") marked them done or dismissed.
+   - What became of each note goes into review/queue.json as "done": {c: "done" | "seen"} (ids and states only,
+     never texts or names), so the helper's app can show "✓ Done, thanks!" (issue #79): a super-helper's ✓ Done →
+     done, ✗ Dismiss → seen; notes that became GitHub issues: closed as completed → done, as not planned → seen.
    - Everything else waits in review/queue.json. Super-helpers answer yes / no / "correct is: …" / pick the
      better recording. A super-helper's own work and decisions win over normal helpers.
    - Among accepted versions of the same entry the newest wins. Suggestions older than the live version, or
@@ -171,10 +176,18 @@ def read_all(root=ROOT):
                     decs[x['c']] = {'a': x['a'], 'v': txt(x.get('v'), 300), 'at': at, 'by': sname or fby, 'langs': langs}
     return cands, decs, skipped, nfiles
 
+def closed_notes(root=ROOT):
+    """{c: 'done' | 'seen'} for notes whose GitHub issue is closed (written by make_issues.py --closed; missing = none)."""
+    try: d = json.load(open(os.path.join(root, '.cache', 'closed-notes.json'), encoding='utf-8'))
+    except Exception: return {}
+    if not isinstance(d, dict): return {}
+    return {c: v for c, v in d.items() if re.match(r'^[0-9a-f]{12}$', str(c)) and v in ('done', 'seen')}
+
 def main(root=ROOT, quiet=False):
     say = (lambda *a: None) if quiet else print
     cdir = os.path.join(root, 'contributions')
     cands, decs, skipped, nfiles = read_all(root)
+    closed, finished = closed_notes(root), {}       # finished: what became of each note, for the helper's app (#79)
     # decide what is live, what waits, what was rejected
     live, queue, rejected, superseded, people, done_notes = {}, [], [], 0, {}, []
     def credit(name, what):
@@ -201,7 +214,10 @@ def main(root=ROOT, quiet=False):
             for cd in cs.values():
                 dec = decs.get(cd['c'])
                 if dec and not (cd['lang'] in dec['langs'] or cd['lang'] == 'any' or 'admin' in dec['langs']): dec = None
+                if cd['lang'] == 'admin' or (dec and dec['a'] == 'issue'):
+                    if cd['c'] in closed: finished[cd['c']] = closed[cd['c']]      # its GitHub issue is closed
                 if cd['lang'] == 'admin': done_notes.append((cd, 'GitHub issue', 'issue')); continue
+                if dec and dec['a'] in ('ok', 'no'): finished[cd['c']] = 'done' if dec['a'] == 'ok' else 'seen'
                 if dec and dec['a'] in ('ok', 'no', 'issue'): done_notes.append((cd, dec['by'], dec['a'])); continue
                 if cd['trusted'] and not dec: done_notes.append((cd, 'own note', 'ok')); continue
                 lang = 'admin' if dec and dec['a'] == 'fwd' else cd['lang']
@@ -274,7 +290,7 @@ def main(root=ROOT, quiet=False):
     open(os.path.join(root, 'audio', 'manifest.json'), 'w').write(json.dumps(manifest, indent=1) + '\n')
     order = {'note': 0, 'edit': 1, 'word': 2, 'audio': 3}
     queue.sort(key=lambda i: (order[i['kind']], i['q']))
-    open(os.path.join(root, 'review', 'queue.json'), 'w', encoding='utf-8').write(json.dumps({'v': 1, 'at': datetime.now(timezone.utc).isoformat()[:19] + 'Z', 'items': queue}, ensure_ascii=False, indent=0) + '\n')
+    open(os.path.join(root, 'review', 'queue.json'), 'w', encoding='utf-8').write(json.dumps({'v': 1, 'at': datetime.now(timezone.utc).isoformat()[:19] + 'Z', 'items': queue, 'done': dict(sorted(finished.items()))}, ensure_ascii=False, indent=0) + '\n')
     # the data file read by the app
     names = sorted(people, key=lambda n: (-sum(people[n].values()), n.lower()))
     E = {k: {x: cd['val'][x] for x in ('luo', 'status', 'note') if cd['val'].get(x)} for (kind, k), cd in sorted(live.items()) if kind == 'edit'}
@@ -318,7 +334,7 @@ def main(root=ROOT, quiet=False):
     if skipped: rep += ['## Skipped', ''] + ['- ' + s for s in skipped] + ['']
     open(os.path.join(root, 'review', 'community-report.md'), 'w', encoding='utf-8').write('\n'.join(rep))
     say('contributions: %d files, live %d entries / %d words / %d recordings (%s), waiting %d (%d flagged), rejected %d, %d people' % (nfiles, len(E), len(A), len(manifest['luo']) + len(manifest['en']), 'polished' if FFMPEG else 'not polished: no ffmpeg', sum(nq.values()), sum(st == 'waiting' for _, st in flagged), len(rejected), len(names)))
-    return {'live': live, 'queue': queue, 'rejected': rejected}
+    return {'live': live, 'queue': queue, 'rejected': rejected, 'done': finished}
 
 if __name__ == '__main__':
     main()

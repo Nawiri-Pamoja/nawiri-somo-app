@@ -296,6 +296,7 @@ VIEWS.helper = app => {
    <h3>Feedback and ideas</h3>
    <p class="note">A mistake, an idea, something hard to understand, a technical problem – tell us. Dholuo or English.</p>
    <button class="btn alt wide" onclick="kmOther('helper')">💬 Write to Nawiri Pamoja</button>
+   ${notesList()}
    ${CONFIG.feedbackMail ? `<p class="note">Pictures or something longer?<br>E-mail <a href="mailto:${esc(CONFIG.feedbackMail)}?subject=Somo">${esc(CONFIG.feedbackMail)}</a></p>` : ''}
    <h3>Super-helpers</h3>
    ${S.sup ? `<p class="note">⭐ <b>${esc(S.sup.name)}</b> – super-helper for ${S.sup.langs.map(langName).join(' and ')}.<br>You check what others send.${REVQ === null ? ' Connect to the internet to see it.' : ''}</p>
@@ -308,7 +309,7 @@ VIEWS.helper = app => {
    ${deferredInstall ? `<button class="btn wide" onclick="installApp()">📲 Install on this device</button>` : ''}
    ${COMMUNITY.by && COMMUNITY.by.length ? `<h3>Erokamano!</h3><p class="note">${COMMUNITY.by.map(esc).join(' · ')}</p>` : ''}
    <button class="btn alt wide" onclick="adultLeave()">Leave helper mode</button>`;
-  offlineVoices(); sendCount(); if (S.sup) refreshQueue();      // every visit (throttled), so new things show up
+  offlineVoices(); sendCount(); refreshQueue(); notesNews();      // every visit (throttled; normal helpers only with notes waiting, #79)
 };
 /* 👥 Learners (issue #66): the children's profiles first, then what the signs in each row mean (one short paragraph each) */
 VIEWS.learners = app => {
@@ -498,7 +499,8 @@ async function exportAll(all) {
     const by = helperBy(), stamp = new Date().toISOString().slice(0, 16).replace(':', '').replace('T', '-'),
       name = 'nawiri-contrib-' + (slug(by) || 'helper') + '-' + stamp + '-' + S.dev + (all ? '-all' : '') + '.txt';
     const ok = await dl(name, JSON.stringify({...contribHead(since), edits, added, notes, audio, decisions}));
-    if (ok) { S.lastExport = now; decisions.forEach(d => S.rev.sent[d.c] = 1); save(); render(); }
+    const kept = ok ? await sentCopies(notes) : [];
+    if (ok) { S.lastExport = now; decisions.forEach(d => S.rev.sent[d.c] = 1); keepSent(kept); save(); render(); }
   } catch (e) { toast('Export failed'); }
 }
 async function importAny(f) {
