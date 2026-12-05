@@ -25,5 +25,6 @@ Status and order of all open issues: issue #38 (the only status list; update it 
 - No new libraries, frameworks or build steps: the app stays one self-contained offline page for cheap devices (`index.html` is about 300 KB; say in the PR if a change adds more than about 10 KB).
 - Do not commit generated files, even though `src/data_community.js` and `review/community-report.md` are tracked: `python3 build.py` rewrites them.
 - The `@claude` GitHub app cannot change `.github/workflows/`: write the exact change needed into the PR text.
+- In GitHub comments, write `@claude` only inside backticks, as here. A bare @claude in a comment by any account with write access starts a bot run (so does the label `claude`); issue and PR texts never start one. Only Philipp starts runs.
 - Keep `README.md` (public), `HELPERS.md` (village helpers) and `docs/HANDOVER.md` current. Small pull requests; Philipp merges (only the app's own `inbox/…` sends are merged automatically).
 - Content and pedagogy questions belong in the claude.ai project “Nawiri Dholuo <> English App”, not in code changes.
