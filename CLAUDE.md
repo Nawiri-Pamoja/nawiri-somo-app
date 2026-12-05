@@ -5,7 +5,7 @@ Status and order of all open issues: issue #38 (the only status list; update it 
 
 - Users are children on cheap Android phones and tablets, often offline and alone. Simplicity, robustness and offline use beat features.
 - Edit sources in `src/`. `index.html`, `audio/`, `audio/manifest.json`, `src/data_community.js` and `.cache/` are generated – never edit by hand.
-- Build: `pip install fonttools && python3 build.py`. Test: `python -m pytest -q tests` (Playwright, ~3 min). Tests must pass before every push.
+- Build: `pip install fonttools && python3 build.py`. Test: `python -m pytest -q tests` (Playwright, about 6 min: use a long command timeout). Tests must pass before every push.
 - Never rename or reuse item ids (recordings, corrections and helpers' exports depend on them).
 - Current phase: no learners yet. Learners' progress and unit ids need not be kept, but helpers' unsent work must never be lost (HANDOVER section 0).
 - No external requests, no analytics, no accounts. Everything stays on the device unless a helper sends or exports it (the only network calls: the Worker in `config.json` and `review/queue.json`).
@@ -18,5 +18,12 @@ Status and order of all open issues: issue #38 (the only status list; update it 
 - Look and icons follow `design/DESIGN.md` (a copy of the design system; do not edit it by hand). Never improvise an icon: open an issue labelled `design`.
 - Say “device” (or “phone or tablet”), not “tablet”. Wrap people/hand emoji in UI strings with `tone()`.
 - `sw.js`: VERSION and AUDIO are set by `.github/workflows/deploy.yml`; keep those two lines' format.
+- One issue per pull request (“Fixes #n”), no unrelated clean-up in it. Docs that describe the change are updated in the same PR.
+- New behaviour gets a test; a fixed bug gets a test that failed before the fix. Never weaken, skip or delete a test to make the suite pass: if a test is wrong, say why in the PR. Known weaknesses are strict `xfail` tests naming their issue; the PR that fixes one removes its mark.
+- A new or changed browser test must not depend on luck: run it about 5 times before pushing. A test that fails only sometimes blocks the deploy and the helpers' sends.
+- Old stored data (`localStorage` `np2`, recordings in IndexedDB) must still load without a crash; when the stored format changes, add a test with the old format.
+- No new libraries, frameworks or build steps: the app stays one self-contained offline page for cheap devices (`index.html` is about 300 KB; say in the PR if a change adds more than about 10 KB).
+- Do not commit generated files, even though `src/data_community.js` and `review/community-report.md` are tracked: `python3 build.py` rewrites them.
+- The `@claude` GitHub app cannot change `.github/workflows/`: write the exact change needed into the PR text.
 - Keep `README.md` (public), `HELPERS.md` (village helpers) and `docs/HANDOVER.md` current. Small pull requests; Philipp merges (only the app's own `inbox/…` sends are merged automatically).
 - Content and pedagogy questions belong in the claude.ai project “Nawiri Dholuo <> English App”, not in code changes.
