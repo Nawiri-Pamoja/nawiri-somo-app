@@ -202,6 +202,10 @@ MD/                  Philipp's private notes, git-ignored
 - **One profile = one learning path** (issue #21, decided in #19). Direction (`p.dir`) and start stage (`p.start`) are
   set only in `mkP()` when the profile is made and never change. There is no direction switch anywhere (not on “Me”,
   not in the helper area or settings). A wrong pick → delete the profile in the adults' area (⚙ → Learners → ⋯ → Delete, `delP()`) and make a new one.
+- **Profile animals** (issue #35). 24 emoji animals (`AVS`, all familiar in Boro); a new child picks one no one has.
+  When all 24 are taken, the “+” screen shows every animal again with a coloured ring (`freeAvs()`): the profile gets
+  `p.ring` (1, 2, …; colours `RINGS` from `design/tokens.json`, repeating after 4), drawn by `avH(p)` wherever the animal
+  is shown (main menu, header, “Me”, Learners). Profiles without `p.ring` look as before. The “+” screen is never empty.
 - **Header and adults' area** (issue #51, decided in #19). Left: the logo is a button to the main menu (`go('who')`,
   which also ends helper mode); inside a profile the child's animal sits next to it and “Nawiri Pamoja” is hidden.
   Right, inside a profile only: 🌱 and ☀️ (today's goal; tap = bubble). No 🔥 streak (removed in #63). Right, always (not in lessons or two-player,
