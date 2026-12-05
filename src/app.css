@@ -109,6 +109,8 @@ input,button{font-family:inherit}
 .hand{display:inline-block;white-space:nowrap}.tfs .hand,.wlab .hand.md{white-space:normal}.hand.xl{font-size:clamp(96px,26vw,150px);line-height:1;color:var(--sky)}.hand.lg{font-size:clamp(46px,12vw,64px);line-height:1.1}.hand.md{font-size:clamp(26px,6.5vw,36px)}
 .hand.ans{font-size:34px;color:var(--green-d)}b.hlt{color:var(--bad);font-weight:inherit}
 .avs{display:flex;flex-wrap:wrap;justify-content:center}.av{width:112px}
+/* a second child with the same animal: a coloured ring (issue #35), thin white gap so it shows on the green header too */
+.ring{font-style:normal;display:inline-grid;place-items:center;width:1.3em;height:1.3em;line-height:1;vertical-align:middle;border-radius:50%;box-shadow:0 0 0 2px #fff,0 0 0 5px var(--rc);box-shadow:0 0 0 min(.05em,3px) #fff,0 0 0 clamp(3px,.13em,8px) var(--rc)}
 .wcard{padding:12px}.wlab{margin-bottom:10px}.wbox{display:flex;justify-content:center;margin:4px 0}.wcv{touch-action:none;background:#fffdf6;border-radius:16px;border:2px solid var(--line);max-width:100%}
 .wtools{display:flex;gap:16px;justify-content:center;margin-top:10px}.wt{font-size:28px;background:#f3ecda;border-radius:50%;width:64px;height:64px;box-shadow:0 4px 0 var(--line)}
 .wt.wchk{background:var(--ok);color:#fff;box-shadow:0 4px 0 var(--green-d);font-size:32px}.wlab{display:flex;align-items:center;justify-content:center;gap:12px}.pic.sm{font-size:40px}

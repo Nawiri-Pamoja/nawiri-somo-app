@@ -12,12 +12,12 @@ function render() {
   document.body.className = full ? 'full' : '';
   /* header: left the logo (→ main menu) and, inside a profile, the child's animal; right 🌱 ☀️ (inside a profile) and ⚙ (→ adults' area) */
   $('hdr').className = kid ? 'kid' : '';
-  $('hme').textContent = kid ? p.av : '';
+  $('hme').innerHTML = kid ? avH(p) : '';
   $('hstat').innerHTML = (kid ? `<span onclick="tip('seeds')">${Array.from(plantOf(p.seeds || 0)[1])[0]}${p.seeds || 0}</span><span class="hday" onclick="tip('day')">☀️${sunDots(todayN(p))}</span>` : '') +
     `<button class="hgear" onclick="adultOpen()" aria-expanded="false" aria-label="For adults: helpers, learners, what things mean">⚙️${nb ? `<b class="gbadge">${nb}</b>` : ''}</button>`;
   adultMenuDraw();                                                    // the ⚙ menu, if open: badge and the active page
   const tab = {list: 'games', memory: 'games'}[view] || view;          // games inside "Play" keep the bottom bar
-  $('nav').innerHTML = p && ['home', 'games', 'dict', 'me'].includes(tab) ? [['home', '🛤️', 'Path', 'Yo'], ['games', '🎲', 'Play', 'Tugo'], ['dict', '📖', 'Words', 'Weche'], ['me', p.av, 'Me', 'An']]
+  $('nav').innerHTML = p && ['home', 'games', 'dict', 'me'].includes(tab) ? [['home', '🛤️', 'Path', 'Yo'], ['games', '🎲', 'Play', 'Tugo'], ['dict', '📖', 'Words', 'Weche'], ['me', avH(p), 'Me', 'An']]
     .map(n => `<button class="${tab === n[0] ? 'on' : ''}" onclick="go('${n[0]}')"><span>${n[1]}</span>${TT(n[2], n[3])}</button>`).join('') : '';
   $('nav').style.display = $('nav').innerHTML ? 'flex' : 'none';
   (VIEWS[view] || VIEWS.who)($('app'));
@@ -25,19 +25,29 @@ function render() {
 VIEWS.ses = app => sesView(app);
 
 /* ---------- who is learning? ---------- */
-const AVS = ['🦁', '🐘', '🦛', '🐊', '🐒', '🐇', '🐢', '🦒', '🦓', '🐟', '🐦', '🐝', '🐸', '🦆', '🐐', '🐄'];
+const AVS = ['🦁', '🐘', '🦛', '🐊', '🐒', '🐇', '🐢', '🦒', '🦓', '🐟', '🐦', '🐝', '🐸', '🦆', '🐐', '🐄', '🐆', '🦏', '🐑', '🐓', '🦋', '🐌', '🦎', '🐞'];
+/* when every animal is taken, a child gets an animal again with a coloured ring (p.ring = 1, 2, …; issue #35).
+   Colours from design/tokens.json: brand-blue, brand-orange, clay, ink. Profiles without p.ring look as before. */
+const RINGS = ['#1c75b8', '#f89c36', '#b5462a', '#2b2a26'];
+const avH = p => p.ring ? `<i class="ring" style="--rc:${RINGS[(Math.max(1, p.ring | 0) - 1) % RINGS.length]}">${p.av}</i>` : p.av;
+/* the animals a child can pick: the free ones; when none is free, every animal with the first ring no one has (never empty) */
+function freeAvs(except) {
+  const others = S.profiles.filter(q => q !== except), used = (a, r) => others.some(q => q.av === a && (q.ring || 0) === r);
+  const free = AVS.filter(a => !used(a, 0)).map(a => ({av: a, ring: 0}));
+  return free.length ? free : AVS.map(a => { let r = 1; while (used(a, r)) r++; return {av: a, ring: r}; });
+}
 VIEWS.who = app => {
   const sum = S.profiles.reduce((a, p) => a + (p.seeds || 0), 0), trees = Math.min(12, Math.floor(sum / 150));
   app.innerHTML = `<img class="logo-lg" src="${LOGO}" alt=""><h2 class="c">Nawiri Pamoja</h2>
-    <div class="avs">${S.profiles.map(p => `<button class="av" onclick="pickP('${p.id}')"><span>${p.av}</span><b class="avn">${esc(p.name || '')}</b><small>${plantOf(p.seeds || 0)[1]} ${p.seeds || 0}</small></button>`).join('')}
+    <div class="avs">${S.profiles.map(p => `<button class="av" onclick="pickP('${p.id}')"><span>${avH(p)}</span><b class="avn">${esc(p.name || '')}</b><small>${plantOf(p.seeds || 0)[1]} ${p.seeds || 0}</small></button>`).join('')}
       <button class="av new" onclick="go('newp',{step:1})"><span>+</span></button></div>
     ${S.profiles.length ? `<div class="village"><b>Pamoja</b> · ${'🌳'.repeat(trees) || '🌱'} · ${sum}</div>` : ''}`;          // adults: ⚙ in the header
 };
 function pickP(id) { lockHelper(); S.cur = id; save(); go('home'); }
 VIEWS.newp = app => {
-  if (ctx.step === 1) { app.innerHTML = `<h2 class="c">${tone('👋')}</h2><div class="avs">${AVS.filter(a => !S.profiles.some(p => p.av === a)).map(a => `<button class="av" onclick="ctx.av='${a}';ctx.step=2;render()"><span>${a}</span></button>`).join('')}</div>
+  if (ctx.step === 1) { app.innerHTML = `<h2 class="c">${tone('👋')}</h2><div class="avs">${freeAvs().map(c => `<button class="av" onclick="ctx.av='${c.av}';ctx.ring=${c.ring};ctx.step=2;render()"><span>${avH(c)}</span></button>`).join('')}</div>
     <button class="small-link" onclick="go('who')">‹</button>`; return; }
-  app.innerHTML = `<h2 class="c"><span style="font-size:64px">${ctx.av}</span></h2>
+  app.innerHTML = `<h2 class="c"><span style="font-size:64px">${avH(ctx)}</span></h2>
     <input id="pname" maxlength="16" placeholder="Nyingi / name (not needed)" value="${esc(ctx.name || '')}" oninput="ctx.name=this.value">
     <div class="starts">
       <button onclick="mkP('en','A')"><span>🐣</span><b>Achako</b><small>I am new. Listen, then learn to read.</small></button>
@@ -49,6 +59,7 @@ VIEWS.newp = app => {
    A wrong pick → delete the profile in the helper area (🗑) and make a new one. */
 function mkP(d, start) {
   const p = {id: 'p' + Date.now().toString(36), av: ctx.av, name: (ctx.name || '').trim().slice(0, 16), dir: d, start, seeds: 0, stars: {}, prog: {}};
+  if (ctx.ring) p.ring = ctx.ring;
   S.profiles.push(p); S.cur = p.id; save(); go('home');
 }
 
@@ -194,7 +205,7 @@ function dictList() {
 /* ---------- me ---------- */
 VIEWS.me = app => {
   const p = P(), pl = plantOf(p.seeds || 0), nx = PLANT.find(x => x[0] > (p.seeds || 0)), stars = Object.values(p.stars).reduce((a, b) => a + b, 0);
-  app.innerHTML = `<div class="card"><div class="pic xl">${p.av}</div><div class="tt">${esc(p.name || '')}</div>
+  app.innerHTML = `<div class="card"><div class="pic xl">${avH(p)}</div><div class="tt">${esc(p.name || '')}</div>
     <div class="plant">${pl[1]}</div><div class="nt">${p.seeds || 0} 🌱${nx ? ` → ${nx[1]} ${nx[0]}` : ''}</div>
     <div class="stats">${[['stars', '⭐', stars], ['known', '📚', mastered(p)], ['lessons', '✅', Object.keys(p.stars).length]]
       .map(x => `<button onclick="tip('${x[0]}')">${x[1]}<b>${x[2]}</b></button>`).join('')}</div></div>
@@ -315,7 +326,7 @@ VIEWS.helper = app => {
 VIEWS.learners = app => {
   app.innerHTML = `<h2>${tone('👥')} Learners</h2>
    ${S.profiles.map(p => { const cs = p.checks || [];
-     return `<div class="dr lrn"><span class="dp">${p.av}</span><span class="dt"><b>${esc(p.name || '–')}</b><span class="lday">☀️<span class="hday">${sunDots(todayN(p))}</span> · 🔁 ${reviewDue(p).length}</span><i>${p.seeds || 0} 🌱 · ${Object.keys(p.stars).length} lessons · ${mastered(p)} words · ${p.dir === 'en' ? 'learns English' : 'learns Dholuo'}</i>
+     return `<div class="dr lrn"><span class="dp">${avH(p)}</span><span class="dt"><b>${esc(p.name || '–')}</b><span class="lday">☀️<span class="hday">${sunDots(todayN(p))}</span> · 🔁 ${reviewDue(p).length}</span><i>${p.seeds || 0} 🌱 · ${Object.keys(p.stars).length} lessons · ${mastered(p)} words · ${p.dir === 'en' ? 'learns English' : 'learns Dholuo'}</i>
        ${cs.slice(-3).reverse().map(c => `<small>${new Date(c.at).toLocaleDateString()}: ${chkLine(c)}</small>`).join('')}
        ${p.dir === 'en' ? `<button class="btn chkb" onclick="startCheck('${p.id}')">📏 Reading check</button>` : ''}</span>
        <button class="spk sm more" onclick="pMenu('${p.id}')" aria-label="More">⋯</button></div>`; }).join('') || '<p class="note">none yet</p>'}
@@ -355,22 +366,23 @@ function delP(id) { const p = S.profiles.find(x => x.id === id); if (!p || !conf
 /* ⋯ on a learner in the adults' area: rename, change the animal, delete (with confirmation) */
 function pMenu(id) {
   const p = S.profiles.find(x => x.id === id); if (!p) return;
-  sheet(`<div class="pic lg">${p.av}</div><div class="tt">${esc(p.name || '')}</div>
-    <button class="btn alt wide" onclick="pName('${id}')">✎ Rename</button><button class="btn alt wide" onclick="pAnimal('${id}')">${p.av} Change animal</button>
+  sheet(`<div class="pic lg">${avH(p)}</div><div class="tt">${esc(p.name || '')}</div>
+    <button class="btn alt wide" onclick="pName('${id}')">✎ Rename</button><button class="btn alt wide" onclick="pAnimal('${id}')">${avH(p)} Change animal</button>
     <button class="btn warn wide" onclick="delP('${id}')">🗑 Delete</button>`, [['Close', 'closeModal()', 'alt']]);
 }
 function pName(id) {
   const p = S.profiles.find(x => x.id === id); if (!p) return;
-  sheet(`<div class="pic lg">${p.av}</div><input id="pren" maxlength="16" placeholder="Nyingi / name (not needed)" value="${esc(p.name || '')}" onkeydown="if(event.key==='Enter')pNameSave('${id}')">`,
+  sheet(`<div class="pic lg">${avH(p)}</div><input id="pren" maxlength="16" placeholder="Nyingi / name (not needed)" value="${esc(p.name || '')}" onkeydown="if(event.key==='Enter')pNameSave('${id}')">`,
     [['✓ Save', `pNameSave('${id}')`], ['Cancel', `pMenu('${id}')`, 'alt']]);
   setTimeout(() => { try { $('pren').focus(); } catch (e) {} }, 50);
 }
 function pNameSave(id) { const p = S.profiles.find(x => x.id === id); if (!p) return; p.name = ($('pren').value || '').trim().slice(0, 16); save(); closeModal(); render(); }
 function pAnimal(id) {
   const p = S.profiles.find(x => x.id === id); if (!p) return;
-  sheet(`<div class="avs">${AVS.filter(a => a === p.av || !S.profiles.some(q => q.av === a)).map(a => `<button class="av ${a === p.av ? 'on' : ''}" onclick="pAnimalSet('${id}','${a}')"><span>${a}</span></button>`).join('')}</div>`, [['Cancel', `pMenu('${id}')`, 'alt']]);
+  const own = {av: p.av, ring: p.ring || 0}, cs = freeAvs(p), on = c => c.av === own.av && c.ring === own.ring;
+  sheet(`<div class="avs">${(cs.some(on) ? cs : [own].concat(cs)).map(c => `<button class="av ${on(c) ? 'on' : ''}" onclick="pAnimalSet('${id}','${c.av}',${c.ring})"><span>${avH(c)}</span></button>`).join('')}</div>`, [['Cancel', `pMenu('${id}')`, 'alt']]);
 }
-function pAnimalSet(id, a) { const p = S.profiles.find(x => x.id === id); if (!p) return; p.av = a; save(); closeModal(); render(); }
+function pAnimalSet(id, a, r) { const p = S.profiles.find(x => x.id === id); if (!p) return; p.av = a; if (r) p.ring = r; else delete p.ring; save(); closeModal(); render(); }
 const SCOPES = [['uns', 'Not sure first'], ['w', 'Words'], ['p', 'Phrases'], ['s', 'Sentences'], ['syl', 'Sounds']];
 function scopeList(sc) { return sc === 'uns' ? checkable().filter(it => !S.edits[it.id] && !it.chk).sort((a, b) => (a.sure ? 1 : 0) - (b.sure ? 1 : 0)) : (KIND[sc] || []).filter(it => it.luo || S.edits[it.id]); }
 VIEWS.check = app => {
@@ -525,7 +537,7 @@ async function importAny(f) {
 
 VIEWS.chkres = app => {
   const p = S.profiles.find(x => x.id === ctx.pid), cs = p.checks || [], c = cs[cs.length - 1], prev = cs[cs.length - 2];
-  app.innerHTML = `<div class="card res"><div class="pic xl">${p.av}</div><div class="tt">Erokamano!</div><div class="stars">⭐⭐⭐</div></div>
+  app.innerHTML = `<div class="card res"><div class="pic xl">${avH(p)}</div><div class="tt">Erokamano!</div><div class="stars">⭐⭐⭐</div></div>
     <div class="card"><table class="chk">${CHECK_PARTS.map(([n, e, txt, secs]) => { const v = c.r[n], d = prev && prev.r[n] ? v.ok - prev.r[n].ok : null;
       return `<tr><td>${e}</td><td>${esc(txt.split(':')[0])}</td><td><b>${v.ok}</b>${secs ? ' / min' : ' / 4'}</td><td>${d === null ? '' : d > 0 ? '▲ ' + d : d < 0 ? '▼ ' + -d : '='}</td></tr>`; }).join('')}</table>
     <p class="note">Correct answers ${'in one minute'} (writing: of 4). ${prev ? 'Compared with ' + new Date(prev.at).toLocaleDateString() + '.' : 'Repeat the check every few weeks to see progress.'}</p></div>
