@@ -79,7 +79,11 @@ Letters are part of the daily review (🔁) like words: letters a child found ha
 **Reading check (📏).** In ⚙ → Learners, a 5-minute check the child does alone, modelled on the
 Early Grade Reading Assessment used in Kenyan schools: letter–sound knowledge, word reading and sentence reading,
 each counted as correct answers in one minute, plus spelling 4 words. Results are kept per child with the date,
-so helpers can see over weeks whether a child is really learning to read.
+so helpers can see over weeks whether a child is really learning to read. The material is the same every time (not tied
+to the path), so checks months apart compare. As in EGRA, a part ends after 10 wrong answers at the start; if the
+letters part stops, the other parts wait (“not yet”). The child sees no stars or score verdict; the Learners page shows
+▲/▼ against the check before, the letters still to practise (“not yet: r, ny …”), “maybe guessed” when most taps were
+very fast, and “📏 due” when the last check is more than 4 weeks old.
 
 Which words a lesson uses is computed from the letters a child has learned: every task where the child has to read
 uses only letters already learned. Words shown as feedback after an answer (like the word under each picture after a

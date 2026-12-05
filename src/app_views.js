@@ -326,14 +326,14 @@ VIEWS.helper = app => {
 VIEWS.learners = app => {
   app.innerHTML = `<h2>${tone('👥')} Learners</h2>
    ${S.profiles.map(p => { const cs = p.checks || [];
-     return `<div class="dr lrn"><span class="dp">${avH(p)}</span><span class="dt"><b>${esc(p.name || '–')}</b><span class="lday">☀️<span class="hday">${sunDots(todayN(p))}</span> · 🔁 ${reviewDue(p).length}</span><i>${p.seeds || 0} 🌱 · ${Object.keys(p.stars).length} lessons · ${mastered(p)} words · ${p.dir === 'en' ? 'learns English' : 'learns Dholuo'}</i>
-       ${cs.slice(-3).reverse().map(c => `<small>${new Date(c.at).toLocaleDateString()}: ${chkLine(c)}</small>`).join('')}
+     return `<div class="dr lrn"><span class="dp">${avH(p)}</span><span class="dt"><b>${esc(p.name || '–')}</b><span class="lday">☀️<span class="hday">${sunDots(todayN(p))}</span> · 🔁 ${reviewDue(p).length}${checkDue(p) ? ' · <span class="cdue">📏 due</span>' : ''}</span><i>${p.seeds || 0} 🌱 · ${Object.keys(p.stars).length} lessons · ${mastered(p)} words · ${p.dir === 'en' ? 'learns English' : 'learns Dholuo'}</i>
+       ${cs.slice(-3).map((c, k, a) => `<small class="chkl">${new Date(c.at).toLocaleDateString()}: ${chkLine(c, k ? a[k - 1] : cs[cs.length - a.length - 1])}</small>`).reverse().join('')}
        ${p.dir === 'en' ? `<button class="btn chkb" onclick="startCheck('${p.id}')">📏 Reading check</button>` : ''}</span>
        <button class="spk sm more" onclick="pMenu('${p.id}')" aria-label="More">⋯</button></div>`; }).join('') || '<p class="note">none yet</p>'}
    <div class="legend lexp">
      <p><b>☀️</b><span>Lessons done today. The goal is 3.</span></p>
      <p><b>🔁</b><span>Words and letters to review today.</span></p>
-     <p><b>📏</b><span>Reading check: 5 minutes, the child does it alone. Do it every few weeks: the numbers show if the child really learns to read.</span></p>
+     <p><b>📏</b><span>Reading check: 5 minutes, the child does it alone. Do it every few weeks: the numbers show if the child really learns to read (▲ ▼ against the check before). “📏 due”: the last check is more than 4 weeks old. A part ends after 10 wrong answers at the start (“stopped early”); if the letters stop, the other parts wait (“not yet”). “not yet: r, ny …” = letters to practise. “maybe guessed” = most taps were very fast: watch the child do the next one.</span></p>
      <p><b>⋯</b><span>Rename, change the animal, delete.</span></p>
      <p><b></b><span>The way in (new / can read / learns Dholuo) is chosen when a child's profile is made and cannot be changed. If it was wrong, delete the profile and make a new one.</span></p>
    </div>`;
@@ -537,9 +537,9 @@ async function importAny(f) {
 
 VIEWS.chkres = app => {
   const p = S.profiles.find(x => x.id === ctx.pid), cs = p.checks || [], c = cs[cs.length - 1], prev = cs[cs.length - 2];
-  app.innerHTML = `<div class="card res"><div class="pic xl">${avH(p)}</div><div class="tt">Erokamano!</div><div class="stars">⭐⭐⭐</div></div>
-    <div class="card"><table class="chk">${CHECK_PARTS.map(([n, e, txt, secs]) => { const v = c.r[n], d = prev && prev.r[n] ? v.ok - prev.r[n].ok : null;
-      return `<tr><td>${e}</td><td>${esc(txt.split(':')[0])}</td><td><b>${v.ok}</b>${secs ? ' / min' : ' / 4'}</td><td>${d === null ? '' : d > 0 ? '▲ ' + d : d < 0 ? '▼ ' + -d : '='}</td></tr>`; }).join('')}</table>
+  app.innerHTML = `<div class="card res"><div class="pic xl">${avH(p)}</div><div class="tt">Erokamano!</div><div class="pic lg">✅</div></div>
+    <div class="card"><table class="chk">${CHECK_PARTS.map(([n, e, txt, secs]) => { const v = c.r[n], w = prev && prev.r[n], d = w && !v.skip && !w.skip ? v.ok - w.ok : null;   // no stars, no verdict for the child (#110)
+      return `<tr><td>${e}</td><td>${esc(txt.split(':')[0])}</td><td>${v.skip ? 'not yet' : `<b>${v.ok}</b>${secs ? ' / min' : ' / 4'}`}</td><td>${d === null ? '' : d > 0 ? '▲ ' + d : d < 0 ? '▼ ' + -d : '='}</td></tr>`; }).join('')}</table>
     <p class="note">Correct answers ${'in one minute'} (writing: of 4). ${prev ? 'Compared with ' + new Date(prev.at).toLocaleDateString() + '.' : 'Repeat the check every few weeks to see progress.'}</p></div>
     <button class="go" onclick="go('home')">▶</button>`;
 };

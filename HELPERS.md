@@ -86,8 +86,13 @@ the child, then **🗑 Delete**, and let the child make a new profile.
 ## 6. Reading check
 In **Learners**, tap **📏 Reading check** next to a child. The child does a short check alone (about 5 minutes):
 letters, words and sentences, one minute each, and spelling 4 words. The numbers stay on the device with the date.
-Do it every few weeks with every child: if the numbers grow, the child is learning to read. If they do not,
-sit with the child, read the booklets together, or ask an older child to read with them.
+Do it every few weeks with every child (the row shows **📏 due** when the last check is more than 4 weeks old):
+if the numbers grow (▲), the child is learning to read. If they do not, sit with the child, read the booklets
+together, or ask an older child to read with them.
+- A part ends early when the first 10 answers are all wrong (“stopped early”). If that happens with the letters,
+  the other parts are skipped (“not yet”): the child is not left guessing.
+- **not yet: r, ny, dh …** are letters the child did not know in the check: practise these.
+- **maybe guessed (very fast taps)**: most taps came very quickly. The numbers may be luck; watch the child do the next check.
 
 ## 7. Reading together
 Children learn more when they are not alone. Let older children read the booklets with younger ones,

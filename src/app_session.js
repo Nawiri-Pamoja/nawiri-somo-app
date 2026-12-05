@@ -124,10 +124,10 @@ function exDone(ok, graded) {
   if (ex.it) ses.seen[ex.it.id] = ex.it;
   if (ex.lt && I(ex.lt)) { ses.seen[ex.lt] = I(ex.lt); if (graded !== false && !ok) ses.miss[ex.lt] = 1; }
   if (graded !== false) countSkill(ex, ok);
-  if (ses.chk && ex.part && graded !== false) { const r = ses.chk[ex.part] = ses.chk[ex.part] || {ok: 0, n: 0}; r.n++; if (ok) r.ok++; }
+  if (ses.chk && ex.part && graded !== false) chkCount(ex, ok);
   if (graded !== false) { ses.graded++; if (ok) { ses.right++; if (ex.re) ses.kept++; } else { if (ex.it) ses.miss[ex.it.id] = 1; if (!ex.re && !ses.chk) ses.q.push(Object.assign({}, ex, {re: true, st: null})); } }
   ses.i++; stopSound();
-  if (ses.chk && ses.partEnd && Date.now() > ses.partEnd) skipPart();
+  if (ses.chk) chkNext(ex);                // time up or the stop rule (reading check, app_write.js)
   if (ses.i >= ses.q.length) (ses.chk ? finishCheck() : finishSession()); else render();
 }
 function finishSession() {
@@ -144,8 +144,9 @@ function finishSession() {
 function quitSession() { stopSound(); cancelSayRec(); ses = null; go('home'); }
 
 const HINT = {book: '📖', part: '⏱️', meet: '👀 👂', pick: '👆', arr: '🧩', match: '🔗', say: '🎙️', lintro: '🔤 👂', eintro: '🔤 👂', write: '✍️', type: '⌨️', q: '❓', ch: '👆', find: '🔍', blend: '🔗', kb: '⌨️', tf: '✅ ❌'};
-/* a wrong tap on a choice very soon after the options appeared looks like guessing (no 💧 bonus then, never a penalty) */
-function tapped(ok) { if (!ok && Date.now() - ses.t0 < SEEDS.fastMs) ses.fast++; }
+/* a wrong tap on a choice very soon after the options appeared looks like guessing (no 💧 bonus then, never a penalty);
+   in the reading check every fast tap is noted for the adult's “maybe guessed” (issue #110) */
+function tapped(ok) { const fast = Date.now() - ses.t0 < SEEDS.fastMs; if (!ok && fast) ses.fast++; if (ses.chk) ses.q[ses.i].fast = fast; }
 function sesView(app) {
   const ex = ses.q[ses.i];
   if (ses.ti !== ses.i) { ses.ti = ses.i; ses.t0 = Date.now(); }

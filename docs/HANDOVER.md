@@ -243,7 +243,17 @@ MD/                  Philipp's private notes, git-ignored
   and tap the picture. Level `en` (stage C on, and learners of Dholuo): as before. Dialogues, stories and typing are
   🔒 and greyed (not hidden) until the course stage of their first lesson is reached (`stageReached`, or “all lessons open”).
 - **Reading check** modelled on EGRA (the Early Grade Reading Assessment used in Kenya): correct per minute for letter
-  sounds, words, sentences, plus 4 spelling words. Stored per child with date.
+  sounds, words, sentences, plus 4 spelling words. Stored per child with date (`p.checks`: `{at, r: {part: {ok, n}}}`).
+  Issue #110 (decided by Philipp): **the material stays fixed, not tied to the path** (comparable over time; a child
+  may know letters from school). **No stars** on the result (`VIEWS.chkres`: Erokamano! ✅). **Stop rule** as in EGRA
+  (`CHECK_STOP` = 10, `chkCount()`/`chkNext()` in app_write.js): a part whose first 10 answers are all wrong ends
+  (`stop: 1`, result 0); a stopped letters part skips the other parts (`skip: 1`, “not yet”) – by the result, not the
+  path. `fast` per part counts taps < `SEEDS.fastMs` after the task appeared (`tapped()`); more than half → “maybe
+  guessed (very fast taps)”, **only on the Learners page**, never for the child, numbers unchanged. `letters.miss`:
+  letters missed and not right on their other item, in path order → “not yet: r, ny …” (at most 8). Each line shows
+  ▲/▼ against the check before (`chkLine()`). “📏 due” on a row (`checkDue()`): last check older than 4 weeks, or none
+  and a letter lesson finished; only learners of English reading (they have the check). Old checks without these
+  fields show as before.
 - **Small letters before capitals** in early booklets on purpose (capitals are taught later).
 - **Device-neutral wording:** say “device” (or “phone or tablet”), never just “tablet” – most users will have phones.
 - **English UI labels are small and secondary**; children navigate by pictures. Dholuo UI text may be wrong – it is

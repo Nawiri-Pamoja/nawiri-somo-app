@@ -476,9 +476,39 @@ X.part = () => { const ex = cur(); ses.partEnd = ex.secs ? Date.now() + ex.secs 
   if (ex.secs) { const me = ses; ses.ptimer = setTimeout(() => { if (ses === me && view === 'ses') { clearTimeout(ses.timer); stopSound(); skipPart(); if (ses.i >= ses.q.length) finishCheck(); else render(); } }, ex.secs * 1000); }
   ses.i++; render(); };
 function skipPart() { const part = (ses.q[ses.i] || {}).part; ses.partEnd = 0; clearTimeout(ses.ptimer); while (ses.i < ses.q.length && ses.q[ses.i].part && ses.q[ses.i].part === part) ses.i++; }
+/* Issue #110 (decided by Philipp): stop rule as in EGRA – a part ends when its first CHECK_STOP answers are all wrong
+   (result 0, `stop`); a stopped letters part skips the other parts (`skip`, “not yet”): skipped by the result, not by
+   the path. Per part also `fast` (taps < SEEDS.fastMs, for the adult's “maybe guessed”); letters also `miss`. */
+const CHECK_STOP = 10;
+function chkCount(ex, ok) {
+  const r = ses.chk[ex.part] = ses.chk[ex.part] || {ok: 0, n: 0}; r.n++; if (ok) r.ok++; if (ex.fast) r.fast = (r.fast || 0) + 1;
+  if (r.n === CHECK_STOP && !r.ok) r.stop = 1;
+  if (ex.kind === 'first') { const m = ses.chkL = ses.chkL || {}; m[ex.l] = m[ex.l] || ok; }
+}
+function chkNext(ex) {
+  const r = ex.part && ses.chk[ex.part];
+  if (r && r.stop) { skipPart();
+    if (ex.part === 'letters') { CHECK_PARTS.forEach(([n]) => { if (n !== 'letters') ses.chk[n] = {ok: 0, n: 0, skip: 1}; }); ses.i = ses.q.length; } }
+  else if (ses.partEnd && Date.now() > ses.partEnd) skipPart();
+}
 function finishCheck() {
-  clearTimeout(ses.ptimer); const p = S.profiles.find(x => x.id === ses.chkFor) || P(), r = {};
+  clearTimeout(ses.ptimer); const p = S.profiles.find(x => x.id === ses.chkFor) || P(), r = {}, L = ses.chkL || {};
   CHECK_PARTS.forEach(([n]) => r[n] = ses.chk[n] || {ok: 0, n: 0});
+  r.letters.miss = LIT_SEQ.filter(l => L[l] === false);         // missed and not right on its other item, in path order
   p.checks = (p.checks || []).concat([{at: Date.now(), r}]); touchDay(p); save(); beep(true); go('chkres', {pid: p.id});
 }
-const chkLine = c => CHECK_PARTS.map(([n, e]) => `${e} ${c.r[n] ? c.r[n].ok : 0}`).join(' · ');
+/* one check for the adults (Learners page): numbers with ▲/▼ against the check before, “stopped early”, “not yet”,
+   and only there “maybe guessed”. Old checks without these fields show as before. */
+const chkGuess = v => v && v.n && (v.fast || 0) * 2 > v.n;
+const chkVal = v => !v ? '0' : v.skip ? 'not yet' : v.ok + (v.stop ? ' (stopped early)' : '');
+function chkLine(c, prev) {
+  const line = CHECK_PARTS.map(([n, e]) => { const v = c.r[n], w = prev && prev.r[n], d = v && w && !v.skip && !w.skip ? v.ok - w.ok : null;
+    return `${e} ${chkVal(v)}${d ? (d > 0 ? ' ▲' + d : ' ▼' + -d) : ''}`; }).join(' · ');
+  const miss = (c.r.letters || {}).miss || [], g = CHECK_PARTS.filter(([n]) => chkGuess(c.r[n])).map(([, e]) => e);
+  return esc(line) + (miss.length ? `<span class="chkno">not yet: ${esc(miss.slice(0, 8).join(', '))}${miss.length > 8 ? ' …' : ''}</span>` : '')
+    + (g.length ? `<span class="chkg">${g.join(' ')} maybe guessed (very fast taps)</span>` : '');
+}
+/* 📏 due: the last check is older than 4 weeks, or there is none and the child has finished a letter lesson */
+const CHECK_DUE = 28 * 864e5;
+function checkDue(p) { const cs = p.checks || []; if (p.dir !== 'en') return false;
+  return cs.length ? Date.now() - cs[cs.length - 1].at > CHECK_DUE : PATH.some(u => u.kind === 'LT' && p.stars[u.id]); }
