@@ -22,7 +22,7 @@ jobs:
   claude:
     if: contains(github.event.comment.body, '@claude') && contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association)
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 75   # the full suite takes ~7 min and runs are asked to repeat new tests 5 times; #59 hit 45 min
     permissions:
       contents: write
       pull-requests: write
