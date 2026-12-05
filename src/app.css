@@ -1,5 +1,6 @@
 :root{--green:#138a40;--green-d:#0d6a30;--sun:#f79c34;--clay:#c9502c;--cream:#fff8ea;--ink:#2b2a26;--sky:#1175b9;--ok:#2e9e5b;--bad:#d64545;--line:#eadfc6;--card:#fff}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html{scrollbar-gutter:stable}   /* a scrollbar that appears (e.g. after a tap, on desktop Chrome) must not shift the cards sideways (#31) */
 html,body{overflow-x:hidden;margin:0;min-height:100%;background:var(--cream);color:var(--ink);font-family:system-ui,"Segoe UI",Roboto,sans-serif;font-size:18px}
 button{font:inherit;cursor:pointer;border:0;color:inherit;background:none;touch-action:manipulation}
 input{font:inherit;width:100%;padding:12px 14px;border:2px solid var(--line);border-radius:14px;background:#fff;margin:6px 0}
