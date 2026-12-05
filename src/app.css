@@ -107,6 +107,7 @@ body.full header,body.full #nav{display:none!important}body.full main{padding:0;
 body{font-family:NPHand,system-ui,"Segoe UI",Roboto,sans-serif;line-height:1.3}
 input,button{font-family:inherit}
 .hand{display:inline-block;white-space:nowrap}.tfs .hand,.wlab .hand.md{white-space:normal}.hand.xl{font-size:clamp(96px,26vw,150px);line-height:1;color:var(--sky)}.hand.lg{font-size:clamp(46px,12vw,64px);line-height:1.1}.hand.md{font-size:clamp(26px,6.5vw,36px)}
+.prompt .hand.xl{padding:.12em 0 .2em}/* #112: room for ascenders, the apostrophe of ng' and descenders (g, j, p, y) inside the card */
 .hand.ans{font-size:34px;color:var(--green-d)}b.hlt{color:var(--bad);font-weight:inherit}
 .avs{display:flex;flex-wrap:wrap;justify-content:center}.av{width:112px}
 /* a second child with the same animal: a coloured ring (issue #35), thin white gap so it shows on the green header too */
