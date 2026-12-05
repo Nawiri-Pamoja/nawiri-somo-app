@@ -116,6 +116,8 @@ function reviewSession(p) {
 /* ---------- runner ---------- */
 let ses = null;
 function startSession(u, q) {
+  /* a choice task left with no other choice (look-alikes left out, #116) is left out: never a bad picture */
+  for (let i = q.length - 1; i >= 0; i--) if (q[i].t === 'pick' && pickSt(q[i]).opts.length < 2) q.splice(i, 1);
   stopSound(); if (!q.length) { toast('Nothing to practise here yet'); return; }
   ses = {u, q, i: 0, right: 0, graded: 0, miss: {}, seen: {}, kept: 0, fast: 0}; go('ses');
 }
@@ -185,15 +187,24 @@ function resolveMode(ex) {
   if (a === b) a = a === 't' ? (it.picOk ? 'p' : n ? 'n' : 't') : (it.picOk ? 'p' : 't');
   return [a, b];
 }
-function options(it, a, b, pool, n) {
-  const v0 = val(it, b), p0 = val(it, a), seen = new Set([v0]), out = [it], dots = b === 'p' && !!qtyOf(it);   // dots: only dots around it (#26)
-  const all = (TOPICS[it.topic] ? TOPICS[it.topic].ids.map(I) : []).concat(KIND[it.kind] || []);
+/* the choices: first from pool, then from the item's topic and its whole kind (keep: optional filter for those, e.g. only
+   clear pictures, #25/#116). Where a picture is shown (prompt or choices), no two look-alike pictures meet (#116). */
+function options(it, a, b, pool, n, keep) {
+  const v0 = val(it, b), p0 = val(it, a), seen = new Set([v0]), out = [it], dots = b === 'p' && !!qtyOf(it), look = a === 'p' || b === 'p';   // dots: only dots around it (#26)
+  const all = (TOPICS[it.topic] ? TOPICS[it.topic].ids.map(I) : []).concat(KIND[it.kind] || []).filter(x => !keep || keep(x));
   for (const x of shuffle((pool || []).filter(usable)).concat(shuffle(all.filter(usable)))) {
     if (out.length >= n) break; const v = val(x, b);
-    if (!v || seen.has(v) || x.id === it.id || val(x, a) === p0 || (b === 'p' && !x.picOk) || (dots && !qtyOf(x))) continue;
+    if (!v || seen.has(v) || x.id === it.id || val(x, a) === p0 || (b === 'p' && !x.picOk) || (dots && !qtyOf(x)) || (look && out.some(y => lookAlike(x, y)))) continue;
     seen.add(v); out.push(x);
   }
   return shuffle(out);
+}
+/* a stage-B reading task (pk(…, 1)) of a word: more pictures only clear ones (kidPic, #25); text choices only from the pool
+   (words the child can read) */
+function pickSt(ex) {
+  if (ex.st) return ex.st;
+  const [a, b] = resolveMode(ex), sh = ex.la && ex.it.kind === 'w' && sharedPics(), keep = sh ? (b === 'p' ? x => kidPic(x, sh) : () => false) : null;
+  return ex.st = {a, b, opts: options(ex.it, a, b, ex.pool, ex.n, keep), sel: -1};
 }
 function sayPrompt(ex) {
   const it = ex.it, a = ex.st.a;
@@ -213,8 +224,7 @@ const EX = {
     if (both) sayBoth(it); else sayT(it);
   },
   pick(ex, el) {
-    if (!ex.st) { const [a, b] = resolveMode(ex); ex.st = {a, b, opts: options(ex.it, a, b, ex.pool, ex.n), sel: -1}; }
-    const st = ex.st, it = ex.it, lock = st.sel >= 0, good = lock && val(st.opts[st.sel], st.b) === val(it, st.b);
+    const st = pickSt(ex), it = ex.it, lock = st.sel >= 0, good = lock && val(st.opts[st.sel], st.b) === val(it, st.b);
     const prompt = st.a === 'a' || st.a === 'la' ? `<button class="bigspk" onclick="sayPrompt(cur())">🔊</button>` :
       st.a === 'p' ? picH(it, 'xl') : st.a === 'l' ? `<div class="glyph">${esc(it.letter)}</div>` :
       `${it.picOk && st.b !== 'p' && it.kind === 'w' ? picH(it, 'md') : ''}<div class="${st.a === 't' ? 'tt' : 'nt big'}">${esc(val(it, st.a))}</div>${st.a === 't' && canT(it) ? `<button class="spk${ghostIf(ex.silent && !lock)}" onclick="sayT(I2())">🔊</button>` : ''}`;

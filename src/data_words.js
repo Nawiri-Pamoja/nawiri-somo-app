@@ -13,6 +13,9 @@
    - optional field "nokid" = children name this picture differently (🐃 "a cow", 🥤 "soda"), so stage-B reading and
      first-sound tasks leave it out; it is still met and heard in stage A and used in text tasks from stage C on
      (issue #117). "kid" wins over "nokid". Remove "nokid" when the word gets its own picture (#75), e.g. 🐃|buffalo|jowi|nokid.
+   PIC_LOOKALIKE (at the end of this file) = pictures that look alike at card size (🧑🏿 head, 🧔🏿 beard, 👦🏿 boy …).
+     One line per group, item ids separated by spaces. Two items of one group never appear in the same task: picture
+     choices, first sound, the memory board (issue #116). New words or changed pictures only need a line or an id here.
    All Dholuo here was written without a native speaker. Helpers confirm or fix it inside the app. */
 const WORD_BLOCKS = [
 `num|🔢|Numbers|Kwan
@@ -730,3 +733,17 @@ const WORD_BLOCKS = [
 ⚙️|settings|
 ~🎁|free|nono`
 ];
+/* look-alike pictures (issue #116): one group per line, item ids separated by spaces; an id is in at most one group */
+const PIC_LOOKALIKE = `
+bod_head fam_man cvc_man fam_woman fam_boy fam_girl fam_child cvc_kid fam_father bod_beard
+fam_brother fam_sister fam_friend
+pl_boys pl_girls pl_men pl_women pl_children
+verb_to-cry verb_to-laugh adj_sad bod_tear
+adj_tired adj_sick hea_headache
+home_house home_home place_village
+home_bed cvc_bed verb_to-sleep
+bod_eye pl_eyes verb_to-see
+ani_cow pl_cows ani_calf ani_bull ani_buffalo
+ani_chicken cvc_hen ani_rooster ani_chick
+ani_fish pl_fish-many ani_tilapia
+gram_no math_to-multiply`;

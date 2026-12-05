@@ -119,15 +119,18 @@ VIEWS.story = app => {
    'hear' – before the child reads Dholuo: pictures and sound only (memory picture ↔ picture, two players hear → tap the picture, in turns);
    'read' – Dholuo text only for words made of letters whose lesson it passed (memory picture ↔ Dholuo word, two players read → tap the picture);
    'en'   – English text from stage C on (B2 passed or started at C), and always for learners of Dholuo: as before.
-   Only words the child has met (seen in a lesson or due in reviews, p.prog); fewer than GAME_MIN → the tile shows 🔒. */
+   Only words the child has met (seen in a lesson or due in reviews, p.prog); fewer than GAME_MIN → the tile shows 🔒.
+   Look-alike pictures (#116): never two of one group on a memory board (so the board counts only words apart(), `ok`)
+   or among the choices of two players (options()). */
 const GAME_MIN = 4;
 function gameSetup(p, game) {
   const can = canDo(p), uniq = f => (it, i, a) => a.findIndex(x => f(x) === f(it)) === i;
   const met = Object.keys(p.prog).map(I).filter(it => it && it.kind === 'w' && luoOf(it) && it.en.length < 16);
-  if (can.en) return {lv: 'en', pool: met};
+  const g = (lv, pool) => ({lv, pool, ok: (game === 'memory' ? apart(pool) : pool).length >= GAME_MIN});
+  if (can.en) return g('en', met);
   const read = can.rd.length >= 3 ? met.filter(it => kidPic(it, can.sh) && decodable(it, can.K)).filter(uniq(luoOf)).filter(uniq(it => it.pic)) : [];
-  if (read.length >= GAME_MIN) return {lv: 'read', pool: read};
-  return {lv: 'hear', pool: met.filter(it => it.picOk && (game !== 'duel' || canT(it))).filter(uniq(it => it.pic))};   // the duel is played by ear: only words with a voice
+  if (g('read', read).ok) return g('read', read);
+  return g('hear', met.filter(it => it.picOk && (game !== 'duel' || canT(it))).filter(uniq(it => it.pic)));   // the duel is played by ear: only words with a voice
 }
 /* Dialogues, stories and typing open when their course stage is reached (🔒 before: children see there is more to come) */
 const stageReached = (p, k) => { const u = PATH.find(x => x.kind === k); return !!u && (S.set.openAll || frontier(p) >= firstIdx(u.stage)); };
@@ -137,16 +140,16 @@ VIEWS.games = app => {
   const tile = (g, on, act, e, en, luo, sm) => `<button class="tile ${on ? '' : 'off'}" data-g="${g}" ${on ? `onclick="${act}"` : 'disabled'}><span class="e">${on || g === 'rev' ? e : '🔒'}</span>${TT(en, luo)}<small>${sm || ''}</small></button>`;
   app.innerHTML = `<div class="grid">
     ${tile('rev', due, 'startReview()', '🔁', 'Review', 'Nwo', due)}
-    ${tile('memory', gameSetup(p, 'memory').pool.length >= GAME_MIN, "go('memory',{})", '🧩', 'Memory', 'Par')}
-    ${tile('duel', gameSetup(p, 'duel').pool.length >= GAME_MIN, "go('duel',{})", '🤝', 'Two players', 'Ji ariyo')}
+    ${tile('memory', gameSetup(p, 'memory').ok, "go('memory',{})", '🧩', 'Memory', 'Par')}
+    ${tile('duel', gameSetup(p, 'duel').ok, "go('duel',{})", '🤝', 'Two players', 'Ji ariyo')}
     ${tile('D', stageReached(p, 'D'), "go('list',{k:'D'})", '💬', 'Dialogues', 'Wuoyo')}
     ${tile('ST', stageReached(p, 'ST'), "go('list',{k:'ST'})", '📚', 'Stories', 'Sigendini')}
     ${tile('T', stageReached(p, 'T'), "go('list',{k:'T'})", '⌨️', 'Typing', 'Ndiko')}</div>`;
 };
 VIEWS.list = app => { app.innerHTML = `<div class="grid">${PATH.filter(u => u.kind === ctx.k).map(u => `<button class="tile" onclick="openUnit('${u.id}','${ctx.k}')"><span class="e">${u.e}</span>${TT(u.en, u.luo)}<small>${'⭐'.repeat(P().stars[u.id] || 0)}</small></button>`).join('')}</div>`; };
 VIEWS.memory = app => {
-  if (!ctx.cards) { const g = gameSetup(P(), 'memory'); if (g.pool.length < GAME_MIN) { app.innerHTML = gameLock(); return; }
-    const cards = []; ctx.lv = g.lv; shuffle(g.pool).slice(0, 6).forEach(w => { cards.push({id: w.id, t: 'a', w}); cards.push({id: w.id, t: 'b', w}); }); ctx.cards = shuffle(cards); ctx.up = []; ctx.matched = new Set(); ctx.moves = 0; }
+  if (!ctx.cards) { const g = gameSetup(P(), 'memory'); if (!g.ok) { app.innerHTML = gameLock(); return; }
+    const cards = []; ctx.lv = g.lv; apart(shuffle(g.pool), 6).forEach(w => { cards.push({id: w.id, t: 'a', w}); cards.push({id: w.id, t: 'b', w}); }); ctx.cards = shuffle(cards); ctx.up = []; ctx.matched = new Set(); ctx.moves = 0; }
   const won = ctx.matched.size === ctx.cards.length / 2, lv = ctx.lv;
   const face = c => lv === 'hear' || (lv === 'read' && c.t === 'a') ? `<span class="mce">${esc(c.w.pic)}</span>`      // stage A: picture ↔ the same picture
     : lv === 'read' ? esc(luoOf(c.w)) : c.t === 'a' ? `<span class="mce">${esc(c.w.pic)}</span>${esc(luoOf(c.w))}` : esc(c.w.en);
@@ -175,7 +178,8 @@ VIEWS.duel = app => {
 };
 function duelNext() {
   const [a, b] = ctx.lv === 'hear' ? ['a', 'p'] : ctx.lv === 'read' ? ['la', 'p'] : ['n', 't'];
-  ctx.it = shuffle(ctx.pool.filter(x => x !== ctx.it))[0]; ctx.b = b; ctx.opts = options(ctx.it, a, b, ctx.pool, 4); ctx.lock = [false, false]; ctx.won = null;
+  const sh = ctx.lv === 'read' && sharedPics();   // read: more pictures only clear ones (#25)
+  ctx.it = shuffle(ctx.pool.filter(x => x !== ctx.it))[0]; ctx.b = b; ctx.opts = options(ctx.it, a, b, ctx.pool, 4, sh && (x => kidPic(x, sh))); ctx.lock = [false, false]; ctx.won = null;
   ctx.turn = ctx.lv === 'hear' ? (ctx.turn === 0 ? 1 : 0) : -1;
   if (ctx.lv === 'hear') sayT(ctx.it);
 }

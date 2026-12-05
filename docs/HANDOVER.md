@@ -196,6 +196,17 @@ MD/                  Philipp's private notes, git-ignored
   clear picture words keeps the drills of the few words it has (the other pictures to tap are clear ones too) and gets
   an extra “find the letter” task and syllables (today a, m, o, t, i, k, u, n, h, f and, since #117, j). Booklets are not filtered: their pictures belong to sentences, not to
   topic words. Own pictures for such words: #75.
+- **Look-alike pictures never in the same task** (issue #116). At card size 🧑🏿 head, 👨🏿 man, 👦🏿 boy, 🧔🏿 father … are
+  one head with shoulders. The groups are data: `PIC_LOOKALIKE` at the end of `data_words.js` (one line per group, item
+  ids; a new word or a changed picture only needs an id there; the name `LOOKALIKE` is the look-alike *letters*).
+  `lookAlike(x, y)` and `apart(its, n)` in app_core.js. Applied where a picture is shown: the choices of `options()`
+  when the prompt or the choices are pictures (lessons, review, two players), `firstSound()`, and the memory board
+  (`apart()`; `gameSetup().ok` counts only words apart, so one group alone keeps the tile 🔒). Only *which distractors*
+  change, never which task (`canDo()`, `reviewModes()`, `gameSetup()` decide that). Too few choices left: more pictures
+  come from the topic and the whole kind (`options(…, keep)`; stage-B reading tasks `pk(…, 1)` of a word take only clear
+  pictures there, `kidPic`, and Dholuo text choices only from the readable pool); a choice task still left without another
+  choice is dropped when the session starts (`startSession()` → `pickSt()`), never shown with a bad picture.
+  Not grouped (checked): colours, sun/moon/star/rain, milk/water, walk/run, up/down. Baby/grandparents: field check (`docs/field/`).
 - **Numbers as dots before digits** (issue #26). Digits are taught in the NUM lessons of stage B (`B_num0` 0–4,
   `B_num1` 5–9). Until a child has reached the NUM lesson of a number's digits (`digitsKnown(s, p)`: `frontier(p)` past
   that lesson; learners of Dholuo always know them), `picH()` shows the number words 1–10 as orange dots in rows of five
