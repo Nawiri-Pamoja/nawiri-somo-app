@@ -36,8 +36,8 @@ mama ni e ot.|Mother is in the house.|🤱
 kom ni e ot.|The chair is in the house.|🪑
 pi ni e ot.|The water is in the house.|💧
 an e ot.?|I am in the house.|🏠`,
-`b06|🧔|baba|Father
-ma en baba.|This is father.|🧔
+`b06|👨‍🍼|baba|Father
+ma en baba.|This is father.|👨‍🍼
 baba ni e dala.|Father is at home.|🏡
 baba gi mama.|Father and mother.|👫
 baba ber.?|Father is good.|❤️`,
