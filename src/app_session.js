@@ -154,7 +154,19 @@ function sesView(app) {
     <div id="exb" class="exb"></div></div>`;
   EX[ex.t](ex, $('exb'));
 }
-const picH = (it, cls) => `<div class="pic ${cls || ''} ${[...it.pic].length > 2 && /^[\w½=']+$/.test(it.pic) ? 'txt' : ''} ${/^[0-9]+$/.test(it.pic) ? 'dig' : ''}">${esc(it.pic)}</div>`;
+/* Digits are taught in the NUM lessons of stage B (issue #26). Before a child has reached the NUM lesson of a number's
+   digits, the number words 1–10 show that many dots (rows of five), not the digit: stage A, the review 🔁, two players.
+   Learners of Dholuo (dir 'luo') and children who started after those lessons know digits. */
+function digitsKnown(s, p) {
+  if (!p || p.dir !== 'en') return true;
+  const f = frontier(p);
+  return [...s].every(d => { const u = PATH.find(x => x.kind === 'NUM' && x.digits.includes(d)); return !u || f > u.idx; });
+}
+const qtyOf = it => it.topic === 'num' && /^([1-9]|10)$/.test(it.pic) && !digitsKnown(it.pic, P()) ? +it.pic : 0;
+const qtyH = (n, cls) => { const rows = n > 5 ? [5, n - 5] : [n];
+  return `<div class="pic qty ${cls || ''}"><svg viewBox="0 0 50 ${rows.length * 10}" aria-hidden="true">${rows.map((k, r) =>
+    Array.from({length: k}, (_, i) => `<circle cx="${25 - (k - 1) * 5 + i * 10}" cy="${r * 10 + 5}" r="4"/>`).join('')).join('')}</svg></div>`; };
+const picH = (it, cls) => qtyOf(it) ? qtyH(qtyOf(it), cls) : `<div class="pic ${cls || ''} ${[...it.pic].length > 2 && /^[\w½=']+$/.test(it.pic) ? 'txt' : ''} ${/^[0-9]+$/.test(it.pic) ? 'dig' : ''}">${esc(it.pic)}</div>`;
 const pen = it => helper && QUICK && ITEMS[it.id] ? `<button class="pen" onclick="openEdit('${it.id}','lesson')" aria-label="Correct">✎</button>` : '';   // only with "quick edit" on
 const nextBtn = (fn, lab) => `<button class="go" onclick="${fn}" aria-label="Next">${lab || '▶'}</button>`;
 /* under the choices: the feedback line and ▶ (after a wrong tap) keep their place from the start, hidden (`ghost`) until
@@ -173,11 +185,11 @@ function resolveMode(ex) {
   return [a, b];
 }
 function options(it, a, b, pool, n) {
-  const v0 = val(it, b), p0 = val(it, a), seen = new Set([v0]), out = [it];
+  const v0 = val(it, b), p0 = val(it, a), seen = new Set([v0]), out = [it], dots = b === 'p' && !!qtyOf(it);   // dots: only dots around it (#26)
   const all = (TOPICS[it.topic] ? TOPICS[it.topic].ids.map(I) : []).concat(KIND[it.kind] || []);
   for (const x of shuffle((pool || []).filter(usable)).concat(shuffle(all.filter(usable)))) {
     if (out.length >= n) break; const v = val(x, b);
-    if (!v || seen.has(v) || x.id === it.id || val(x, a) === p0 || (b === 'p' && !x.picOk)) continue;
+    if (!v || seen.has(v) || x.id === it.id || val(x, a) === p0 || (b === 'p' && !x.picOk) || (dots && !qtyOf(x))) continue;
     seen.add(v); out.push(x);
   }
   return shuffle(out);

@@ -191,6 +191,12 @@ MD/                  Philipp's private notes, git-ignored
   clear picture words keeps the drills of the few words it has (the other pictures to tap are clear ones too) and gets
   an extra “find the letter” task and syllables. Booklets are not filtered: their pictures belong to sentences, not to
   topic words. Own pictures for such words: #75.
+- **Numbers as dots before digits** (issue #26). Digits are taught in the NUM lessons of stage B (`B_num0` 0–4,
+  `B_num1` 5–9). Until a child has reached the NUM lesson of a number's digits (`digitsKnown(s, p)`: `frontier(p)` past
+  that lesson; learners of Dholuo always know them), `picH()` shows the number words 1–10 as orange dots in rows of five
+  (`qtyOf()`, `qtyH()` in app_session.js), not the digit: the stage-A lessons “Kwan”, the review 🔁 and two players.
+  A task with a dots card offers only dots cards beside it (`options()`), never 12 or 500. Unchanged: the memory game
+  (picture ↔ the same picture), the word after an answer (feedback), the path tiles and the dictionary.
 - **Mastery.** In stages B/B2 a lesson counts with 2 of 3 stars (stars: ≥90 % right = 3, ≥70 % = 2, else 1); after 3 tries
   it opens anyway – nobody gets stuck. “Tem kendo! 💪🏿” instead of failure.
 - **One profile = one learning path** (issue #21, decided in #19). Direction (`p.dir`) and start stage (`p.start`) are
