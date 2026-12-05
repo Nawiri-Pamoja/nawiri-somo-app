@@ -32,4 +32,6 @@ if you
 - Program code: MIT licence, see `LICENSE`
 - The NPHand font (`src/data_hand.js`, the font built from it): SIL Open Font License 1.1, see `OFL.txt`
 - The Nawiri Pamoja name and logo (`icons/`, `src/logo.js`): all rights reserved
-- The pictures are emoji drawn by the device's own font. They are not part of this app.
+- The pictures in `pics/noto/` are **Noto Emoji** by Google, Apache License 2.0
+  (<https://github.com/googlefonts/noto-emoji>, `2D/svg/LICENSE`), copied unchanged (issue #59; tool: `tools/vendor_pics.py`).
+  Pictures in `pics/own/` (drawn for Somo) are content under CC BY-SA 4.0 unless their file says otherwise.
