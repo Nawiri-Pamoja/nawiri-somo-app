@@ -91,7 +91,7 @@ async function newCount() {
 function kmSheet() {
   const its = fbItems();
   sheet(`<div class="tt">Help make Somo better</div><p class="note">Thank you! You cannot break anything – everything is checked first.</p>
-    ${its.map((it, n) => `${n === 1 ? '<p class="kmh">Also on this screen:</p>' : ''}<button class="btn alt wide kmw fbit ${n ? 'kmw2' : ''}" onclick="openEdit('${it.id}','km')"><span class="pic sm">${esc(it.pic)}</span><span class="kmt"><b>${esc(it.en || sayText(it, 'en') || '')}</b>${luoOf(it) ? `<span class="luo">${esc(luoOf(it))}</span>` : ''}${n ? '' : '<small>record · correct · add a note</small>'}</span><span class="kmpen">✎</span></button>`).join('')}
+    ${its.map((it, n) => `${n === 1 ? '<p class="kmh">Also on this screen:</p>' : ''}<button class="btn alt wide kmw fbit ${n ? 'kmw2' : ''}" onclick="openEdit('${it.id}','km')"><span class="pic sm">${emo(it.pic, it)}</span><span class="kmt"><b>${esc(it.en || sayText(it, 'en') || '')}</b>${luoOf(it) ? `<span class="luo">${esc(luoOf(it))}</span>` : ''}${n ? '' : '<small>record · correct · add a note</small>'}</span><span class="kmpen">✎</span></button>`).join('')}
     <button class="btn alt wide kmb" onclick="kmOther('km')">💬 Something else<small>a mistake, an idea, a problem …</small></button>
     <div class="kmq"><button class="chip ${QUICK ? 'on' : ''}" onclick="QUICK=!QUICK;kmSheet();render()">✎ Quick edit: ${QUICK ? 'on' : 'off'}</button><button class="qhelp" onclick="kmQuickHelp()" aria-label="What is quick edit?">?</button></div>
     <div class="kmsend"><span>It goes with the next “Send”.<br>A super-helper looks at it.</span><button class="chip" onclick="closeModal();go('outbox',{lesson:true})"><span id="kmn">…</span> ›</button></div>`,

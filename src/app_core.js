@@ -22,6 +22,27 @@ function tone(str) {
   return out;
 }
 
+/* ---------- learning pictures as files (issue #59): the same picture on every device, also old Android ----------
+   build.py injects PICS (picture without FE0F → fingerprint of pics/noto/<code points>.svg) and OWN (item id →
+   fingerprint of pics/own/<item id>.svg, the illustrator's picture). emo(str, it) turns a picture into HTML: the item's
+   own picture first, else every picture with a Noto file becomes an <img class="emo"> (several for 👁️👁️ or 🐄🐄),
+   anything else stays text (digits, ½, letters). A file that cannot load turns back into the emoji text (emoErr), so
+   there is never a broken image. Only learning pictures (items, profile animals); not the control icons (#58). */
+const SEG = typeof Intl !== 'undefined' && Intl.Segmenter ? new Intl.Segmenter('en', {granularity: 'grapheme'}) : null;
+const picCode = g => [...g].filter(c => c !== '️').map(c => c.codePointAt(0).toString(16)).join('_');
+const emoImg = (src, e, alt) => `<img class="emo" src="${src}" alt="${esc(alt)}" data-e="${esc(e)}" draggable="false" onerror="emoErr(this)">`;
+function emoErr(img) { img.replaceWith(img.dataset.e || ''); }
+function emo(str, it) {
+  str = String(str == null ? '' : str); const alt = (it && it.en) || '';
+  const own = it && [it, it.noun && ITEMS[it.noun]].find(x => x && OWN[x.id] && x.pic === str);   // built sentences show their noun's picture
+  if (own) return emoImg('pics/own/' + own.id + '.svg?v=' + OWN[own.id], str, alt);
+  if (!SEG) return esc(str);                // very old browser: the emoji text, as before
+  let out = '', n = 0;
+  for (const {segment: g} of SEG.segment(str)) { const v = PICS[g.replace(/️/g, '')];
+    out += v ? emoImg('pics/noto/' + picCode(g) + '.svg?v=' + v, g, n++ ? '' : alt) : esc(g); }
+  return out;
+}
+
 STAGES.forEach(st => st.e = tone(st.e));
 /* ---------- content index ---------- */
 const ITEMS = {}, TOPICS = {}, KIND = {w: [], p: [], s: [], syl: [], abc: []};

@@ -169,7 +169,7 @@ const qtyOf = it => it.topic === 'num' && /^([1-9]|10)$/.test(it.pic) && !digits
 const qtyH = (n, cls) => { const rows = n > 5 ? [5, n - 5] : [n];
   return `<div class="pic qty ${cls || ''}"><svg viewBox="0 0 50 ${rows.length * 10}" aria-hidden="true">${rows.map((k, r) =>
     Array.from({length: k}, (_, i) => `<circle cx="${25 - (k - 1) * 5 + i * 10}" cy="${r * 10 + 5}" r="4"/>`).join('')).join('')}</svg></div>`; };
-const picH = (it, cls) => qtyOf(it) ? qtyH(qtyOf(it), cls) : `<div class="pic ${cls || ''} ${[...it.pic].length > 2 && /^[\w½=']+$/.test(it.pic) ? 'txt' : ''} ${/^[0-9]+$/.test(it.pic) ? 'dig' : ''}">${esc(it.pic)}</div>`;
+const picH = (it, cls) => qtyOf(it) ? qtyH(qtyOf(it), cls) : `<div class="pic ${cls || ''} ${[...it.pic].length > 2 && /^[\w½=']+$/.test(it.pic) ? 'txt' : ''} ${/^[0-9]+$/.test(it.pic) ? 'dig' : ''}">${emo(it.pic, it)}</div>`;
 const pen = it => helper && QUICK && ITEMS[it.id] ? `<button class="pen" onclick="openEdit('${it.id}','lesson')" aria-label="Correct">✎</button>` : '';   // only with "quick edit" on
 const nextBtn = (fn, lab) => `<button class="go" onclick="${fn}" aria-label="Next">${lab || '▶'}</button>`;
 /* under the choices: the feedback line and ▶ (after a wrong tap) keep their place from the start, hidden (`ghost`) until
@@ -232,7 +232,7 @@ const EX = {
       <div class="opts ${st.b === 'p' || st.b === 'l' ? 'pics' : ''} n${st.opts.length}">${st.opts.map((o, i) => {
         let c = 'opt'; if (lock) { if (val(o, st.b) === val(it, st.b)) c += ' good'; else if (i === st.sel) c += ' bad'; }
         return `<button class="${c}" onclick="X.pick(${i})">${st.b === 'p' ? picH(o) : st.b === 'l' ? `<span class="lt">${esc(o.letter)}</span>` : esc(val(o, st.b))}</button>`; }).join('')}</div>
-      ${ansArea(lock, good, `${it.picOk ? esc(it.pic) + ' ' : ''}<b>${esc(it.letter ? it.letter.toUpperCase() + ' · ' + it.en : tText(it) || luoOf(it))}</b>${nText(it) && tText(it) && !it.letter ? ' = ' + esc(nText(it)) : ''}`)}`;
+      ${ansArea(lock, good, `${it.picOk ? emo(it.pic, it) + ' ' : ''}<b>${esc(it.letter ? it.letter.toUpperCase() + ' · ' + it.en : tText(it) || luoOf(it))}</b>${nText(it) && tText(it) && !it.letter ? ' = ' + esc(nText(it)) : ''}`)}`;
     if (!lock && !ex.silent && (st.a === 'a' || st.a === 'la' || st.a === 't')) sayPrompt(ex);
   },
   q(ex, el) {
@@ -265,7 +265,7 @@ const EX = {
   match(ex, el) {
     if (!ex.st) ex.st = {L: shuffle(ex.its), R: shuffle(ex.its), a: -1, done: {}, miss: 0, bad: -1};
     const st = ex.st;
-    el.innerHTML = `<div class="match"><div>${st.L.map((it, i) => `<button class="opt ${st.done[it.id] ? 'good' : ''} ${st.a === i ? 'sel' : ''}" onclick="X.mL(${i})">${it.picOk ? esc(it.pic) + ' ' : ''}${esc(tText(it))}</button>`).join('')}</div>
+    el.innerHTML = `<div class="match"><div>${st.L.map((it, i) => `<button class="opt ${st.done[it.id] ? 'good' : ''} ${st.a === i ? 'sel' : ''}" onclick="X.mL(${i})">${it.picOk ? emo(it.pic, it) + ' ' : ''}${esc(tText(it))}</button>`).join('')}</div>
       <div>${st.R.map((it, i) => `<button class="opt luo ${st.done[it.id] ? 'good' : ''} ${st.bad === i ? 'bad' : ''}" onclick="X.mR(${i})">${esc(nText(it))}</button>`).join('')}</div></div>`;
   },
   say(ex, el) {

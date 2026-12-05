@@ -192,3 +192,4 @@ h2.sec{margin-top:26px;border-bottom:3px solid var(--line);padding-bottom:4px}
 .mynotes{font-size:14px;color:#6b665a;margin:10px 0}.mynotes ul{list-style:none;padding:0;margin:4px 0}.mynotes li{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:3px 0}.mynotes li span{color:var(--ink);font-weight:700}.mynotes summary{cursor:pointer;padding:4px 0}
 .keepw:empty{display:none}.revtop .sendnow{margin:4px 0;white-space:nowrap}
 .chkl .chkno,.chkl .chkg{display:block;padding-left:12px}.chkl .chkg{font-style:italic}.lrn .cdue{color:var(--clay)}
+.emo{width:1.15em;height:1.15em;margin:-.2em 0;vertical-align:-.025em;-webkit-user-select:none;user-select:none}   /* learning pictures as files (#59): drawn like the emoji they replace (centred, the line does not grow) */

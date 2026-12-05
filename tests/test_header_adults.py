@@ -16,12 +16,12 @@ def test_header_and_main_menu(page):
     # main menu: logo, name, ⚙ – no seeds or ☀️ of the last child, no helper link
     page.evaluate("()=>{S.cur='p1';save();go('who')}"); page.wait_for_timeout(100)
     assert visible(page, '#hhome') and visible(page, 'header h1') and visible(page, '#hstat .hgear')
-    h = page.inner_text('header'); assert '🔥' not in h and '☀' not in h and '🦒' not in h
+    h = page.inner_text('header'); assert '🔥' not in h and '☀' not in h and '🦒' not in h and page.locator('header img.emo').count() == 0
     assert 'Jokony' not in page.inner_text('#app') and 'Helpers' not in page.inner_text('#app')
     assert visible(page, '.village')                                                  # Pamoja village stays
     # inside a profile: the animal next to the logo, 🌱 ☀️ and ⚙ on the right (no 🔥: issue #63), no avatar button
     page.evaluate("()=>pickP('p1')"); page.wait_for_timeout(200)
-    assert page.inner_text('#hme') == '🦒' and not visible(page, 'header h1')
+    assert page.locator('#hme img.emo[data-e="🦒"]').count() == 1 and not visible(page, 'header h1')   # the animal as a picture file (#59)
     h = page.inner_text('#hstat'); assert '🔥' not in h and '3000' in h and '☀' in h
     assert page.locator('#hstat .hday i.on').count() == 2 and page.locator('.hav').count() == 0
     assert page.locator('#app .dg').count() == 0                                      # ☀️ left the path
@@ -154,8 +154,8 @@ def test_adults_area(page):
     page.wait_for_timeout(100); assert page.evaluate("()=>S.profiles[1].name") == 'Ochieng' and 'Ochieng' in page.inner_text('#app')
     # ⋯ → change animal (only animals no other child has)
     page.locator('.lrn >> nth=1').locator('.more').click(); page.click('#modal >> text=Change animal')
-    assert page.locator('#modal .av >> text=🦒').count() == 0
-    page.click('#modal .av >> text=🐸'); page.wait_for_timeout(100)
+    assert page.locator('#modal .av:has(img.emo[data-e="🦒"])').count() == 0   # animals are picture files (#59)
+    page.click('#modal .av:has(img.emo[data-e="🐸"])'); page.wait_for_timeout(100)
     assert page.evaluate("()=>S.profiles[1].av") == '🐸' and not visible(page, '#modal')
     # ⋯ → delete (asks first)
     page.locator('.lrn >> nth=1').locator('.more').click(); page.click('#modal >> text=Delete'); page.wait_for_timeout(100)

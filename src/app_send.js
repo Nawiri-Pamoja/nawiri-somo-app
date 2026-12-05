@@ -169,7 +169,7 @@ function obDrop(kind, k) {
 VIEWS.outbox = app => {
   if (!ctx.ob) { app.innerHTML = '<div class="card"><div class="pic lg">⏳</div></div>'; outboxLoad(); return; }
   const o = ctx.ob, n = o.edits.length + o.added.length + o.audio.length + o.notes.length + o.dec.length, x = (kind, k) => kind === 'dec' ? `<button class="spk sm" onclick="obDrop('dec','${esc(k)}')" aria-label="Take back this answer">↶</button>` : `<button class="spk sm" onclick="obDrop('${kind}','${esc(k)}')" aria-label="Take out">🗑</button>`;
-  const row = (pic, main, small, btns) => `<div class="ropt"><span class="pic sm">${esc(pic || '·')}</span><span class="rtx"><b>${main}</b><small>${small}</small></span>${btns}</div>`;
+  const row = (pic, main, small, btns) => `<div class="ropt"><span class="pic sm">${emo(pic || '·')}</span><span class="rtx"><b>${main}</b><small>${small}</small></span>${btns}</div>`;
   const sec = (title, rows) => rows.length ? `<h3>${title} (${rows.length})</h3>` + rows.join('') : '';
   const live = S.sup && supLangs() ? `<p class="note">⭐ You are a super-helper: your ${supLangs()} work goes into the app directly. Everything else is checked first.</p>` : '<p class="note">A super-helper checks everything before it goes into the app.</p>';
   app.innerHTML = (ctx.lesson && ses ? `<button class="small-link" onclick="go('ses')">‹ Back to the lesson</button>` : `<button class="small-link" onclick="go('helper')">‹ Helpers</button>`) + `<h2>To send</h2>` + (n ? live : '<div class="card"><div class="pic lg">✅</div><p>Nothing new. Everything is sent.</p></div>') +
@@ -285,7 +285,7 @@ VIEWS.rev = app => {
       ${unsent ? `<p>${unsent} answers are ready. Send them now, so the good things go into the app.</p><button class="btn wide" onclick="sendAll()">📤 Send my answers</button>` : '<p class="note">New things appear here when helpers send them.</p>'}</div>`; return; }
   ctx.q = it.q;
   const base = it.id ? I(it.id) : null, o0 = it.opts[0], many = it.opts.length > 1, when = t => t ? new Date(t).toLocaleDateString() : '';
-  const pic = esc((base && base.pic) || o0.pic || '⭐'), en = esc((base && base.en) || o0.en || it.id);
+  const pic = emo((base && base.pic) || o0.pic || '⭐', base), en = esc((base && base.en) || o0.en || it.id);
   let body = '';
   if (it.kind === 'note') {
     const lesson = o0.unit && PATH.find(u => u.id === o0.unit), adm = it.lang === 'admin';

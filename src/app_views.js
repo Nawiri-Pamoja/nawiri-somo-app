@@ -29,7 +29,7 @@ const AVS = ['🦁', '🐘', '🦛', '🐊', '🐒', '🐇', '🐢', '🦒', '�
 /* when every animal is taken, a child gets an animal again with a coloured ring (p.ring = 1, 2, …; issue #35).
    Colours from design/tokens.json: brand-blue, brand-orange, clay, ink. Profiles without p.ring look as before. */
 const RINGS = ['#1c75b8', '#f89c36', '#b5462a', '#2b2a26'];
-const avH = p => p.ring ? `<i class="ring" style="--rc:${RINGS[(Math.max(1, p.ring | 0) - 1) % RINGS.length]}">${p.av}</i>` : p.av;
+const avH = p => p.ring ? `<i class="ring" style="--rc:${RINGS[(Math.max(1, p.ring | 0) - 1) % RINGS.length]}">${emo(p.av)}</i>` : emo(p.av);   // the animal as a picture file (#59)
 /* the animals a child can pick: the free ones; when none is free, every animal with the first ring no one has (never empty) */
 function freeAvs(except) {
   const others = S.profiles.filter(q => q !== except), used = (a, r) => others.some(q => q.av === a && (q.ring || 0) === r);
@@ -103,13 +103,13 @@ VIEWS.res = app => {
 const xBack = () => `<button class="x xtop" onclick="${ctx.k ? `go('list',{k:'${ctx.k}'})` : "go('home')"}" aria-label="Back">✕</button>`;     // as in lessons
 VIEWS.dlg = app => {
   const u = ctx.u, its = u.ids.map(I), n = Math.min(ctx.n, its.length);
-  app.innerHTML = `${xBack()}<h2>${u.e} ${TT(u.en, u.luo)}</h2><div class="chat">${its.slice(0, n).map(it => `<div class="b ${it.who === 'a' ? 'app' : 'me'}" onclick="sayT(I('${it.id}'))"><div class="bt"><span class="tt2">${esc(tText(it))}</span><span class="nt2">${esc(nText(it))}</span></div><span>🔊</span></div>`).join('')}</div>
+  app.innerHTML = `${xBack()}<h2>${emo(u.e)} ${TT(u.en, u.luo)}</h2><div class="chat">${its.slice(0, n).map(it => `<div class="b ${it.who === 'a' ? 'app' : 'me'}" onclick="sayT(I('${it.id}'))"><div class="bt"><span class="tt2">${esc(tText(it))}</span><span class="nt2">${esc(nText(it))}</span></div><span>🔊</span></div>`).join('')}</div>
     ${n < its.length ? nextBtn('ctx.n++;render()') : nextBtn(`startSession(ctx.u,sessionFor(ctx.u))`, '✓ ▶')}`;
   sayT(its[n - 1]); window.scrollTo(0, document.body.scrollHeight);
 };
 VIEWS.story = app => {
   const u = ctx.u, its = u.ids.map(I);
-  app.innerHTML = `${xBack()}<h2>${u.e} ${TT(u.en, u.luo)}</h2><div class="chips"><button class="chip ${ctx.tr ? 'on' : ''}" onclick="ctx.tr=!ctx.tr;render()">👁 ${dir() === 'en' ? 'Dholuo' : 'English'}</button></div>
+  app.innerHTML = `${xBack()}<h2>${emo(u.e)} ${TT(u.en, u.luo)}</h2><div class="chips"><button class="chip ${ctx.tr ? 'on' : ''}" onclick="ctx.tr=!ctx.tr;render()">👁 ${dir() === 'en' ? 'Dholuo' : 'English'}</button></div>
     <div class="story">${its.map(it => `<button onclick="sayT(I('${it.id}'))"><span class="tt2">${esc(tText(it))}</span>${ctx.tr ? `<span class="nt2">${esc(nText(it))}</span>` : ''}</button>`).join('')}</div>
     ${nextBtn(`startSession(ctx.u,sessionFor(ctx.u))`, '❓ ▶')}`;
 };
@@ -151,8 +151,8 @@ VIEWS.memory = app => {
   if (!ctx.cards) { const g = gameSetup(P(), 'memory'); if (!g.ok) { app.innerHTML = gameLock(); return; }
     const cards = []; ctx.lv = g.lv; apart(shuffle(g.pool), 6).forEach(w => { cards.push({id: w.id, t: 'a', w}); cards.push({id: w.id, t: 'b', w}); }); ctx.cards = shuffle(cards); ctx.up = []; ctx.matched = new Set(); ctx.moves = 0; }
   const won = ctx.matched.size === ctx.cards.length / 2, lv = ctx.lv;
-  const face = c => lv === 'hear' || (lv === 'read' && c.t === 'a') ? `<span class="mce">${esc(c.w.pic)}</span>`      // stage A: picture ↔ the same picture
-    : lv === 'read' ? esc(luoOf(c.w)) : c.t === 'a' ? `<span class="mce">${esc(c.w.pic)}</span>${esc(luoOf(c.w))}` : esc(c.w.en);
+  const face = c => lv === 'hear' || (lv === 'read' && c.t === 'a') ? `<span class="mce">${emo(c.w.pic, c.w)}</span>`      // stage A: picture ↔ the same picture
+    : lv === 'read' ? esc(luoOf(c.w)) : c.t === 'a' ? `<span class="mce">${emo(c.w.pic, c.w)}</span>${esc(luoOf(c.w))}` : esc(c.w.en);
   app.innerHTML = `<div class="mem ${lv}">${ctx.cards.map((c, i) => { const m = ctx.matched.has(c.id), up = m || ctx.up.includes(i);
     return up ? `<div class="mc up ${m ? 'done' : ''}">${face(c)}</div>` : `<button class="mc" onclick="flip(${i})">?</button>`; }).join('')}</div>
     ${won ? `<div class="card"><div class="pic lg">🎉</div><div class="row2"><button class="go alt" onclick="go('memory',{})">↻</button><button class="go" onclick="go('games')">▶</button></div></div>` : ''}`;
@@ -202,7 +202,7 @@ function dictList() {
   if (q) its = its.filter(it => it.en.toLowerCase().includes(q) || luoOf(it).toLowerCase().includes(q));
   const tot = its.length; its = its.slice(0, ctx.topic || q ? 120 : 40);
   $('dl').innerHTML = `<p class="note">${tot} ${tot > its.length ? '· type to search' : ''}</p>` + its.map(it => { const s = statusOf(it);
-    return `<div class="dr"><span class="dp ${/^[0-9]{3,}$/.test(it.pic) ? 'dn' + it.pic.length : ''} ${/^[0-9]+$/.test(it.pic) ? 'dig' : ''}">${esc(it.pic)}</span><span class="dt"><b>${esc(it.en)}</b><i>${esc(luoOf(it) || '–')}${s === 'unsure' ? ' <u title="not checked">?</u>' : s !== 'base' ? ' ✓' : ''}</i></span>
+    return `<div class="dr"><span class="dp ${/^[0-9]{3,}$/.test(it.pic) ? 'dn' + it.pic.length : ''} ${/^[0-9]+$/.test(it.pic) ? 'dig' : ''}">${emo(it.pic, it)}</span><span class="dt"><b>${esc(it.en)}</b><i>${esc(luoOf(it) || '–')}${s === 'unsure' ? ' <u title="not checked">?</u>' : s !== 'base' ? ' ✓' : ''}</i></span>
       ${canEn(it) ? `<button class="spk sm" onclick="spk++;sayEn(I('${it.id}'))">🔊</button>` : ''}${canLuo(it) ? `<button class="spk sm luo-b" onclick="spk++;sayLuo(I('${it.id}'))">🔊</button>` : ''}${helper ? `<button class="spk sm" onclick="openEdit('${it.id}')">✎</button>` : ''}</div>`; }).join('');
 }
 
@@ -395,7 +395,7 @@ VIEWS.check = app => {
   if (ctx.i >= ctx.list.length) { app.innerHTML = chips + `<div class="card"><div class="pic lg">🎉</div><div class="tt">All checked here.</div><button class="btn" onclick="go('helper')">Back</button></div>`; return; }
   const it = ctx.list[ctx.i];
   app.innerHTML = chips + `<p class="note">${ctx.i + 1} / ${ctx.list.length} · Is the Dholuo right and natural?</p>
-    <div class="card"><div class="pic lg">${esc(it.pic)}</div><div class="tt">${esc(it.en)}</div><div class="nt big">${esc(luoOf(it))}</div>${it.sure ? '' : '<div class="tag">author was not sure</div>'}
+    <div class="card"><div class="pic lg">${emo(it.pic, it)}</div><div class="tt">${esc(it.en)}</div><div class="nt big">${esc(luoOf(it))}</div>${it.sure ? '' : '<div class="tag">author was not sure</div>'}
     ${canEn(it) ? `<button class="spk" onclick="spk++;sayEn(I('${it.id}'))">🔊</button>` : ''}</div>
     <div class="row3"><button class="btn" onclick="confirmIt('${it.id}')">✓ Correct</button><button class="btn warn" onclick="openEdit('${it.id}')">✎ Fix it</button><button class="btn alt" onclick="ctx.i++;render()">Skip ›</button></div>
     <button class="small-link" onclick="go('helper')">‹ Helpers</button>`;
@@ -406,7 +406,7 @@ function closeModal() { cancelRec(); curEditId = null; const m = $('modal'); if 
 function openEdit(id, ret) {          // ret: 'km' = back to the contribution menu, 'lesson' = straight back to the lesson
   const it = I(id); if (!it) return; closeModal(); curEditId = id; const e = S.edits[id] || {};
   const d = document.createElement('div'); d.id = 'modal'; d.className = 'modal'; d.dataset.back = ret || '';
-  d.innerHTML = `<div class="sheet"><h3>${esc(it.pic)} ${esc(it.en)}</h3><label>Dholuo</label><input id="eluo" value="${esc(luoOf(it))}">
+  d.innerHTML = `<div class="sheet"><h3>${emo(it.pic, it)} ${esc(it.en)}</h3><label>Dholuo</label><input id="eluo" value="${esc(luoOf(it))}">
     <label>Note (other word, dialect, how to say it …)</label><input id="enote" value="${esc(e.note || '')}"><div id="recbox">${recBox(id)}</div>
     <div class="row3"><button class="btn" onclick="saveEdit()">Save</button><button class="btn alt" onclick="editDone()">Cancel</button></div></div>`;
   document.body.appendChild(d);
@@ -501,7 +501,7 @@ VIEWS.recorder = app => {
   if (ctx.i >= L.length) { app.innerHTML = chips + `<div class="card"><div class="pic lg">🎉</div><div class="tt">${L.length ? 'All recorded!' : 'Everything here has a voice already.'}</div><button class="btn" onclick="go('helper')">Back to helpers</button></div>`; return; }
   const it = L[ctx.i], other = lang === 'en' ? luoOf(it) : it.en, tip = sc === 'syl' ? 'Sounds are the most important: children learn to read with them.' : lang === 'en' ? 'Speak slowly and clearly, like a good teacher. Not too loud.' : 'Wrong text? Tap ✎.';
   app.innerHTML = chips + `<p class="note">${ctx.i + 1} / ${L.length} · Say it once, clearly. ${tip}</p>
-    <div class="card">${['syl', 'abc'].includes(it.kind) || it.kind === 'g' && !it.luo ? '' : `<button class="pen" onclick="openEdit('${it.id}')">✎</button>`}<div class="pic lg ${sc === 'syl' ? 'txt' : ''}">${esc(it.pic)}</div>
+    <div class="card">${['syl', 'abc'].includes(it.kind) || it.kind === 'g' && !it.luo ? '' : `<button class="pen" onclick="openEdit('${it.id}')">✎</button>`}<div class="pic lg ${sc === 'syl' ? 'txt' : ''}">${emo(it.pic, it)}</div>
     <div class="tt">${esc(sayText(it, lang))}</div>${other ? `<div class="nt">${esc(other)}</div>` : ''}</div>
     <div class="recline c">${recRow(it.id, lang)}<button class="btn sm alt" onclick="cancelRec();ctx.i++;render()">Skip ›</button></div><div class="revtop"><button class="small-link" onclick="go('helper')">‹ Helpers</button>${sendNowPill()}</div>`;
 };

@@ -2,7 +2,7 @@
 """Builds index.html from src/.  Usage: python3 build.py      (needs: pip install fonttools)
    First merges the helpers' exports in contributions/ (tools/merge_contributions.py), then builds.
    index.html is one self-contained file: app code, content, logo and the school font are all inside it."""
-import base64, json, os, sys, tempfile
+import base64, hashlib, json, os, re, sys, tempfile
 here = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(here, 'tools'))
 import make_font, merge_contributions
@@ -44,8 +44,27 @@ def md_html(md):
         para.append(line.strip())
     flush(); lists(0)
     return '\n'.join(out)
+def pictures():
+    """Pictures as files (issue #59): pics/noto/ (Noto emoji, picture → file in index.json) and pics/own/<item id>.svg
+       (the illustrator's pictures). Returns the maps injected as PICS (picture without FE0F → fingerprint; the file name
+       is its code points, computed by the app) and OWN (item id → fingerprint), and writes pics/manifest.json (every URL
+       with ?v=fingerprint) for the service worker. The files themselves stay outside index.html."""
+    d = os.path.join(here, 'pics'); fp = lambda f: hashlib.sha1(open(f, 'rb').read()).hexdigest()[:8]
+    code = lambda g: '_'.join('%x' % ord(c) for c in g if c != '\ufe0f')
+    pics, own, urls = {}, {}, []
+    idx = os.path.join(d, 'noto', 'index.json')
+    for g, f in (json.load(open(idx, encoding='utf-8')) if os.path.exists(idx) else {}).items():
+        path = os.path.join(d, 'noto', f)
+        if f != code(g) + '.svg' or not os.path.isfile(path): print('pics: skipped', g, f); continue
+        v = pics[g.replace('\ufe0f', '')] = fp(path); urls.append('pics/noto/%s?v=%s' % (f, v))
+    od = os.path.join(d, 'own')
+    for f in sorted(os.listdir(od) if os.path.isdir(od) else []):
+        if re.fullmatch(r'[\w-]+\.svg', f): v = own[f[:-4]] = fp(os.path.join(od, f)); urls.append('pics/own/%s?v=%s' % (f, v))
+    if os.path.isdir(d): json.dump(sorted(urls), open(os.path.join(d, 'manifest.json'), 'w', encoding='utf-8'), indent=0)
+    return pics, own
+PICS, OWN = pictures()
 guide = md_html(open(os.path.join(here, 'HELPERS.md'), encoding='utf-8').read())
-js = 'const CONFIG = %s;\nconst GUIDE = %s;\n' % (json.dumps(cfg), json.dumps(guide, ensure_ascii=False).replace('</', '<\\/')) + '\n'.join(src(n) for n in ['logo.js', 'data_hand.js', 'data_words.js', 'data_talk.js', 'data_read.js', 'data_books.js', 'data_community.js', 'app_core.js', 'app_session.js', 'app_write.js', 'app_views.js', 'app_send.js', 'app_nav.js'])
+js = 'const CONFIG = %s;\nconst GUIDE = %s;\nconst PICS = %s;\nconst OWN = %s;\n' % (json.dumps(cfg), json.dumps(guide, ensure_ascii=False).replace('</', '<\\/'), json.dumps(PICS, ensure_ascii=False, separators=(',', ':')), json.dumps(OWN, separators=(',', ':'))) + '\n'.join(src(n) for n in ['logo.js', 'data_hand.js', 'data_words.js', 'data_talk.js', 'data_read.js', 'data_books.js', 'data_community.js', 'app_core.js', 'app_session.js', 'app_write.js', 'app_views.js', 'app_send.js', 'app_nav.js'])
 html = f'''<!doctype html>
 <html lang="en">
 <head>

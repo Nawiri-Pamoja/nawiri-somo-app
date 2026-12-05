@@ -8,6 +8,8 @@ audio/en/*
 !audio/luo/.keep
 !audio/en/.keep
 audio/manifest.json
+# list of the picture files for the service worker, written by build.py (#59)
+pics/manifest.json
 .cache/
 MD
 .pytest_cache/

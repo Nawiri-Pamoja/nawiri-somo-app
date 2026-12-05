@@ -51,18 +51,20 @@ tools/make_font.py   builds the NPHand font (WOFF) from data_hand.js
 tools/merge_contributions.py   contributions → review rules → src/data_community.js + audio/ + review/queue.json + report
 tools/make_key.py    makes a super-helper key (link + line for the Worker variable SUPER_KEYS)
 contributions/       inbox/ (sent from the app), unreviewed/ (hand-uploaded, untrusted), other folders (maintainer, trusted)
+pics/                learning pictures as files (#59): noto/ (Noto emoji, tools/vendor_pics.py), own/<item id>.svg (illustrator), README.md
 worker/              the receiving Cloudflare Worker for "Send" + tests + local dev server (README.md = setup)
 config.json          Worker address (sendUrl) and review queue URL – injected as CONFIG by build.py
 sw.js                service worker (VERSION/AUDIO are set by the deploy workflow)
 tests/               pytest + Playwright, ~3 minutes, see tests/README.md
 .github/workflows/   deploy.yml (job build: merge, build, tests, upload · job deploy: publish, retries once), tests.yml, inbox.yml (check + merge each send, issues)
-index.html, audio/*, audio/manifest.json, review/queue.json, review/audio/, .cache/   generated, git-ignored
+index.html, audio/*, audio/manifest.json, pics/manifest.json, review/queue.json, review/audio/, .cache/   generated, git-ignored
 MD/                  Philipp's private notes, git-ignored
 ```
 
 ## 3. Architecture in short
-- **One self-contained page.** No framework, no external requests. Everything (code, content, logo, font) is inlined.
-  Offline after the first visit via `sw.js` (precaches the page and every published recording).
+- **One self-contained page.** No framework, no external requests. Everything (code, content, logo, font) is inlined,
+  except recordings and learning pictures (files). Offline after the first visit via `sw.js` (precaches the page, every
+  published recording and every picture of `pics/manifest.json`).
 - **Items** (`ITEMS`): every word, phrase, sentence, syllable, letter, built sentence, booklet line has a stable `id`
   (e.g. `ani_dog`, `syl_ma`, `bk_b03_0`, `pat_this_ani_dog`). Kinds: `w` word, `p` phrase, `s` sentence, `syl` syllable,
   `abc` English letter, `sw` sight word, `lt` Dholuo letter (for review), `g` built sentence/name/question.
@@ -110,7 +112,22 @@ MD/                  Philipp's private notes, git-ignored
   unsent recordings, only online (`sendNowPill()`, count from `RECS`, a key → ts map of IndexedDB). Nothing is deleted or sent automatically.
 - **Skin tone.** `tone()` adds the darkest skin tone to every people/hand emoji (no switch since #66: our own icons will
   replace these emoji, #58/#59). Wrap new
-  people/hand emoji in UI strings with `tone()`.
+  people/hand emoji in UI strings with `tone()`. Learning pictures are files, so the toned picture is a file too
+  (e.g. `pics/noto/1f468_1f3ff_200d_1f37c.svg`, father), the same on every device.
+- **Learning pictures as files** (#59, decided by Philipp, 5 Dec 2026: Noto, the style Android users know and the one
+  the picture review #109 used). `pics/noto/` holds the Noto SVGs the app needs (`tools/vendor_pics.py` from a local Noto
+  checkout, run by a person after new pictures), `pics/own/<item id>.svg` the illustrator's pictures (#65, #75: a new
+  file replaces the Noto picture of that word, no code change). `build.py` injects two small maps, `PICS` (picture with
+  tone, FE0F dropped → sha1[:8] of the file; the file name is its code points) and `OWN` (item id → sha1[:8]), and writes
+  `pics/manifest.json` (every URL with `?v=`); the SVGs are never inlined. `emo(str, it)` in app_core.js turns a picture
+  into HTML: `OWN` of the item (or of the noun of a built sentence) first, else each grapheme with a file becomes
+  `<img class="emo" data-e="…" alt="English word">` (several for 👁️👁️ or 🐄🐄), anything else stays text (digits, ½,
+  letters); a file that cannot load turns back into the emoji text (`emoErr`). Without `Intl.Segmenter` (very old
+  browsers) the emoji text stays. Used wherever a learning picture is shown: `picH()`, memory, two players, meet cards,
+  key words, booklets, dictionary, “Me”, profile animals (`avH()`), and the helper screens. **Not** the control icons
+  (⚙ ▶ 🔊 …, #58) nor `tone()` in UI strings. `.emo` is sized like the emoji it replaces (1.15em, negative margins), so no
+  line or card grows. The service worker precaches the files into the `AUDIO` media cache (unchanged files are copied
+  from the old cache) and serves `/pics/` cache first; the deploy fingerprints `audio/` and `pics/` together.
 - **Community data – send and review (v5).** App “Send” → `worker/somo-inbox.js` (checks size/consent, verifies the
   super-helper key, writes `role` into the file, strips any role/decisions sent by normal helpers) → one pull request
   per send into `contributions/inbox/` → `inbox.yml` (validate, build, all tests, squash-merge, start deploy).
@@ -326,9 +343,9 @@ answer the full sentence with all punctuation is shown. Distractors are compared
 - No Dholuo content is checked by native speakers yet (93 entries explicitly unsure; all may contain mistakes).
 - Syllable/word recordings do not exist yet; the Swahili TTS stand-in is rough.
 - Tested in desktop/emulated mobile Chrome with simulated touch; not yet on real low-end devices with children.
-- Emoji with skin tone may show squares on Android < 11 (the switch was removed in #66; our own icons will replace them, #58/#59).
-  So may the newer pictures from #118 (👨🏿‍🍼 father, 🥱 tired, 🪱 worm, 🤝🏿 to greet) until #59 step 2 shows the Noto files
-  (accepted by Philipp, 5 Dec 2026). #118 swapped six pictures children misread: 😂 → 😆 *to laugh* (tears = crying),
+- Learning pictures are files since #59 step 2, so they look the same everywhere. The control icons (⚙ ▶ 🔊 …, #58) are
+  still the device's emoji; they have no people, so no skin-tone squares. A picture missing from Noto stays emoji text
+  (`tools/vendor_pics.py` lists them). #118 swapped six pictures children misread: 😂 → 😆 *to laugh* (tears = crying),
   🧑🏿‍🎤 → 🎤 *to sing*, 🧔🏿 → 👨🏿‍🍼 *father* (no longer “father = beard”), 😫 → 🥱 *tired*, 🐛 → 🪱 *worm*, 👋🏿 → 🤝🏿 *to greet*.
   🤝🏿 is written with its skin tone in the data: 🤝 is not in `MOD_BASE`, or `tone()` would skip 🧑🏿‍🤝‍🧑🏿 *friend*.
 - Progress lives only in the browser storage of one device; clearing browser data deletes it.

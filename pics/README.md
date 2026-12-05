@@ -6,4 +6,6 @@
 - `own/`: pictures drawn for Somo (illustrator), one file per item id, e.g. `own/ani_buffalo.svg`. Such a file replaces
   the Noto picture of that word, with no code change. CC BY-SA 4.0 unless the file says otherwise.
 
-Not yet used by the app: showing these files instead of the device's emoji is step 2 of #59.
+The app shows these files instead of the device's emoji (#59 step 2): `build.py` injects the maps `PICS`/`OWN` and writes
+`manifest.json` (every file with `?v=fingerprint`, git-ignored) for the service worker, which keeps them offline.
+`emo()` in `src/app_core.js` chooses `own/` first, then `noto/`, else the emoji text. Details: `docs/HANDOVER.md` section 3.
