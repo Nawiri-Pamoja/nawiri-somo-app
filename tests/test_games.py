@@ -14,7 +14,8 @@ MEMORY = """()=>{go('memory',{});if(!ctx.cards)return null;ctx.cards.forEach(c=>
 DUEL = """()=>{go('duel',{});const k=ctx.turn,it=ctx.it,opts=[...document.querySelectorAll('.dside')].reverse().map(s=>[...s.querySelectorAll('.opt')]);   // by player: the top side (flipped) is player 1
   return {lv:ctx.lv,turn:k,met:ctx.pool.every(x=>!!P().prog[x.id]),spk:document.querySelectorAll('.dq .bigspk').length,
     q:[...document.querySelectorAll('.dq')].map(d=>d.innerText.trim()),luo:luoOf(it),read:LG(luoOf(it)).every(g=>canDo(P()).K.has(g)),
-    pics:ctx.opts.map(o=>o.pic),opt:opts.map(a=>a.map(b=>b.innerText.trim())),off:opts.map(a=>a.every(b=>b.disabled))}}"""
+    pics:ctx.opts.map(o=>qtyOf(o)?'':o.pic),   // number words show dots before the digits are taught (#26): no text
+    opt:opts.map(a=>a.map(b=>b.innerText.trim())),off:opts.map(a=>a.every(b=>b.disabled))}}"""
 
 def tiles(page):
     return page.evaluate("()=>Object.fromEntries([...document.querySelectorAll('#app .tile')].map(b=>[b.dataset.g,{on:!b.disabled,e:b.querySelector('.e').innerText}]))")
