@@ -187,9 +187,14 @@ MD/                  Philipp's private notes, git-ignored
   `KID_OFF` (`num` digits, `gram`, `time`, `math`, `tech`) and every picture shared by words with different Dholuo names
   (`sharedPics()`, computed from the data and helpers' corrections, words of `KID_OFF` do not count; today 🧍🏿 del/chung',
   🧔🏿 baba/yie tik, 😢 kuyo/pi wang', 🍽️ chiemo/san, 🧹 oywech/yweyo, 🧼 sabun/luoko, 📖 buk/somo). The data field `kid`
-  (`📖|book|buk|kid`, set only on the Dholuo super-helper's word) brings a word back. A letter lesson with fewer than 3
+  (`📖|book|buk|kid`, set only on the Dholuo super-helper's word) brings a word back. The data field `nokid`
+  (`🐃|buffalo|jowi|nokid`, issue #117) leaves out by hand a picture children name differently (🐃 “a cow”, 🐠 “fish”,
+  🥤 “soda”, ❓, 👑, relations, 💡 🌬️ 🥶, verbs shown by a face or a tool); it is still met and heard in stage A and used in
+  text tasks from stage C on. Order: `kid` > `nokid` > the computed rules. When a word gets its own picture (#75),
+  remove `nokid` from its line. `firstSound()` also leaves out the topics `cvc` and `tr` (English reading copies:
+  `cvc_pot` 🍲 is *agulu* like 🏺), as `decodable()` does for reading. A letter lesson with fewer than 3
   clear picture words keeps the drills of the few words it has (the other pictures to tap are clear ones too) and gets
-  an extra “find the letter” task and syllables. Booklets are not filtered: their pictures belong to sentences, not to
+  an extra “find the letter” task and syllables (today a, m, o, t, i, k, u, n, h, f and, since #117, j). Booklets are not filtered: their pictures belong to sentences, not to
   topic words. Own pictures for such words: #75.
 - **Numbers as dots before digits** (issue #26). Digits are taught in the NUM lessons of stage B (`B_num0` 0–4,
   `B_num1` 5–9). Until a child has reached the NUM lesson of a number's digits (`digitsKnown(s, p)`: `frontier(p)` past

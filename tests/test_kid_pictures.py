@@ -32,7 +32,7 @@ def test_stage_b_lessons_use_only_clear_pictures(page):
     r = page.evaluate(LESSONS, 15)
     assert r['empty'] == [] and r['n'] > 1000, r
     assert r['bad'] == [], r['bad']
-    assert {'a', 'o'} <= set(r['few'])                    # letters with too few clear words still build (checked above)
+    assert {'a', 'o', 'j'} <= set(r['few'])               # letters with too few clear words still build (checked above); j since #117 (🐃 jowi)
 
 def test_letter_with_too_few_clear_words_falls_back(page):
     """Fewer than 3 clear picture words: the few words keep their drills with clear pictures around them,
@@ -73,3 +73,26 @@ def test_unclear_words_do_not_open_the_read_games(page):
     assert r['on'] == [False, False]
     page.evaluate("()=>go('memory',{})"); page.wait_for_timeout(100)
     assert page.inner_text('#app .card .pic') == '🔒'
+
+# Issue #117: pictures children name differently carry the data flag "nokid" (🐃 "a cow", 🥤 "soda", ❓, 👑 …)
+NOKID = ['ani_buffalo', 'ani_tilapia', 'ani_calf', 'food_pumpkin', 'verb_to-drink', 'sch_question', 'fam_people', 'fam_chief',
+         'fam_brother', 'fam_sister', 'fam_friend', 'sch_number', 'sch_letter', 'nat_light', 'nat_wind', 'nat_cold',
+         'verb_to-think', 'verb_to-see', 'verb_to-speak', 'verb_to-cook', 'verb_to-write', 'verb_to-buy']
+
+def test_nokid_pictures_are_out_and_kid_brings_them_back(page):
+    r = page.evaluate("""(ids)=>{const sh=sharedPics(), its=ids.map(id=>I(id));
+      const back=its.map(it=>{it.kid=true; const k=kidPic(it,sh); delete it.kid; return k;});
+      return {missing:ids.filter(id=>!I(id)), flag:its.filter(it=>it&&!it.nokid).map(it=>it.id), kid:its.filter(it=>it&&kidPic(it,sh)).map(it=>it.id),
+        back:its.filter((it,i)=>it&&!back[i]).map(it=>it.id), all:KIND.w.filter(it=>it.nokid).length,
+        sure:its.filter(it=>it&&luoOf(it)).length, dog:!I('ani_dog').nokid&&kidPic(I('ani_dog'),sh)}}""", NOKID)
+    assert r['missing'] == [] and r['flag'] == [] and r['kid'] == [], r
+    assert r['back'] == [], r['back']                    # "kid" (the Dholuo super-helper) wins over "nokid"
+    assert r['all'] == len(NOKID) and r['sure'] == len(NOKID) and r['dog']    # the Dholuo word itself is unchanged
+
+def test_first_sound_pool_has_no_english_reading_copies(page):
+    """cvc_pot 🍲 is agulu like 🏺: the first-sound task must not show the same Dholuo word with another picture."""
+    r = page.evaluate("""()=>{const bad=new Set(), nk=new Set(); let n=0;
+      for(let k=0;k<20;k++) LIT_SEQ.forEach(l=>firstSound(l,3).forEach(e=>e.opts.forEach(o=>{ n++;
+        if(['cvc','tr'].includes(o.topic)) bad.add(o.id); if(o.nokid) nk.add(o.id); })));
+      return {bad:[...bad], nk:[...nk], n}}""")
+    assert r['n'] > 500 and r['bad'] == [] and r['nk'] == [], r

@@ -44,6 +44,7 @@ function loadBlocks(blocks, kind) {
       const x = kind === 'w' ? f.slice(3) : [], keep = (x.find(v => v[0] === '#') || '').slice(1);     // "…|#old_id": the English word changed, the id must not
       const it = addItem({id: keep || t.code + '_' + slug(en), kind, topic: t.code, pic: ok ? pic : pic.slice(1), picOk: ok, en, luo: lt, sure});
       if (x.includes('kid')) it.kid = true;          // "…|kid": every small child names this picture this way (issue #25, kidPic)
+      if (x.includes('nokid')) it.nokid = true;      // "…|nokid": children name this picture differently (issue #117, kidPic)
       t.ids.push(it.id);
     });
   });
