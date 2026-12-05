@@ -288,7 +288,7 @@ VIEWS.helper = app => {
    <input placeholder="Your name (for the thank-you list)" value="${esc(S.helper.name)}" maxlength="40" oninput="S.helper.name=this.value;save()">
    <button class="chip agree ${S.helper.ok ? 'on' : ''}" onclick="S.helper.ok=!S.helper.ok;save();render()">${S.helper.ok ? '☑' : '☐'} We agree that our corrections, words and voices are published freely in the Nawiri Pamoja app (licence CC BY-SA 4.0), with our names in the thank-you list.</button>
    <h3>Send to Nawiri Pamoja</h3>
-   ${CONFIG.sendUrl ? `<button class="btn wide" onclick="go('outbox')">📤 Review and send <span id="sendn"></span></button>
+   ${CONFIG.sendUrl ? `<button class="btn wide" onclick="go('outbox')">📤 Review and send <span id="sendn"></span></button><p class="note keepw" id="keepw"></p>
    <p class="note">Everything new from this device goes straight to Nawiri Pamoja${S.lastExport ? ' (last time: ' + new Date(S.lastExport).toLocaleString() + ')' : ''}. ${S.sup ? 'You are a super-helper: your ' + S.sup.langs.map(langName).join(' and ') + ' work goes into the app directly.' : 'A super-helper checks it, then it goes into the app for everyone.'}</p>` : ''}
    <p class="note">${CONFIG.sendUrl ? 'No internet for a long time? Save a file and send it by WhatsApp or e-mail, or bring it to another device with “Import”.' : 'Save one file with everything new and send it by WhatsApp or e-mail to Nawiri Pamoja, or open it on another device with “Import”.'}</p>
    <div class="hl"><button class="btn ${CONFIG.sendUrl ? 'alt' : ''}" onclick="exportAll(false)">💾 Save as a file</button><label class="btn alt">📥 Import<input type="file" hidden onchange="importAny(this.files[0])"></label></div>
@@ -309,7 +309,7 @@ VIEWS.helper = app => {
    ${deferredInstall ? `<button class="btn wide" onclick="installApp()">📲 Install on this device</button>` : ''}
    ${COMMUNITY.by && COMMUNITY.by.length ? `<h3>Erokamano!</h3><p class="note">${COMMUNITY.by.map(esc).join(' · ')}</p>` : ''}
    <button class="btn alt wide" onclick="adultLeave()">Leave helper mode</button>`;
-  offlineVoices(); sendCount(); refreshQueue(); notesNews();      // every visit (throttled; normal helpers only with notes waiting, #79)
+  offlineVoices(); keepStorage().then(sendCount); refreshQueue(); notesNews();      // every visit (throttled; normal helpers only with notes waiting, #79)
 };
 /* 👥 Learners (issue #66): the children's profiles first, then what the signs in each row mean (one short paragraph each) */
 VIEWS.learners = app => {
@@ -437,10 +437,11 @@ function stopRec() { if (rec && rec.mr.state === 'recording') rec.mr.stop(); }
 function cancelRec() { if (!rec) return; rec.discard = true; clearTimeout(rec.timer); try { if (rec.mr.state === 'recording') rec.mr.stop(); } catch (e) {} try { rec.stream.getTracks().forEach(t => t.stop()); } catch (e) {} rec = null; }
 async function keepRec() {
   if (!rec || !rec.blob) return; const {id, lang, blob, fromQueue} = rec;
-  try { await DB.put(id + '|' + lang, {blob, mime: blob.type, ts: Date.now(), by: helperBy()}); haveLocal.add(id + '|' + lang); rec = null; toast('Saved 🎙️ ✓'); if (fromQueue && view === 'recorder') { ctx.i++; render(); } else refreshRec(); }
+  const ts = Date.now();          // keepStorage(): ask the browser to keep the recordings (#100)
+  try { await DB.put(id + '|' + lang, {blob, mime: blob.type, ts, by: helperBy()}); haveLocal.add(id + '|' + lang); if (RECS) RECS.set(id + '|' + lang, ts); keepStorage(); rec = null; toast('Saved 🎙️ ✓'); if (fromQueue && view === 'recorder') { ctx.i++; render(); } else refreshRec(); }
   catch (e) { toast('Could not save the recording'); }
 }
-async function delAudio(id, lang) { try { await DB.del(id + '|' + lang); } catch (e) {} haveLocal.delete(id + '|' + lang); refreshRec(); if (view === 'recorder' || view === 'helper') render(); }
+async function delAudio(id, lang) { try { await DB.del(id + '|' + lang); } catch (e) {} haveLocal.delete(id + '|' + lang); if (RECS) RECS.delete(id + '|' + lang); refreshRec(); if (view === 'recorder' || view === 'helper') render(); }
 function recRow(id, lang) {
   const st = rec && rec.id === id && rec.lang === lang ? rec.state : 'idle', has = hasAudio(id, lang);
   if (st === 'recording') return `<button class="btn warn sm" onclick="stopRec()">■ Stop</button><span class="note">recording…</span>`;
@@ -486,7 +487,7 @@ VIEWS.recorder = app => {
   app.innerHTML = chips + `<p class="note">${ctx.i + 1} / ${L.length} · Say it once, clearly. ${tip}</p>
     <div class="card">${['syl', 'abc'].includes(it.kind) || it.kind === 'g' && !it.luo ? '' : `<button class="pen" onclick="openEdit('${it.id}')">✎</button>`}<div class="pic lg ${sc === 'syl' ? 'txt' : ''}">${esc(it.pic)}</div>
     <div class="tt">${esc(sayText(it, lang))}</div>${other ? `<div class="nt">${esc(other)}</div>` : ''}</div>
-    <div class="recline c">${recRow(it.id, lang)}<button class="btn sm alt" onclick="cancelRec();ctx.i++;render()">Skip ›</button></div><button class="small-link" onclick="go('helper')">‹ Helpers</button>`;
+    <div class="recline c">${recRow(it.id, lang)}<button class="btn sm alt" onclick="cancelRec();ctx.i++;render()">Skip ›</button></div><div class="revtop"><button class="small-link" onclick="go('helper')">‹ Helpers</button>${sendNowPill()}</div>`;
 };
 const b64 = blob => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.onerror = rej; r.readAsDataURL(blob); });
 /* One file with everything from this device. tools/merge_contributions.py turns these files into the published app. */
@@ -519,7 +520,7 @@ async function importAny(f) {
       const bin = atob(v.data), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
       await DB.put(k, {blob: new Blob([u], {type: v.mime}), mime: v.mime, ts: v.ts || Date.now(), by: who(v.by)}); haveLocal.add(k); a++; }
   } catch (e) { toast('Some recordings could not be saved'); }
-  save(); loadAdded(); toast('Imported ' + n + ' entries and ' + a + ' recordings ✓'); render();
+  RECS = null; save(); loadAdded(); toast('Imported ' + n + ' entries and ' + a + ' recordings ✓'); render();
 }
 
 VIEWS.chkres = app => {
