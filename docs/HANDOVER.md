@@ -83,7 +83,8 @@ MD/                  Philipp's private notes, git-ignored
   stroke counts only if it was really drawn (path length); ink beyond the strokes (scribbling on) is rejected
   (precision ≥ 0.8). The direction of each stroke is judged on its own part of the ink (#84: from where the ink is at the
   stroke's start to where it is at its end), so “m”, “r”, “M” in one movement pass; a later stroke drawn backwards
-  is not counted yet. ↺ starts the whole letter again; 👀 shows the whole letter on a clean board; after 3 misses
+  is not counted yet. After a wrong stroke the board replays it; a touch during any replay stops it and draws (#89).
+  ↺ starts the whole letter again; 👀 shows the whole letter on a clean board; after 3 misses
   ▶ appears, so nobody gets stuck. The first guided “a” of a letter lesson has no automatic demo on purpose (the
   intro screen before it shows it). Known weaknesses of the check (free level accepts an “o” for “a” and other
   letters, colouring in counts) and the concept for a better one: issue #81;
