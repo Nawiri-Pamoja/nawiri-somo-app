@@ -205,7 +205,10 @@ function firstSound(l, n) {
   const sh = sharedPics(), kw = I(KEYW[l]), all = [kw].concat(decWords(LIT_SEQ, true), KIND.w.filter(it => it.sure && /^[a-z']+$/i.test(luoOf(it)))).filter((it, i, a) => it && kidPic(it, sh) && !['pl', 'cvc', 'tr'].includes(it.topic) && a.indexOf(it) === i);   // cvc/tr: English reading copies, the same Dholuo word with another picture (#117)
   const yes = [kw].filter(x => x && kidPic(x, sh) && LG(luoOf(x))[0] === l).concat(shuffle(all.filter(it => LG(luoOf(it))[0] === l))).filter((x, i, a) => a.indexOf(x) === i),
     no = shuffle(all.filter(it => LG(luoOf(it))[0] !== l && LG(luoOf(it))[0] !== (LOOKALIKE[l] || '')[0])).filter((x, i, a) => a.findIndex(y => y.pic === x.pic) === i);   // distinct items and pictures
-  return yes.slice(0, n).map((it, k) => ({t: 'ch', kind: 'first', l, it, opts: shuffle([it].concat(no.filter(x => x.pic !== it.pic).slice(k * 2, k * 2 + 2))), ans: it.id}));
+  const used = new Set();   // other pictures in each task; no two look-alike pictures in one task (#116)
+  return yes.slice(0, n).map(it => { const o = [it];
+    for (const x of no) { if (o.length >= 3) break; if (used.has(x) || x.pic === it.pic || o.some(y => lookAlike(x, y))) continue; o.push(x); used.add(x); }
+    return {t: 'ch', kind: 'first', l, it, opts: shuffle(o), ans: it.id}; }).filter(e => e.opts.length >= 2);
 }
 function findEx(l, known) {
   const look = (LOOKALIKE[l] || '').match(/ng'|ng|ny|ch|dh|th|[a-z]/g) || [], pool = shuffle(look.concat(known.filter(k => k !== l)));

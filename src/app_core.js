@@ -78,6 +78,11 @@ TOPICS.cvc = {code: 'cvc', e: '🔤', en: 'Short English words', luo: 'Weche mat
 SIGHT.forEach(g => { g.ids = g.words.split('|').map(x => { const [w, l] = x.split(':');
   return addItem({id: 'sw_' + slug(w) + (w === 'I' ? '-me' : ''), kind: 'sw', topic: 'sw', pic: '👁️', en: w, luo: l || '', sure: true}).id; }); });
 const I = id => ITEMS[id];
+/* look-alike pictures (issue #116, PIC_LOOKALIKE in data_words.js): two items of one group never share a task.
+   lookAlike(x, y): same group; apart(its, n): the first n items of its, leaving out look-alikes of those taken before. */
+const LOOK = {}; PIC_LOOKALIKE.trim().split('\n').forEach((l, g) => l.trim().split(/\s+/).forEach(id => { LOOK[id] = g + 1; }));
+const lookAlike = (x, y) => !!x && !!y && !!LOOK[x.id] && LOOK[x.id] === LOOK[y.id];
+const apart = (its, n) => its.reduce((o, x) => o.length < (n || Infinity) && !o.some(y => lookAlike(x, y)) ? o.concat([x]) : o, []);
 /* Everything the app says gets a fixed entry, so helpers can record it (kind 'g' = built sentence, letter, name, question) */
 const GEN = {};
 PATTERNS.forEach(p => { GEN[p.id] = PATTERN_NOUNS.map(I).filter(Boolean).map(n => addItem({id: 'pat_' + p.id + '_' + n.id, kind: 'g', topic: 'gen', pic: n.pic, picOk: false,
