@@ -9,8 +9,9 @@ def test_unclear_pictures_are_computed_and_kid_overrides(page):
       return {sh:[...sh].map(p=>KIND.w.filter(it=>it.picOk&&it.pic===p&&luoOf(it)).map(luoOf).sort().join('/')).sort(),
         off:off.length, offKid:off.filter(it=>kidPic(it)).length, deco:KIND.w.filter(it=>!it.picOk&&kidPic(it)).length,
         dog:kidPic(I('ani_dog')), was, now, fixed, broomNow:sharedPics().has(I('home_broom').pic)}}""")
-    for pair in ["chung'/del", 'baba/yie tik', "kuyo/pi wang'", 'oywech/yweyo', 'luoko/sabun', 'buk/somo']:
+    for pair in ["chung'/del", "kuyo/pi wang'", 'oywech/yweyo', 'luoko/sabun', 'buk/somo']:
         assert any(set(pair.split('/')) <= set(s.split('/')) for s in r['sh']), (pair, r['sh'])
+    assert not any('baba' in s.split('/') for s in r['sh'])   # #118: father 👨🏿‍🍼 no longer shares 🧔🏿 with beard (yie tik)
     assert any({'chiemo', 'san'} <= set(s.split('/')) for s in r['sh'])
     assert r['off'] > 50 and r['offKid'] == 0 and r['deco'] == 0 and r['dog']
     assert not r['was'] and r['now']                     # 📖 buk/somo: out, unless the Dholuo speaker sets "kid"
@@ -96,3 +97,18 @@ def test_first_sound_pool_has_no_english_reading_copies(page):
         if(['cvc','tr'].includes(o.topic)) bad.add(o.id); if(o.nokid) nk.add(o.id); })));
       return {bad:[...bad], nk:[...nk], n}}""")
     assert r['n'] > 500 and r['bad'] == [] and r['nk'] == [], r
+
+# Issue #118: six pictures children misread were swapped (😂 → 😆, 🧑🏿‍🎤 → 🎤, 🧔🏿 → 👨🏿‍🍼, 😫 → 🥱, 🐛 → 🪱, 👋🏿 → 🤝🏿)
+SWAP = {'verb_to-laugh': '😆', 'verb_to-sing': '🎤', 'fam_father': '👨\U0001F3FF\u200d🍼', 'adj_tired': '🥱',
+        'ani_worm': '🪱', 'verb_to-greet': '🤝\U0001F3FF'}
+
+def test_swapped_pictures_118(page):
+    r = page.evaluate("""(ids)=>{const sh=sharedPics(), same=id=>KIND.w.filter(x=>x.picOk&&x.pic===I(id).pic&&luoOf(x)&&luoOf(x)!==luoOf(I(id))).map(x=>x.id);
+      return {pic:Object.fromEntries(ids.map(id=>[id,I(id).pic])), friend:I('fam_friend').pic, toned:tone('🧑\u200d🤝\u200d🧑'),
+        baba:kidPic(I('fam_father'),sh), beard:I('bod_beard').pic, laugh:same('verb_to-laugh'), sing:same('verb_to-sing'),
+        father:same('fam_father'), greet:same('verb_to-greet'), luo:ids.map(id=>luoOf(I(id)))}}""", list(SWAP))
+    assert r['pic'] == SWAP, r['pic']
+    assert r['friend'] == r['toned'] == '🧑🏿\u200d🤝\u200d🧑🏿'        # 🤝 is not a skin-tone base: friend keeps both tones
+    assert r['baba'] and r['beard'] == '🧔🏿'                          # baba is a clear picture again; beard keeps 🧔🏿 (#75)
+    assert r['laugh'] == r['sing'] == r['father'] == r['greet'] == [], r
+    assert r['luo'] == ['nyiero', 'wer', 'baba', 'ol', 'kudni', 'moso']   # only the pictures changed
