@@ -7,15 +7,19 @@ SETUP = """([start, letters, words]) => {ctx={av:'🦁'};mkP('en',start);const p
   (letters==='all'?LIT_SEQ:letters).forEach(l=>p.stars[PATH.find(u=>u.kind==='LT'&&u.l===l).id]=3);
   const ids=words==='A'?[].concat(...PATH.filter(u=>u.stage==='A'&&u.kind==='L').map(u=>u.ids)):words==='many'?KIND.w.slice(0,300).map(it=>it.id):[];
   ids.forEach(id=>p.prog[id]={b:0,d:dayN()+5});save();go('games')}"""
+# what an element shows, with each picture file (#59: <img class="emo" data-e="🐐">) read as its emoji
+PT = """const pt=el=>{const sw=[...el.querySelectorAll('img.emo')].map(i=>{const t=document.createTextNode(i.dataset.e);i.replaceWith(t);return [i,t]});
+  const s=el.innerText.trim();sw.forEach(([i,t])=>t.replaceWith(i));return s};"""
 # every card face up, then what each card shows
-MEMORY = """()=>{go('memory',{});if(!ctx.cards)return null;ctx.cards.forEach(c=>ctx.matched.add(c.id));render();
+MEMORY = """()=>{""" + PT + """go('memory',{});if(!ctx.cards)return null;ctx.cards.forEach(c=>ctx.matched.add(c.id));render();
   return {lv:ctx.lv,cards:ctx.cards.map((c,i)=>({t:c.t,pic:c.w.pic,luo:luoOf(c.w),en:c.w.en,met:!!P().prog[c.w.id],
-    read:LG(luoOf(c.w)).every(g=>canDo(P()).K.has(g)),txt:document.querySelectorAll('#app .mc')[i].innerText.trim()}))}}"""
-DUEL = """()=>{go('duel',{});const k=ctx.turn,it=ctx.it,opts=[...document.querySelectorAll('.dside')].reverse().map(s=>[...s.querySelectorAll('.opt')]);   // by player: the top side (flipped) is player 1
+    read:LG(luoOf(c.w)).every(g=>canDo(P()).K.has(g)),txt:pt(document.querySelectorAll('#app .mc')[i]),
+    img:document.querySelectorAll('#app .mc')[i].querySelectorAll('img.emo').length}))}}"""
+DUEL = """()=>{""" + PT + """go('duel',{});const k=ctx.turn,it=ctx.it,opts=[...document.querySelectorAll('.dside')].reverse().map(s=>[...s.querySelectorAll('.opt')]);   // by player: the top side (flipped) is player 1
   return {lv:ctx.lv,turn:k,met:ctx.pool.every(x=>!!P().prog[x.id]),spk:document.querySelectorAll('.dq .bigspk').length,
     q:[...document.querySelectorAll('.dq')].map(d=>d.innerText.trim()),luo:luoOf(it),read:LG(luoOf(it)).every(g=>canDo(P()).K.has(g)),
     pics:ctx.opts.map(o=>qtyOf(o)?'':o.pic),   // number words show dots before the digits are taught (#26): no text
-    opt:opts.map(a=>a.map(b=>b.innerText.trim())),off:opts.map(a=>a.every(b=>b.disabled))}}"""
+    opt:opts.map(a=>a.map(b=>pt(b))),img:opts.map(a=>a.map(b=>b.querySelectorAll('img.emo').length)),off:opts.map(a=>a.every(b=>b.disabled))}}"""
 
 def tiles(page):
     return page.evaluate("()=>Object.fromEntries([...document.querySelectorAll('#app .tile')].map(b=>[b.dataset.g,{on:!b.disabled,e:b.querySelector('.e').innerText}]))")
@@ -31,9 +35,11 @@ def test_stage_a_child_plays_with_pictures_and_sound_only(page):
     m = page.evaluate(MEMORY)
     assert m['lv'] == 'hear' and len(m['cards']) == 12 and all(c['met'] for c in m['cards'])
     assert all(c['txt'] == c['pic'] for c in m['cards'])          # picture ↔ the same picture, no word written
+    assert all(c['img'] for c in m['cards'] if not c['pic'].isdigit())   # shown as picture files (#59)
     d = page.evaluate(DUEL)
     assert d['lv'] == 'hear' and d['met'] and d['spk'] == 2 and d['q'] == ['🔊', '🔊']
     assert d['opt'][0] == d['opt'][1] and sorted(d['opt'][0]) == sorted(d['pics'])   # only pictures to tap
+    assert sum(d['img'][0]) >= len([p for p in d['pics'] if p and not p.isdigit()])   # as picture files (#59; number words may all be dots)
     assert d['off'][1 - d['turn']] and not d['off'][d['turn']]    # the players take turns
     assert not any(d['luo'] in ''.join(q) for q in d['q'])
     # the waiting player cannot score; a right tap by the player whose turn it is does

@@ -290,7 +290,7 @@ function numSession(u) {
   const q = [];
   u.digits.forEach(d => { q.push(W(d, 1)); q.push(W(d, 2, {noDemo: true})); });
   shuffle(u.digits.concat(u.digits)).slice(0, 6).forEach(d => { const n = +d, pic = COUNT_PICS[Math.floor(Math.random() * COUNT_PICS.length)];
-    q.push({t: 'ch', kind: 'count', prompt: `<div class="cnt">${n ? esc(pic).repeat(n) : '<span class="zero">∅</span>'}</div>`, opts: shuffle([d].concat(shuffle('0123456789'.split('').filter(x => x !== d)).slice(0, 3))).map(v => ({v, h: H(v, 'lg')})), ans: d, num: n}); });
+    q.push({t: 'ch', kind: 'count', prompt: `<div class="cnt">${n ? emo(pic).repeat(n) : '<span class="zero">∅</span>'}</div>`, opts: shuffle([d].concat(shuffle('0123456789'.split('').filter(x => x !== d)).slice(0, 3))).map(v => ({v, h: H(v, 'lg')})), ans: d, num: n}); });
   shuffle(u.digits).slice(0, 2).forEach(d => q.push(W(d, 3)));
   return q;
 }
@@ -346,7 +346,7 @@ Object.assign(EX, {
     const l = ex.l, kw = I(KEYW[l]), u = ex.u, vow = u.known.filter(isV), cons = u.known.filter(k => !isV(k));
     const syl = isV(l) ? cons.slice(-3).map(c => c + l) : vow.map(v => l + v);
     el.innerHTML = `<div class="card">${pen(kw || {})}<div class="wbox big"></div>
-      ${kw ? `<button class="keyw" onclick="spk++;sayLuo(I('${kw.id}'))">${esc(kw.pic)} <span class="hand">${hiFirst(luoOf(kw), l)}</span></button>` : ''}
+      ${kw ? `<button class="keyw" onclick="spk++;sayLuo(I('${kw.id}'))">${emo(kw.pic, kw)} <span class="hand">${hiFirst(luoOf(kw), l)}</span></button>` : ''}
       <div class="syls">${[l].concat(syl).map(s => `<button class="syl" onclick="X.syl('${slug(s)}')">${H(s)}</button>`).join('')}</div>
       ${l.length > 1 ? `<div class="note c">${H(l.split('').join(' + '))} → ${H(l)}</div>` : ''}${canSyl() ? '' : '<div class="novoice">🎙️ ?</div>'}</div>${nextBtn('exDone(true,false)')}`;
     ex.wst = ex.wst || {}; WR = writer(el.querySelector('.wbox'), Object.assign(ex.wst, {text: l, lvl: 1, small: true}), introDone);
@@ -356,7 +356,7 @@ Object.assign(EX, {
   eintro(ex, el) {
     const it = ex.it;
     el.innerHTML = `<div class="card"><div class="erow"><div class="wbox half"></div><div class="wbox half"></div></div>
-      <button class="keyw" onclick="X.elSay()">${esc(it.pic)} <span class="hand">${hiFirst(it.en, it.letter)}</span> 🔊</button></div>${nextBtn('exDone(true,false)')}`;
+      <button class="keyw" onclick="X.elSay()">${emo(it.pic, it)} <span class="hand">${hiFirst(it.en, it.letter)}</span> 🔊</button></div>${nextBtn('exDone(true,false)')}`;
     const b = el.querySelectorAll('.wbox'); ex.w1 = ex.w1 || {}; ex.w2 = ex.w2 || {};
     writer(b[0], Object.assign(ex.w1, {text: it.letter.toUpperCase(), lvl: 1, small: true, noDemo: true}), () => {}); WR = writer(b[1], Object.assign(ex.w2, {text: it.letter, lvl: 1, small: true}), introDone);
     X.elSay();
@@ -395,7 +395,7 @@ Object.assign(EX, {
   tf(ex, el) {
     if (!ex.st) ex.st = {sel: null};
     const st = ex.st, lock = st.sel !== null, good = lock && st.sel === ex.truth;
-    el.innerHTML = `<div class="card prompt"><div class="pic xl">${esc(ex.pic)}</div><div class="tfs">${H(ex.text, 'md')}</div><button class="spk${ghostIf(!lock)}" onclick="X.tfSay()">🔊</button></div>
+    el.innerHTML = `<div class="card prompt"><div class="pic xl">${emo(ex.pic)}</div><div class="tfs">${H(ex.text, 'md')}</div><button class="spk${ghostIf(!lock)}" onclick="X.tfSay()">🔊</button></div>
       <div class="opts pics n2"><button class="opt tfb ${lock && ex.truth ? 'good' : ''} ${lock && st.sel === true && !ex.truth ? 'bad' : ''}" onclick="X.tf(true)">✅</button>
       <button class="opt tfb ${lock && !ex.truth ? 'good' : ''} ${lock && st.sel === false && ex.truth ? 'bad' : ''}" onclick="X.tf(false)">❌</button></div>
       ${ansArea(lock, good)}`;
@@ -452,8 +452,8 @@ function bookSession(u) {
 }
 EX.book = (ex, el) => {
   const its = ex.u.ids.map(I);
-  el.innerHTML = `<div class="card"><div class="pic md">${esc(ex.u.e)}</div><div class="tt">${H(ex.u.book.luo)}</div></div>
-    <div class="story">${its.map(it => `<button onclick="spk++;sayLuo(I('${it.id}'))"><span class="bp">${esc(it.pic)}</span><span><span class="tt2">${H(luoOf(it))}</span><span class="nt2 en">${esc(it.en)}</span></span></button>`).join('')}</div>
+  el.innerHTML = `<div class="card"><div class="pic md">${emo(ex.u.e)}</div><div class="tt">${H(ex.u.book.luo)}</div></div>
+    <div class="story">${its.map(it => `<button onclick="spk++;sayLuo(I('${it.id}'))"><span class="bp">${emo(it.pic, it)}</span><span><span class="tt2">${H(luoOf(it))}</span><span class="nt2 en">${esc(it.en)}</span></span></button>`).join('')}</div>
     ${nextBtn('exDone(true,false)')}`;
 };
 
