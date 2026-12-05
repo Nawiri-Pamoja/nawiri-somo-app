@@ -362,8 +362,8 @@ Object.assign(EX, {
     const st = ex.st, lock = st.sel >= 0, opts = ex.kind === 'first' ? ex.opts.map(o => ({v: o.id, h: picH(o)})) : ex.opts, good = lock && opts[st.sel].v === ex.ans;
     const prompt = ex.kind === 'first' ? `${H(ex.l, 'xl')}<button class="spk" onclick="X.chSay(0)">🔊</button>` : ex.prompt;
     el.innerHTML = `<div class="card prompt">${prompt}</div>
-      <div class="opts pics n${opts.length}">${opts.map((o, i) => `<button class="opt ${lock ? (o.v === ex.ans ? 'good' : i === st.sel ? 'bad' : '') : ''}" onclick="X.ch(${i})">${o.h}${lock && ex.kind === 'first' ? `<span class="under hand">${hiFirst(luoOf(I(o.v)), ex.l)}</span>` : ''}</button>`).join('')}</div>
-      ${lock && !good ? nextBtn('exDone(false)') : ''}`;
+      <div class="opts pics n${opts.length}">${opts.map((o, i) => `<button class="opt ${lock ? (o.v === ex.ans ? 'good' : i === st.sel ? 'bad' : '') : ''}" onclick="X.ch(${i})">${o.h}${ex.kind === 'first' ? `<span class="under hand${ghostIf(!lock)}">${hiFirst(luoOf(I(o.v)), ex.l)}</span>` : ''}</button>`).join('')}</div>
+      ${ansArea(lock, good)}`;
     if (!lock && ex.kind === 'first' && !st.said) { st.said = 1; X.chSay(0); }
   },
   find(ex, el) {
@@ -391,10 +391,10 @@ Object.assign(EX, {
   tf(ex, el) {
     if (!ex.st) ex.st = {sel: null};
     const st = ex.st, lock = st.sel !== null, good = lock && st.sel === ex.truth;
-    el.innerHTML = `<div class="card prompt"><div class="pic xl">${esc(ex.pic)}</div><div class="tfs">${H(ex.text, 'md')}</div>${lock ? `<button class="spk" onclick="X.tfSay()">🔊</button>` : ''}</div>
+    el.innerHTML = `<div class="card prompt"><div class="pic xl">${esc(ex.pic)}</div><div class="tfs">${H(ex.text, 'md')}</div><button class="spk${ghostIf(!lock)}" onclick="X.tfSay()">🔊</button></div>
       <div class="opts pics n2"><button class="opt tfb ${lock && ex.truth ? 'good' : ''} ${lock && st.sel === true && !ex.truth ? 'bad' : ''}" onclick="X.tf(true)">✅</button>
       <button class="opt tfb ${lock && !ex.truth ? 'good' : ''} ${lock && st.sel === false && ex.truth ? 'bad' : ''}" onclick="X.tf(false)">❌</button></div>
-      ${lock && !good ? nextBtn('exDone(false)') : ''}`;
+      ${ansArea(lock, good)}`;
   }
 });
 Object.assign(X, {

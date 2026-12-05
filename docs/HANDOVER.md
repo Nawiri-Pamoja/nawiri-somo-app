@@ -76,6 +76,9 @@ MD/                  Philipp's private notes, git-ignored
   words), match, say (record and listen), type, q (story question), write (tracing board), lintro, eintro, ch
   (generic choice: first sound, capitals, names, counting), find, blend, kb (on-screen keyboard), tf (true/false
   with picture), book, part (reading-check part screen).
+  Choices (pick, q, ch, tf) keep the space of the feedback line and ▶ under the answers from the start (`ansArea()`,
+  hidden with `ghost` until the tap; also a 🔊 or word that appears only after the tap), so nothing moves and a quick
+  second tap hits the same card (#31).
 - **Handwriting.** `data_hand.js` strokes (coordinates: 0 top line, 50 middle, 100 base, 150 descender) feed both
   `tools/make_font.py` (font) and `writer()` in app_write.js (tracing). Levels: 0 demo, 1 guided (start dot, arrows,
   stroke order, direction check), 2 dots, 3 free on four lines (shape + position checked), `copy` (self-compare).

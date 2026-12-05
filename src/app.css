@@ -70,6 +70,7 @@ body.full header,body.full #nav{display:none!important}body.full main{padding:0;
 .opt.luo{color:var(--clay)}.opt.good{background:#d7f3e1;border-color:var(--ok)}.opt.bad{background:#fbdcdc;border-color:var(--bad)}.opt.sel{border-color:var(--sun);background:#fff3df}.opt.dim{opacity:.3}
 .opt .lt{font-size:56px;color:var(--sky)}
 .fb{text-align:center;font-size:22px;padding:10px;border-radius:16px}.fb.ok{background:#d7f3e1}.fb.no{background:#fbdcdc}
+.fbz{display:flex;flex-direction:column;gap:14px}.ghost{visibility:hidden}  /* answer area keeps its space before the tap (#31) */
 .slots{min-height:74px;background:#fff;border:3px dashed var(--line);border-radius:20px;padding:10px;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center}
 .tiles{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}.tile{background:#fff;border:3px solid var(--line);border-radius:14px;padding:10px 14px;font-size:22px;font-weight:700;box-shadow:0 4px 0 var(--line)}
 .sp .tile{min-width:54px;font-size:30px}.tile.used{visibility:hidden}.tile.on{border-color:var(--sky)}.ph{color:#c9bfa5;font-size:28px}.ans{font-size:28px;font-weight:800;color:var(--green-d)}

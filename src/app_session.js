@@ -169,6 +169,10 @@ const qtyH = (n, cls) => { const rows = n > 5 ? [5, n - 5] : [n];
 const picH = (it, cls) => qtyOf(it) ? qtyH(qtyOf(it), cls) : `<div class="pic ${cls || ''} ${[...it.pic].length > 2 && /^[\w½=']+$/.test(it.pic) ? 'txt' : ''} ${/^[0-9]+$/.test(it.pic) ? 'dig' : ''}">${esc(it.pic)}</div>`;
 const pen = it => helper && QUICK && ITEMS[it.id] ? `<button class="pen" onclick="openEdit('${it.id}','lesson')" aria-label="Correct">✎</button>` : '';   // only with "quick edit" on
 const nextBtn = (fn, lab) => `<button class="go" onclick="${fn}" aria-label="Next">${lab || '▶'}</button>`;
+/* under the choices: the feedback line and ▶ (after a wrong tap) keep their place from the start, hidden (`ghost`) until
+   needed, so nothing moves after a tap and a quick second tap hits the same card (#31) */
+const ansArea = (lock, good, fb) => `<div class="fbz">${fb ? `<div class="fb ${lock ? (good ? 'ok' : 'no') : 'ghost'}" ${lock ? '' : 'aria-hidden="true"'}>${fb}</div>` : ''}${lock && !good ? nextBtn('exDone(false)') : '<div class="go ghost" aria-hidden="true">▶</div>'}</div>`;
+const ghostIf = off => off ? ' ghost" aria-hidden="true" tabindex="-1' : '';   // inside class="…": hidden, but keeps its space
 function val(it, k) { return k === 'p' ? it.pic : k === 't' ? tText(it) : k === 'n' ? nText(it) : k === 'l' ? it.letter : k === 'a' ? tText(it) : k === 'la' ? luoOf(it) : ''; }
 function resolveMode(ex) {
   let [a, b] = ex.mode.split('>'); const it = ex.it, n = !!nText(it);
@@ -212,13 +216,12 @@ const EX = {
     const st = ex.st, it = ex.it, lock = st.sel >= 0, good = lock && val(st.opts[st.sel], st.b) === val(it, st.b);
     const prompt = st.a === 'a' || st.a === 'la' ? `<button class="bigspk" onclick="sayPrompt(cur())">🔊</button>` :
       st.a === 'p' ? picH(it, 'xl') : st.a === 'l' ? `<div class="glyph">${esc(it.letter)}</div>` :
-      `${it.picOk && st.b !== 'p' && it.kind === 'w' ? picH(it, 'md') : ''}<div class="${st.a === 't' ? 'tt' : 'nt big'}">${esc(val(it, st.a))}</div>${st.a === 't' && canT(it) && (!ex.silent || lock) ? `<button class="spk" onclick="sayT(I2())">🔊</button>` : ''}`;
+      `${it.picOk && st.b !== 'p' && it.kind === 'w' ? picH(it, 'md') : ''}<div class="${st.a === 't' ? 'tt' : 'nt big'}">${esc(val(it, st.a))}</div>${st.a === 't' && canT(it) ? `<button class="spk${ghostIf(ex.silent && !lock)}" onclick="sayT(I2())">🔊</button>` : ''}`;
     el.innerHTML = `<div class="card prompt">${pen(it)}${prompt}</div>
       <div class="opts ${st.b === 'p' || st.b === 'l' ? 'pics' : ''} n${st.opts.length}">${st.opts.map((o, i) => {
         let c = 'opt'; if (lock) { if (val(o, st.b) === val(it, st.b)) c += ' good'; else if (i === st.sel) c += ' bad'; }
         return `<button class="${c}" onclick="X.pick(${i})">${st.b === 'p' ? picH(o) : st.b === 'l' ? `<span class="lt">${esc(o.letter)}</span>` : esc(val(o, st.b))}</button>`; }).join('')}</div>
-      ${lock ? `<div class="fb ${good ? 'ok' : 'no'}">${it.picOk ? esc(it.pic) + ' ' : ''}<b>${esc(it.letter ? it.letter.toUpperCase() + ' · ' + it.en : tText(it) || luoOf(it))}</b>${nText(it) && tText(it) && !it.letter ? ' = ' + esc(nText(it)) : ''}</div>` : ''}
-      ${lock && !good ? nextBtn('exDone(false)') : ''}`;
+      ${ansArea(lock, good, `${it.picOk ? esc(it.pic) + ' ' : ''}<b>${esc(it.letter ? it.letter.toUpperCase() + ' · ' + it.en : tText(it) || luoOf(it))}</b>${nText(it) && tText(it) && !it.letter ? ' = ' + esc(nText(it)) : ''}`)}`;
     if (!lock && !ex.silent && (st.a === 'a' || st.a === 'la' || st.a === 't')) sayPrompt(ex);
   },
   q(ex, el) {
@@ -226,7 +229,7 @@ const EX = {
     const st = ex.st, lock = st.sel >= 0, good = lock && st.opts[st.sel] === ex.a;
     el.innerHTML = `<div class="card prompt"><div class="tt">${esc(ex.q)}</div><button class="spk" onclick="spk++;sayEn(cur().sayIt,cur().q)">🔊</button></div>
       <div class="opts">${st.opts.map((o, i) => `<button class="opt ${lock ? (o === ex.a ? 'good' : i === st.sel ? 'bad' : '') : ''}" onclick="X.q(${i})">${esc(o)}</button>`).join('')}</div>
-      ${lock && !good ? nextBtn('exDone(false)') : ''}`;
+      ${ansArea(lock, good)}`;
   },
   arr(ex, el) {
     const it = ex.it, lang = ex.lang || dir();
