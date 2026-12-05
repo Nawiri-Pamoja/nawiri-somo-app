@@ -107,7 +107,7 @@ function writer(box, ex, done) {
       if (lvl === 3 && coverage(m, ink, TOL * 1.25) >= .82 && precision(ink, m, TOL * 1.6) >= .75 && allEnds(dx, ink, TOL * 1.25)) finish(st.fails === 0);
       showCheck(); return;
     }
-    const s = strokes[st.cur], ink = [].concat(...st.ink), first = st.ink[0], tol = lvl === 1 ? TOL * 1.15 : TOL;
+    const s = strokes[st.cur], ink = [].concat(...st.ink), tol = lvl === 1 ? TOL * 1.15 : TOL;
     if (s.length === 1) { if (near(s[0], ink, tol * 1.4)) return acceptStroke(1); if (precision(ink, s, tol * 2) < .5) wrong(); return; }
     // how many of the next strokes does the ink cover? (children often write "a" in one go, without lifting)
     const plen = a => a.reduce((t, p, i) => i ? t + Math.hypot(p[0] - a[i - 1][0], p[1] - a[i - 1][1]) : 0, 0), drawn = st.ink.reduce((t, q) => t + plen(q), 0);
@@ -117,9 +117,23 @@ function writer(box, ex, done) {
     const target = [].concat(...strokes.slice(st.cur, st.cur + Math.max(k, 1)));
     if (!k) { if (ink.length > 6 && precision(ink, s, tol * 1.8) < .55) wrong(); return; }
     if (precision(ink, target, tol * 1.8) < .8) return wrong();          // the letter, but with scribbles beyond it
-    if (!rightWay(s, first, tol) && st.miss < 2) return wrong();
-    acceptStroke(k);
+    let ok = 0; while (ok < k && wayOk(strokes[st.cur + ok], ok, tol)) ok++;   // a later stroke the wrong way round does not count (yet)
+    if (!ok && st.miss < 2) return wrong();
+    acceptStroke(ok || k);
   }
+  /* #84: one movement may cover several strokes (m, r, M without lifting), so each stroke is judged on its own part of the
+     ink: from where the ink is at the stroke's start to where it is at its end, covering the stroke on the way.
+     Not found that way, but backwards: the wrong way. Neither (e.g. split over two pen-downs): the first stroke is judged
+     on the first pen-down, as before, later ones count as fine. */
+  function wayOk(s, j, tol) {
+    for (const q of st.ink) { const seg = span(s, q, tol); if (seg) return rightWay(s, seg, tol); }
+    if (s.length >= 6 && st.ink.some(q => span(s.slice().reverse(), q, tol))) return false;
+    return j ? true : rightWay(s, st.ink[0], tol); }
+  function span(s, ink, tol) {   // the ink from a point near the start of s to a later point near its end that covers s
+    const runs = p => { const o = []; ink.forEach((x, i) => { if (!near(x, [p], tol)) return; if (i && near(ink[i - 1], [p], tol)) o[o.length - 1][1] = i; else o.push([i, i]); }); return o; };
+    const a = runs(s[0]), b = runs(s[s.length - 1]);
+    for (const [i] of a) for (const [, k] of b) if (k > i && coverage(s, ink.slice(i, k + 1), tol) >= .8) return ink.slice(i, k + 1);
+    return null; }
   // a stroke only counts if the ink reaches its start and its end: an "o" covers most of the stem of an "a", but not its foot
   function ends(s, ink, tol) { return near(s[0], ink, tol) && near(s[s.length - 1], ink, tol); }
   function allEnds(dx, ink, tol) { return strokes.every(s => s.length === 1 || ends(s.map(p => [p[0] + dx, p[1]]), ink, tol)); }
