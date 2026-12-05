@@ -4,11 +4,14 @@ on:
   push:
     branches: [main]
   workflow_dispatch:
+  schedule:
+    - cron: '30 4 * * *'   # once a day (07:30 in Kenya): closed feedback issues reach helpers' apps (#79); same commit = same VERSION, so devices download nothing new
 
 permissions:
   contents: read
   pages: write
   id-token: write
+  issues: read             # closed feedback issues (#79)
 
 concurrency:
   group: pages
@@ -36,6 +39,11 @@ jobs:
           path: .cache/audio
           key: audio-${{ hashFiles('contributions/**') }}
           restore-keys: audio-
+
+      - name: Closed feedback issues → "✓ Done" in helpers' apps (#79)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: mkdir -p .cache && (python3 tools/make_issues.py --closed > .cache/closed-notes.json || echo '{}' > .cache/closed-notes.json)
 
       - name: Merge helper contributions and build the app
         run: |

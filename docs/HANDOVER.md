@@ -136,7 +136,7 @@ MD/                  Philipp's private notes, git-ignored
   helper area, only while one of its sent notes still waits (30 s limit as for super-helpers). The helper area shows
   “Your notes” under “Feedback and ideas” (✓ Done, thanks! / 👀 Seen, thanks! / ⏳ waiting, newest first) and one
   toast for newly finished notes (“✓ Erokamano! 2 of your notes are done.”). A super-helper's own note in their
-  own language (nobody decides it) stays ⏳.
+  own language, and a note in a maintainer upload, is `seen` right away (nobody else decides it; never ⏳ for ever).
   **Outbox** (v5.5): “📤 Review and send” first shows everything new (`VIEWS.outbox`), with ▶ and 🗑 per entry
   (↶ for review answers). **App open twice** (v5.8): a copy adopts what another copy saved (`storage` event) and
   re-reads the stored state when it becomes visible (`adoptStored` in app_nav.js) – otherwise the last copy to save

@@ -175,3 +175,14 @@ def test_what_became_of_notes_is_published_without_texts(tmp_path):
     assert q['done'] == {c['ani_dog']: 'done', c['ani_cat']: 'seen', c['ani_cow']: 'done', adm: 'seen'}     # not the stray id, not ani_ant
     assert [i['id'] for i in q['items']] == ['ani_ant']
     assert all(t not in json.dumps(q['done']) for t in ('guok', 'quiet', 'stories', 'Teacher'))
+
+def test_own_note_of_a_super_helper_is_seen(tmp_path):
+    """Issue #79: a super-helper's note in her own language goes to nobody else, so it shows 👀 Seen, never ⏳ for ever."""
+    r = setup(tmp_path)
+    contrib(r, 'inbox', 'a.json', 'Achieng', 'd2', role={'name': 'Achieng', 'langs': ['luo']})
+    p = r / 'contributions' / 'inbox' / 'a.json'; d = json.loads(p.read_text())
+    d['notes'] = [{'id': 'ani_dog', 'lang': 'luo', 'text': 'check guok', 'at': 100}, {'id': 'ani_cat', 'lang': 'en', 'text': 'voice', 'at': 101}]
+    p.write_text(json.dumps(d))
+    out = M.main(r, quiet=True)
+    assert list(out['done'].values()) == ['seen']                       # her Dholuo note
+    assert [i['id'] for i in out['queue'] if i['kind'] == 'note'] == ['ani_cat']   # the English one waits for the English super-helper

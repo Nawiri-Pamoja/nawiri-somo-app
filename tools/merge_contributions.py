@@ -21,7 +21,8 @@
      (or any super-helper for "other") marked them done or dismissed.
    - What became of each note goes into review/queue.json as "done": {c: "done" | "seen"} (ids and states only,
      never texts or names), so the helper's app can show "✓ Done, thanks!" (issue #79): a super-helper's ✓ Done →
-     done, ✗ Dismiss → seen; notes that became GitHub issues: closed as completed → done, as not planned → seen.
+     done, ✗ Dismiss → seen; notes that became GitHub issues: closed as completed → done, as not planned → seen;
+     a super-helper's own note in her language (and a maintainer upload) → seen, as nobody else decides it.
    - Everything else waits in review/queue.json. Super-helpers answer yes / no / "correct is: …" / pick the
      better recording. A super-helper's own work and decisions win over normal helpers.
    - Among accepted versions of the same entry the newest wins. Suggestions older than the live version, or
@@ -219,7 +220,8 @@ def main(root=ROOT, quiet=False):
                 if cd['lang'] == 'admin': done_notes.append((cd, 'GitHub issue', 'issue')); continue
                 if dec and dec['a'] in ('ok', 'no'): finished[cd['c']] = 'done' if dec['a'] == 'ok' else 'seen'
                 if dec and dec['a'] in ('ok', 'no', 'issue'): done_notes.append((cd, dec['by'], dec['a'])); continue
-                if cd['trusted'] and not dec: done_notes.append((cd, 'own note', 'ok')); continue
+                if cd['trusted'] and not dec:                # a super-helper's note in her own language, or a maintainer upload:
+                    finished[cd['c']] = 'seen'; done_notes.append((cd, 'own note', 'ok')); continue   # nobody else decides it; never ⏳ for ever
                 lang = 'admin' if dec and dec['a'] == 'fwd' else cd['lang']
                 o = {'c': cd['c'], 'by': cd['by'], 'at': cd['ts']}; o.update({k: v for k, v in cd['val'].items() if v})
                 if lang == 'admin' and dec: o['fwd'] = dec['by']
