@@ -167,6 +167,8 @@ textarea{width:100%;box-sizing:border-box;font:inherit;font-size:18px;line-heigh
 .kmpen{font-size:28px;flex:none}.kmq{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:12px}.kmq .chip.on{background:var(--green);color:#fff}
 .qhelp{width:34px;height:34px;border-radius:50%;border:2px solid var(--line);background:#fff;font-weight:800;font-size:18px;color:#6b665a;flex:none;padding:0}
 .kmsend .chip{white-space:nowrap}
+/* number words before the child has learned digits (#26): dots in rows of five, the same size on every card of a task */
+.pic.qty{line-height:0;padding:6px 0}.pic.qty svg{width:100%;max-width:130px;fill:var(--sun)}.pic.qty.xl svg{max-width:260px}.pic.qty.lg svg{max-width:200px}.pic.qty.md svg{max-width:150px}.pic.qty.sm svg{max-width:80px}
 .pic.dig,.dp.dig{transform:translateY(.155em)}   /* the school font puts digits high in the line (room for descenders): centre them like emoji */
 /* dialogues and stories: ✕ top left, as in lessons · adults' area (issue #51) */
 .xtop{display:block;margin:-4px 0 0 -8px}.small-link.back{margin:0 0 6px;padding:6px 0}

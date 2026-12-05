@@ -27,7 +27,7 @@ It runs in the browser of an Android phone or tablet, is installed once, and the
 
 | Stage | What children do | Lessons |
 |---|---|---|
-| A · *Winji* – Listen | Pictures and sound only, no reading: animals, food, body, family, numbers, colours | 14 |
+| A · *Winji* – Listen | Pictures and sound only, no reading: animals, food, body, family, numbers (shown as dots, not digits), colours | 14 |
 | B · *Som gi ndik* – Read and write | The full Dholuo literacy course with 32 reading booklets (see below) | 80 |
 | B2 · English letters | English letter sounds, writing A–Z, first English words, sight words | 22 |
 | C · *Weche mokwongo* – First words | Core vocabulary, greetings, first sentence patterns | 21 |
