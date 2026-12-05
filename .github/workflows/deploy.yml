@@ -66,13 +66,13 @@ jobs:
           set -euo pipefail
           mkdir _site
           cp index.html sw.js manifest.webmanifest _site/
-          cp -r icons audio _site/
+          cp -r icons audio pics _site/   # pics/: Noto emoji and drawn pictures as files (#59)
           mkdir -p _site/review && cp review/queue.json _site/review/ && cp -r review/audio _site/review/   # waiting for super-helpers
           test -f _site/audio/manifest.json || { echo "::error::audio/manifest.json fehlt: der Service Worker würde sich nicht installieren"; exit 1; }
 
           # Cache-Versionen automatisch setzen
           APP_VER="np-${GITHUB_SHA::7}"
-          AUDIO_VER="np-audio-$(find _site/audio -type f | LC_ALL=C sort | xargs sha1sum | sha1sum | cut -c1-8)"
+          AUDIO_VER="np-audio-$(find _site/audio _site/pics -type f | LC_ALL=C sort | xargs sha1sum | sha1sum | cut -c1-8)"   # media cache: recordings and pictures (#59)
           sed -i -E "s/^const VERSION = '[^']*';/const VERSION = '${APP_VER}';/" _site/sw.js
           sed -i -E "s/^const AUDIO = '[^']*';/const AUDIO = '${AUDIO_VER}';/" _site/sw.js
           grep -q "'${APP_VER}'" _site/sw.js
