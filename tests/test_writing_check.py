@@ -127,6 +127,11 @@ def test_one_movement_without_lifting(board):
     bad = [f'{g} L{lvl}' for g in 'mrgMN5' for lvl in (1, 2) if not board.accepted(g, lvl, [resample(one_go(board.model(g)))])]
     assert not bad, bad
 
+def test_one_movement_shaky_is_fine(board):   # #84: a child's finger shakes; checked 5 Dec: before the fix m, r, M, 5 failed every time
+    bad = [f'{g} L{lvl} seed {seed}' for g in 'mrgMN5aun' for lvl in (1, 2) for seed in (1, 2)
+           if not board.accepted(g, lvl, [resample(one_go(shaky(board.model(g), 3, seed)))])]
+    assert not bad, bad
+
 def test_one_movement_the_wrong_way_is_not_accepted(board):   # #84: each stroke's direction is checked on its own part
     bad = [f'{g} L{lvl}' for g in 'mrgMN5abdhknpqu' for lvl in (1, 2) if board.accepted(g, lvl, [resample(one_go(board.model(g))[::-1])])]
     assert not bad, bad
