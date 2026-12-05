@@ -8,6 +8,7 @@
 var REVQ = null;            // review items for this super-helper, null = not loaded (offline or no key)
 var SEND = null;            // the send in progress
 S.rev = S.rev || {ans: {}, sent: {}};
+S.sentNotes = S.sentNotes || [];   // the last 50 sent notes: {at, text (first 80 characters), lang, id, c, st: done|seen, told} (issue #79)
 function langName(l) { return l === 'luo' ? 'Dholuo' : l === 'en' ? 'English' : l === 'admin' ? 'the admin' : 'everyone'; }
 function supLangs() { return S.sup ? S.sup.langs.filter(l => l !== 'admin').map(langName).join(' and ') : ''; }
 function mb(n) { return n < 1e6 ? Math.max(1, Math.round(n / 1e3)) + ' KB' : (n / 1e6).toFixed(n < 1e7 ? 1 : 0) + ' MB'; }
@@ -22,6 +23,39 @@ async function collect(since) {
 }
 function contribHead(since) { return {app: 'nawiri-pamoja-contrib', v: 1, at: new Date().toISOString(), by: helperBy(), device: S.dev, consent: true, licence: 'CC BY-SA 4.0', since}; }
 function unsentAnswers() { return Object.keys(S.rev.ans).filter(c => !S.rev.sent[c]).map(c => ({c, a: S.rev.ans[c].a, v: S.rev.ans[c].v || '', at: S.rev.ans[c].at})); }
+/* ---------- what became of the helper's notes (issue #79) ----------
+   A sent note keeps a short copy here. The build publishes only ids and states (review/queue.json "done":
+   {c: done|seen}); c is the change id tools/merge_contributions.py gives the note: sha1(kind|key|device|ts|text)[:12]. */
+async function noteC(n) {
+  try {
+    const dev = String(S.dev || '').trim().slice(0, 24), ts = Math.floor(+n.at || 0), nid = /^[a-z0-9_-]{1,80}$/.test(String(n.id || '')) ? n.id : '';
+    const text = Array.from(String(n.text || '').trim()).slice(0, 1000).join('');
+    const h = await crypto.subtle.digest('SHA-1', new TextEncoder().encode(['note', (nid || '-') + '|' + dev + '|' + ts, dev, ts, text].join('|')));
+    return Array.from(new Uint8Array(h), b => b.toString(16).padStart(2, '0')).join('').slice(0, 12);
+  } catch (e) { return ''; }       // no crypto.subtle (not https): the note stays “waiting”
+}
+async function sentCopies(notes) { const out = []; for (const n of notes || []) out.push({at: n.at, text: String(n.text || '').trim().slice(0, 80), lang: n.lang, id: n.id || '', c: await noteC(n)}); return out; }
+function keepSent(copies) {
+  S.sentNotes = (S.sentNotes || []).concat(copies.filter(x => !(S.sentNotes || []).some(y => y.at === x.at))).sort((a, b) => a.at - b.at).slice(-50);
+}
+function notesWaiting() { return (S.sentNotes || []).some(n => n.c && !n.st); }
+function notesDone(done) {            // states from the published queue; a note never goes back to “waiting”
+  let ch = false;
+  (S.sentNotes || []).forEach(n => { const st = n.c && done && done[n.c]; if ((st === 'done' || st === 'seen') && n.st !== st) { n.st = st; n.told = 0; ch = true; } });
+  if (ch) save(); return ch;
+}
+function notesNews() {                // one toast for what was finished since the helper last looked
+  const fresh = (S.sentNotes || []).filter(n => n.st && !n.told); if (!fresh.length) return;
+  fresh.forEach(n => n.told = 1); save();
+  const d = fresh.filter(n => n.st === 'done').length, s = fresh.length - d;
+  toast(d ? `✓ Erokamano! ${d} of your notes ${d === 1 ? 'is' : 'are'} done.${s ? ' ' + s + ' seen.' : ''}` : `👀 Erokamano! ${s} of your notes ${s === 1 ? 'was' : 'were'} seen.`);
+}
+function notesList() {                // under “Feedback and ideas” in the helper area: newest first
+  const l = (S.sentNotes || []).slice().reverse(); if (!l.length) return '';
+  const row = n => `<li><span>${n.st === 'done' ? '✓ Done, thanks!' : n.st === 'seen' ? '👀 Seen, thanks!' : '⏳ waiting'}</span> <i>${esc(n.text)}</i></li>`;
+  return `<div class="mynotes"><b>Your notes</b><ul>${l.slice(0, 5).map(row).join('')}</ul>${l.length > 5 ? `<details><summary>all ${l.length}</summary><ul>${l.slice(5).map(row).join('')}</ul></details>` : ''}</div>`;
+}
+
 /* big sends are split into parts of about 6 MB, so a weak connection only has to repeat a small part */
 function splitParts(data, dec, since) {
   const parts = [], LIM = 6e6; let cur = {...contribHead(since), edits: data.edits, added: data.added, notes: data.notes || [], audio: {}, decisions: dec}, size = JSON.stringify(cur).length;
@@ -53,8 +87,8 @@ async function sendAll(pinned) {
   try { data = await collect(since); } catch (e) { closeModal(); toast('Could not read the recordings'); return; }
   const dec = unsentAnswers(), n = Object.keys(data.edits).length + data.added.length + Object.keys(data.audio).length + data.notes.length + dec.length;
   if (!n) { closeModal(); toast('Nothing new to send ✓'); return; }
-  const parts = splitParts(data, dec, since), bytes = parts.reduce((a, p) => a + p.length, 0);
-  SEND = {parts, now, dec, n, bytes, i: 0};
+  const parts = splitParts(data, dec, since), bytes = parts.reduce((a, p) => a + p.length, 0), kept = await sentCopies(data.notes);
+  SEND = {parts, now, dec, n, bytes, kept, i: 0};
   const c = navigator.connection, type = c && c.type;
   const pl = (n, w) => n + ' ' + w + (n === 1 ? '' : 's'), ne = Object.keys(data.edits).length, na = Object.keys(data.audio).length;
   const what = `<p class="note">${[ne && pl(ne, 'correction'), data.added.length && pl(data.added.length, 'word'), na && pl(na, 'recording'), data.notes.length && pl(data.notes.length, 'note'), dec.length && pl(dec.length, 'review answer')].filter(Boolean).join(' · ')}</p>`;
@@ -81,7 +115,7 @@ async function doSend() {
         [['↻ Try again', 'doSend()'], ['💾 Save as a file instead', 'closeModal();exportAll(false)', 'alt'], ['Close', 'closeModal()', 'alt']]);
     }
   }
-  S.lastExport = s.now; s.dec.forEach(d => S.rev.sent[d.c] = 1); S.lastSend = s.now; S.notes = (S.notes || []).filter(n => n.at > s.now); save(); SEND = null;
+  S.lastExport = s.now; s.dec.forEach(d => S.rev.sent[d.c] = 1); S.lastSend = s.now; keepSent(s.kept); S.notes = (S.notes || []).filter(n => n.at > s.now); save(); SEND = null;
   const mine = supLangs();
   sheet(`<div class="pic lg">✅</div><div class="tt">Sent. Erokamano!</div><p>${S.sup ? `Your ${mine} work goes into the app with the next update (usually within an hour).${S.sup.langs.length < 2 ? ' Other things are checked by the other super-helper.' : ''}` : 'A super-helper checks it, then it goes into the app for everyone.'}</p>`,
     [['OK', 'closeModal();afterSend()']]);
@@ -195,15 +229,17 @@ function openItems() { return (REVQ || []).filter(i => !i.opts.every(o => S.rev.
 function revBadge() { const n = S.sup && REVQ ? openItems().length : 0; return n ? ` <b class="bell">🔔 ${n}</b>` : ''; }
 var queueAt = 0;
 async function refreshQueue() {
-  if (!S.sup || !navigator.onLine || !/^https?:/.test(location.protocol) || Date.now() - queueAt < 30000) return;   // at most every 30 s
+  const mine = !S.sup && view === 'helper' && notesWaiting();      // a normal helper: only in the helper area, only with notes still waiting
+  if (!(S.sup || mine) || !navigator.onLine || !/^https?:/.test(location.protocol) || Date.now() - queueAt < 30000) return;   // at most every 30 s
   queueAt = Date.now();
   try {
     const r = await fetch(CONFIG.queueUrl + '?t=' + Date.now(), {cache: 'no-store'}); if (!r.ok) return;
     const q = await r.json(), all = q.items || [], inq = new Set([].concat(...all.map(i => i.opts.map(o => o.c))));
+    const news = notesDone(q.done), typing = document.activeElement && /^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName);
+    if (!S.sup) { if (news && view === 'helper' && !$('modal') && !typing) render(); return; }
     Object.keys(S.rev.ans).forEach(c => { if (!inq.has(c) && S.rev.sent[c]) { delete S.rev.ans[c]; delete S.rev.sent[c]; } });   // decided and published
     const first = REVQ === null;
     REVQ = all.filter(i => S.sup.langs.includes(i.lang) || i.lang === 'any'); save();
-    const typing = document.activeElement && /^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName);
     if (!$('modal') && !typing && (['who', 'helper'].includes(view) || (view === 'rev' && first))) render();   // never wipe what someone is typing
   } catch (e) {}
 }

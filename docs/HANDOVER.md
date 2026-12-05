@@ -109,7 +109,8 @@ MD/                  Philipp's private notes, git-ignored
   `inbox/`/`unreviewed/`. Everything else goes to `review/queue.json` (+ polished audio in `review/audio/`), published
   with the site; the SW never caches `/review/`. Change ids `c` = sha1(kind|key|device|ts|value)[:12], so re-sends dedupe.
   Newest accepted version wins; pending suggestions older than or equal to the live one are dropped as superseded.
-  Super-helpers' apps fetch the queue when online, show “🔔 N”, and send answers with the next “Send”.
+  Super-helpers' apps fetch the queue when online, show “🔔 N”, and send answers with the next “Send”
+  (normal helpers' apps fetch it only for their notes, see below).
   **Contribution menu** (v5.6, `kmSheet()`): “✎ Jokony” top right of every exercise (behind the helper sum / PIN).
   It lists what is on the screen (tap → `openEdit(id,'km')`; save/cancel/back return to the menu), “💬 Something
   else” (`kmOther`, note with `lang: 'admin'`), a small “Quick edit” switch with a “?” bubble (`QUICK`: shows the ✎ in exercises,
@@ -123,6 +124,19 @@ MD/                  Philipp's private notes, git-ignored
   note id). Other notes wait for the super-helper of their language: ✓ Done / ✗ Dismiss / **↪ To the admin**
   (decision `fwd`) → then in the admin's list: 🐙 Make an issue (decision `issue` + comment) / Done / Dismiss.
   Roles in `SUPER_KEYS`: `luo`, `en`, `admin` (Philipp: `["en", "admin"]`).
+  **Helpers see what became of their notes** (issue #79). After a send (or export) the app keeps a short copy of
+  each note in `S.sentNotes` (last 50: `{at, text: first 80 characters, lang, id, c}`; `c` = the change id above,
+  computed with `crypto.subtle`, `noteC()` in app_send.js). `review/queue.json` has `done: {c: "done" | "seen"}`,
+  only ids and states, never texts or names: a super-helper's ✓ Done → `done`, ✗ Dismiss → `seen` (↪ is not
+  finished); notes that became GitHub issues: closed as completed → `done`, as not planned → `seen`. Closed issues
+  come from `tools/make_issues.py --closed` (`gh issue list --state closed --label feedback`), which the deploy job
+  writes to `.cache/closed-notes.json` before the build (missing file = none closed); the deploy also runs once a day
+  (`schedule`), so a closed issue reaches the app within a day – simpler than `on: issues` with a label filter on
+  both jobs, and ten closed issues make one deploy, not ten. A normal helper's device fetches the queue only in the
+  helper area, only while one of its sent notes still waits (30 s limit as for super-helpers). The helper area shows
+  “Your notes” under “Feedback and ideas” (✓ Done, thanks! / 👀 Seen, thanks! / ⏳ waiting, newest first) and one
+  toast for newly finished notes (“✓ Erokamano! 2 of your notes are done.”). A super-helper's own note in their
+  own language, and a note in a maintainer upload, is `seen` right away (nobody else decides it; never ⏳ for ever).
   **Outbox** (v5.5): “📤 Review and send” first shows everything new (`VIEWS.outbox`), with ▶ and 🗑 per entry
   (↶ for review answers). **App open twice** (v5.8): a copy adopts what another copy saved (`storage` event) and
   re-reads the stored state when it becomes visible (`adoptStored` in app_nav.js) – otherwise the last copy to save

@@ -134,3 +134,55 @@ def test_admin_notes_forwarding_and_issues(tmp_path):
     title, body = MI.issue(*t[0]); assert 'the picture is not a cat' in body and 'Picture shows a tiger?' in body and 'Philipp' in body and 'passed on' in body
     assert MI.wanted([str(r / 'contributions' / 'inbox' / 'b.json')], r) == []        # a normal forward makes no issue
     assert 'GitHub issue' in (r / 'review' / 'community-report.md').read_text()
+
+def test_what_became_of_notes_is_published_without_texts(tmp_path):
+    """Issue #79: review/queue.json "done" = {c: done|seen} – from super-helpers' decisions and closed GitHub issues."""
+    import make_issues as MI
+    r = setup(tmp_path)
+    contrib(r, 'inbox', 'a.json', 'Teacher', 'd1')
+    p = r / 'contributions' / 'inbox' / 'a.json'; d = json.loads(p.read_text())
+    d['notes'] = [{'id': 'ani_dog', 'lang': 'luo', 'text': 'we say guok', 'at': 100}, {'id': 'ani_cat', 'lang': 'en', 'text': 'voice too quiet', 'at': 101},
+                  {'id': 'ani_cow', 'lang': 'luo', 'text': 'not about Dholuo', 'at': 102}, {'id': '', 'lang': 'admin', 'text': 'more stories please', 'at': 103},
+                  {'id': 'ani_ant', 'lang': 'luo', 'text': 'still waiting', 'at': 104}]
+    p.write_text(json.dumps(d))
+    out = M.main(r, quiet=True)
+    c = {i['id']: i['opts'][0]['c'] for i in out['queue']}
+    adm = MI.wanted([str(p)], r)[0][0]['c']
+    assert out['done'] == {}
+    contrib(r, 'inbox', 'b.json', 'Achieng', 'd2', role={'name': 'Achieng', 'langs': ['luo']},
+            decisions=[{'c': c['ani_dog'], 'a': 'ok', 'at': 500}, {'c': c['ani_cow'], 'a': 'fwd', 'at': 500}])
+    contrib(r, 'inbox', 'c.json', 'Philipp', 'd3', role={'name': 'Philipp', 'langs': ['en', 'admin']},
+            decisions=[{'c': c['ani_cat'], 'a': 'no', 'at': 600}])
+    # forwarded (↪) is not finished; the admin's note is an issue that is still open
+    q = json.loads((M.main(r, quiet=True), (r / 'review' / 'queue.json').read_text())[1])
+    assert q['done'] == {c['ani_dog']: 'done', c['ani_cat']: 'seen'}
+    # the admin makes an issue of the forwarded note; both issues are closed (fake gh output, no network)
+    contrib(r, 'inbox', 'e.json', 'Philipp', 'd3', role={'name': 'Philipp', 'langs': ['en', 'admin']}, decisions=[{'c': c['ani_cow'], 'a': 'issue', 'v': '', 'at': 700}])
+    body = lambda cd: MI.issue(cd, '', '')[1]
+    notes = {cd['c']: cd for (k, _), cs in M.read_all(r)[0].items() if k == 'note' for cd in cs.values()}
+    fake = json.dumps([{'body': body(notes[adm]), 'stateReason': 'NOT_PLANNED'}, {'body': body(notes[c['ani_cow']]), 'stateReason': 'COMPLETED'},
+                       {'body': 'Somo note 0123456789ab · written by hand, no label check here', 'stateReason': 'COMPLETED'}, {'body': 'no id'}, 'junk'])
+    calls = []
+    class R: returncode, stdout = 0, fake
+    got = MI.closed(lambda *a: calls.append(a) or R())
+    assert got == {adm: 'seen', c['ani_cow']: 'done', '0123456789ab': 'done'}
+    assert '--label' in calls[0] and 'feedback' in calls[0] and 'closed' in calls[0]
+    class Fail: returncode, stdout = 1, ''
+    assert MI.closed(lambda *a: Fail()) == {} and MI.parse_closed('not json') == {}
+    (r / '.cache').mkdir(); (r / '.cache' / 'closed-notes.json').write_text(json.dumps(got))
+    M.main(r, quiet=True)
+    raw = (r / 'review' / 'queue.json').read_text(); q = json.loads(raw)
+    assert q['done'] == {c['ani_dog']: 'done', c['ani_cat']: 'seen', c['ani_cow']: 'done', adm: 'seen'}     # not the stray id, not ani_ant
+    assert [i['id'] for i in q['items']] == ['ani_ant']
+    assert all(t not in json.dumps(q['done']) for t in ('guok', 'quiet', 'stories', 'Teacher'))
+
+def test_own_note_of_a_super_helper_is_seen(tmp_path):
+    """Issue #79: a super-helper's note in her own language goes to nobody else, so it shows 👀 Seen, never ⏳ for ever."""
+    r = setup(tmp_path)
+    contrib(r, 'inbox', 'a.json', 'Achieng', 'd2', role={'name': 'Achieng', 'langs': ['luo']})
+    p = r / 'contributions' / 'inbox' / 'a.json'; d = json.loads(p.read_text())
+    d['notes'] = [{'id': 'ani_dog', 'lang': 'luo', 'text': 'check guok', 'at': 100}, {'id': 'ani_cat', 'lang': 'en', 'text': 'voice', 'at': 101}]
+    p.write_text(json.dumps(d))
+    out = M.main(r, quiet=True)
+    assert list(out['done'].values()) == ['seen']                       # her Dholuo note
+    assert [i['id'] for i in out['queue'] if i['kind'] == 'note'] == ['ani_cat']   # the English one waits for the English super-helper

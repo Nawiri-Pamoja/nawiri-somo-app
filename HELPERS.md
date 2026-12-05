@@ -61,6 +61,7 @@ Go through the lessons like a child. In the top right corner of every exercise t
   the lesson. Good for going through many lessons.
 - At the bottom you see how many things wait to be sent; tap it to look at them.
 You cannot break anything: everything is checked before children see it. Teachers: this is the best way to check the app.
+After sending, your notes are listed in the helper area under “Your notes”: ⏳ waiting, 👀 Seen, thanks! or ✓ Done, thanks! (when you have internet).
 
 ## 5. Send your work
 Tap **📤 Review and send**. First you see everything that is new on this device: corrections, new words,

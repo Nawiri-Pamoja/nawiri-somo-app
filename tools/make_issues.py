@@ -8,8 +8,12 @@
    - "🐙 Make an issue" answers of an admin (a super-helper key with "admin") → an issue for that note,
      with the admin's comment
    An issue is never made twice: each carries the note's id ("Somo note abc123…") and is looked up first.
-   Issues are public like the repository (text and the helper's name)."""
-import json, os, subprocess, sys, tempfile
+   Issues are public like the repository (text and the helper's name).
+
+   python3 tools/make_issues.py --closed > .cache/closed-notes.json
+   - closed issues labelled "feedback" → {note id: "done" (completed) | "seen" (not planned)}, read by
+     merge_contributions.py, so the helper's app shows "✓ Done, thanks!" (issue #79). Prints {} if gh fails."""
+import json, os, re, subprocess, sys, tempfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import merge_contributions as M
@@ -52,7 +56,27 @@ def issue(cd, comment, admin):
 def gh(*a):
     return subprocess.run(['gh'] + list(a), capture_output=True, text=True)
 
+NOTE_ID = re.compile(r'Somo note ([0-9a-f]{12}) ·')     # the footer issue() writes; the last one counts (a quote could contain one)
+
+def parse_closed(out):
+    """Output of `gh issue list --json body,stateReason` → {c: 'done' | 'seen'}."""
+    try: rows = json.loads(out or '[]')
+    except Exception: return {}
+    res = {}
+    for r in rows if isinstance(rows, list) else []:
+        ids = NOTE_ID.findall(str(r.get('body') or '')) if isinstance(r, dict) else []
+        if ids: res[ids[-1]] = 'seen' if str(r.get('stateReason') or '').upper() in ('NOT_PLANNED', 'DUPLICATE') else 'done'
+    return res
+
+def closed(run=None):
+    r = (run or gh)('issue', 'list', '--state', 'closed', '--label', 'feedback', '--limit', '1000', '--json', 'body,stateReason')
+    return parse_closed(r.stdout) if r.returncode == 0 else {}
+
 def main(argv):
+    if '--closed' in argv:
+        try: res = closed()
+        except Exception: res = {}
+        print(json.dumps(res, sort_keys=True)); return res
     dry = '--dry-run' in argv
     files = [f for f in argv if not f.startswith('--') and f.endswith(('.json', '.txt')) and os.path.exists(f)]
     todo = wanted(files)
