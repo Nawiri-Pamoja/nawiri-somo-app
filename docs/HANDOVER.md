@@ -83,7 +83,9 @@ MD/                  Philipp's private notes, git-ignored
   stroke counts only if it was really drawn (path length); ink beyond the strokes (scribbling on) is rejected
   (precision ≥ 0.8). ↺ starts the whole letter again; 👀 shows the whole letter on a clean board; after 3 misses
   ▶ appears, so nobody gets stuck. The first guided “a” of a letter lesson has no automatic demo on purpose (the
-  intro screen before it shows it).
+  intro screen before it shows it). Known weaknesses of the check (free level accepts an “o” for “a” and other
+  letters, colouring in counts, m/r/g in one movement fail) and the concept for a better one: issue #81;
+  `tests/test_writing_check.py` documents them as strict `xfail` tests.
 - **Voices.** Recording (IndexedDB on the device, or shipped in `audio/`) always wins; otherwise device TTS for English
   (`S.set.entts`) and the Swahili voice for Dholuo (`S.set.sw`). Shipped files carry a fingerprint (`ext:hash` in the
   manifest, `?v=hash` in the URL), so updates only download changed recordings.

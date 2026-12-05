@@ -80,5 +80,5 @@ def test_an_o_is_not_an_a(page):
     for lvl in [1, 2]:
         setup(page, 'a', lvl); draw(page, circle); page.wait_for_timeout(900)
         assert state(page)['i'] == 0 and page.evaluate("()=>cur().st.cur") <= 1      # at most the round part counts, the stem is still missing
-    setup(page, 'a', 3); draw(page, circle); page.evaluate("()=>WR.check()"); page.wait_for_timeout(300)
-    assert state(page)['i'] == 0
+    # free writing (level 3): see test_writing_check.py – this check looked 300 ms after drawing, but an accepted letter
+    # moves on only after 700 ms, so it passed although the "o" was accepted

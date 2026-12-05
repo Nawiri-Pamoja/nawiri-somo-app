@@ -11,6 +11,7 @@ python -m pytest -q tests          # about 3 minutes
 | `test_lessons.py` | every lesson of the path plays to the end in both directions; every reading booklet only uses letters taught before it |
 | `test_kid_pictures.py` | #25: stage-B reading, first-sound, review and `read`-level game tasks use only clear pictures (no digits, small words, time, maths, computer, no picture shared by two Dholuo words; the data flag `kid` overrides); a letter with too few clear words still builds |
 | `test_writing.py` | tracing accepts correct and shaky strokes; wrong direction, scribbles and writing off the lines are caught |
+| `test_writing_check.py` | every glyph (a–z, A–Z, 0–9) at the guided, dots and free level: correct, shaky and resized writing is accepted, wrong direction and mirror letters are caught; known weaknesses of the check (o for a, colouring in, other letters, one movement for m) are strict `xfail` tests with their issue |
 | `test_course.py` | 2-star mastery rule (and the way out after 3 tries), letters in the daily review, the timed reading check, answers counted per skill (#64) |
 | `test_contributions.py` | two helper devices export → merge → build → a fresh device gets corrections, new words, voices and the thank-you list; works offline; an update downloads only the changed recording |
 | `test_guide.py` | the helper guide (HELPERS.md) is built into the app and opens offline |
