@@ -7,6 +7,8 @@ const VIEWS = {};
 const NOKID = ['who', 'newp', 'gate', 'pin', 'helper', 'learners', 'legend', 'guide', 'check', 'recorder', 'rev', 'outbox', 'chkres'];
 const todayN = p => p.last === dayN() ? (p.today || 0) : 0;          // lessons done today (☀️ goal: 3)
 const sunDots = n => [0, 1, 2].map(i => `<i class="${n > i ? 'on' : ''}"></i>`).join('');
+/* something to check for the super-helper: only a dot outside the helper area, the number only behind the sum/PIN (#147) */
+const GDOT = '<b class="gbadge" role="img" aria-label="new things to check"></b>';
 function render() {
   const p = P(), full = view === 'ses' || view === 'duel', kid = p && !full && !NOKID.includes(view), nb = S.sup && REVQ ? openItems().length : 0;
   document.body.className = full ? 'full' : '';
@@ -14,8 +16,8 @@ function render() {
   $('hdr').className = kid ? 'kid' : '';
   $('hme').innerHTML = kid ? avH(p) : '';
   $('hstat').innerHTML = (kid ? `<span onclick="tip('seeds')">${Array.from(plantOf(p.seeds || 0)[1])[0]}${p.seeds || 0}</span><span class="hday" onclick="tip('day')">☀️${sunDots(todayN(p))}</span>` : '') +
-    `<button class="hgear" onclick="adultOpen()" aria-expanded="false" aria-label="For adults: helpers, learners, what things mean">⚙️${nb ? `<b class="gbadge">${nb}</b>` : ''}</button>`;
-  adultMenuDraw();                                                    // the ⚙ menu, if open: badge and the active page
+    `<button class="hgear" onclick="adultOpen()" aria-expanded="false" aria-label="For adults: helpers, learners, what things mean${nb ? ' · new things to check' : ''}">⚙️${nb ? GDOT : ''}</button>`;
+  adultMenuDraw();                                                    // the ⚙ menu, if open: dot and the active page
   const tab = {list: 'games', memory: 'games'}[view] || view;          // games inside "Play" keep the bottom bar
   $('nav').innerHTML = p && ['home', 'games', 'dict', 'me'].includes(tab) ? [['home', '🛤️', 'Path', 'Yo'], ['games', '🎲', 'Play', 'Tugo'], ['dict', '📖', 'Words', 'Weche'], ['me', avH(p), 'Me', 'An']]
     .map(n => `<button class="${tab === n[0] ? 'on' : ''}" onclick="go('${n[0]}')"><span>${n[1]}</span>${TT(n[2], n[3])}</button>`).join('') : '';
@@ -285,7 +287,7 @@ function adultMenuDraw() {
   const d = $('amenu'), g = document.querySelector('.hgear'); if (!d) return;
   const nb = S.sup && REVQ ? openItems().length : 0, a = adultArea();
   d.style.top = Math.max(0, $('hdr').getBoundingClientRect().bottom) + 'px';      // under the header, so ⚙ stays there to close it
-  d.firstChild.innerHTML = [['helper', '✎', 'Helpers', nb ? `<b class="bell">🔔 ${nb}</b>` : ''], ['learners', tone('👥'), 'Learners', ''], ['legend', '🌈', 'What things mean', '']]
+  d.firstChild.innerHTML = [['helper', '✎', 'Helpers', nb ? GDOT : ''], ['learners', tone('👥'), 'Learners', ''], ['legend', '🌈', 'What things mean', '']]
     .map(x => `<button class="aitem${a === x[0] ? ' on' : ''}"${a === x[0] ? ' aria-current="page"' : ''} onclick="adultPick('${x[0]}')"><span class="e">${x[1]}</span><span class="al">${x[2]}</span>${x[3]}</button>`).join('');
   if (g) { g.classList.add('on'); g.setAttribute('aria-expanded', 'true'); }
 }

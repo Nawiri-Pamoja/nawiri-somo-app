@@ -120,7 +120,7 @@ There are super-helpers for **Dholuo** and for **English**.
 - What you send yourself goes into the app directly (for your language). Only a recording of yours that the computer
   finds very quiet, cut off, very long or distorted comes back to you in **🔔 to check** first: listen, then keep it
   (**✓ Good**) or record it again.
-- When others sent something, you see a red **5** on **⚙** and **🔔 5 to check** in the helper area. Tap it:
+- When others sent something, you see a small red dot on **⚙**, and **🔔 5 to check** in the helper area. Tap it:
   - a correction or a new word: **✓ Right**, **✗ Wrong**, or **✎ Correct is …** and write it right;
   - a recording: listen, then **✓ Good** or **✗ Not good**; if several people recorded the same thing,
     listen to all and tap **✓ This one** at the best;
