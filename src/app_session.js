@@ -11,12 +11,13 @@ const arrBuild = (it, pool) => ({t: 'arr', it, pool});
 const bare = t => t.split(/\s+/).map(w => w.replace(/^["“(¿¡]+|[.,!?;:…"”)]+$/g, '')).filter(w => w && !/^[–—-]+$/.test(w));
 const buildable = it => { const n = bare(tText(it)).length; return n >= 3 && n <= 9 && !!nText(it); };
 
-function wordsSession(its) {
+function wordsSession(its, pool) {
+  pool = pool || its;
   const q = [], hasN = it => !!nText(it), L = dir();
   grp(its, 4).forEach(g => { g.forEach(it => q.push({t: 'meet', it}));
-    shuffle(g).forEach(it => q.push(pk(it, it.picOk ? (canT(it) ? 'a>p' : 'p>t') : (hasN(it) ? 't>n' : 'a>t'), its))); });
+    shuffle(g).forEach(it => q.push(pk(it, it.picOk ? (canT(it) ? 'a>p' : 'p>t') : (hasN(it) ? 't>n' : 'a>t'), pool))); });
   const m = its.filter(hasN); if (m.length >= 4) q.push({t: 'match', its: shuffle(m).slice(0, 4)});
-  shuffle(its).forEach(it => q.push(pk(it, hasN(it) ? 'n>t' : (it.picOk ? 'p>t' : 'a>t'), its)));
+  shuffle(its).forEach(it => q.push(pk(it, hasN(it) ? 'n>t' : (it.picOk ? 'p>t' : 'a>t'), pool)));
   shuffle(its.filter(it => spellable(it, L))).slice(0, 4).forEach(it => q.push(arrSpell(it, L)));
   shuffle(its).slice(0, 2).forEach(it => q.push({t: 'say', it}));
   return q;
@@ -30,24 +31,24 @@ function listenSession(all) {
   shuffle(its).slice(0, 2).forEach(it => q.push({t: 'say', it, noText: true}));
   return q;
 }
-function phraseSession(its) {
-  const q = [];
-  grp(its, 4).forEach(g => { g.forEach(it => q.push({t: 'meet', it})); shuffle(g).forEach(it => q.push(pk(it, 't>n', its))); });
-  shuffle(its).forEach(it => q.push(pk(it, 'n>t', its)));
-  shuffle(its.filter(buildable)).slice(0, 4).forEach(it => q.push(arrBuild(it, its)));
+function phraseSession(its, pool) {
+  const q = []; pool = pool || its;
+  grp(its, 4).forEach(g => { g.forEach(it => q.push({t: 'meet', it})); shuffle(g).forEach(it => q.push(pk(it, 't>n', pool))); });
+  shuffle(its).forEach(it => q.push(pk(it, 'n>t', pool)));
+  shuffle(its.filter(buildable)).slice(0, 4).forEach(it => q.push(arrBuild(it, pool)));
   shuffle(its).slice(0, 2).forEach(it => q.push({t: 'say', it}));
   return q;
 }
-function sentSession(its, light) {
-  const q = [];
-  grp(its, 4).forEach(g => { if (!light) g.forEach(it => q.push({t: 'meet', it})); shuffle(g).forEach(it => q.push(buildable(it) ? arrBuild(it, its) : pk(it, 't>n', its))); });
-  shuffle(its).slice(0, light ? 4 : 6).forEach(it => q.push(pk(it, 'n>t', its)));
+function sentSession(its, light, pool) {
+  const q = []; pool = pool || its;
+  grp(its, 4).forEach(g => { if (!light) g.forEach(it => q.push({t: 'meet', it})); shuffle(g).forEach(it => q.push(buildable(it) ? arrBuild(it, pool) : pk(it, 't>n', pool))); });
+  shuffle(its).slice(0, light ? 4 : 6).forEach(it => q.push(pk(it, 'n>t', pool)));
   return q;
 }
 function genPat(p) { return shuffle(GEN[p.id].map(I).filter(usable)).slice(0, 8); }
 function genDo() { const vs = shuffle(DOING).slice(0, 4).map(v => slug(v[0])); return shuffle(GEN.do.map(I).filter(it => vs.some(v => it.id.startsWith('do_' + v + '_')) && usable(it))).slice(0, 12); }
 function sessionFor(u) {
-  const its = u.ids.map(I).filter(usable);
+  const its = u.ids.map(I).filter(usable), pool = u.pool ? u.pool.map(I).filter(usable) : its;   // a split lesson: choices from the whole old unit (#34)
   switch (u.kind) {
     case 'L': return listenSession(its);
     case 'PW': return pwSession(u);
@@ -60,9 +61,9 @@ function sessionFor(u) {
     case 'EL': return engLetterSession(u);
     case 'CVC': return cvcSession(u);
     case 'SW': return swSession(u);
-    case 'W': return wordsSession(its);
-    case 'P': return phraseSession(its);
-    case 'S': return sentSession(its);
+    case 'W': return wordsSession(its, pool);
+    case 'P': return phraseSession(its, pool);
+    case 'S': return sentSession(its, false, pool);
     case 'PAT': { const g = genPat(u.pat); return g.slice(0, 2).map(it => ({t: 'meet', it})).concat(sentSession(g, true)); }
     case 'DO': { const g = genDo(); return g.slice(0, 3).map(it => ({t: 'meet', it})).concat(shuffle(g).map(it => pk(it, 't>n', g)), sentSession(g, true)); }
     case 'T': return shuffle(its.filter(it => /^[A-Za-z' ()-]+$/.test(tText(it)))).slice(0, 10).map(it => ({t: 'type', it}));

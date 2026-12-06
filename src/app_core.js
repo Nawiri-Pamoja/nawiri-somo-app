@@ -241,9 +241,22 @@ function engUnits(stage, push) {
 
 /* ---------- the path ---------- */
 const PATH = [];
+/* Lesson size grows along the course (issue #34, decided by Philipp, 6 Dec 2026): a word or phrase range (W, P, PL) with more
+   items than its stage's size becomes ceil(n / size) nearly equal lessons (10 with size 6 → 5 + 5, never 1–2 items).
+   About 4 screens per item: C 4 ≈ 19 screens, D/E 6 ≈ 25, F/G/H 8 ≈ 31. Each part's id is the start of its range
+   (C_W_ani_0, C_W_ani_4); item ids never change. u.pool = the whole range: the choices of a part also come from the other
+   part(s), so a child cannot solve by elimination (options()). Sentence units (S) are split the same way (12 sentences
+   were 30 screens); dialogues, stories, PAT, DO stay whole. */
+const LESSON_SIZE = {C: 4, D: 6, E: 6}, LESSON_SIZE_DEF = 8;
+function lessonParts(stage, ids) {
+  const k = Math.ceil(ids.length / (LESSON_SIZE[stage] || LESSON_SIZE_DEF)) || 1, out = [];
+  for (let i = 0, o = 0; i < k; i++) { const m = Math.floor(ids.length / k) + (i < ids.length % k ? 1 : 0); out.push([o, ids.slice(o, o + m)]); o += m; }
+  return out;
+}
 (function buildPath() {
   const used = new Set(), cnt = {};
-  const title = (t, k) => ({en: t.en + (k > 1 ? ' ' + k : ''), luo: t.luo + (k > 1 ? ' ' + k : '')});
+  const title = (t, k) => { const x = k > 1 ? (/\d$/.test(t.en) ? ' · ' : ' ') + k : '';    // "Animals 2", "Sentences 1 · 2"
+    return {en: t.en + x, luo: t.luo + x}; };
   const push = u => { u.e = tone(u.e); u.idx = PATH.length; PATH.push(u); return u; };
   STAGES.concat([{id: 'H', e: '🌟', en: 'Treasure of words', luo: 'Weche mang\'eny', sub: 'many more words'}]).forEach(st => {
     (PATH_SPEC[st.id] || []).forEach(tok => {
@@ -253,13 +266,19 @@ const PATH = [];
         shapes: f[1] === '1' ? ['sh_down', 'sh_across', 'sh_slant', 'sh_zigzag'] : ['sh_circle', 'sh_cup', 'sh_hump', 'sh_wave'], ids: []});
       else if (k === 'LIT') litUnits(st.id, push);
       else if (k === 'ENG') engUnits(st.id, push);
-      else if (k === 'W' || k === 'P' || k === 'T') { const t = TOPICS[f[1]], ids = t.ids.slice(+f[2], +f[3]); if (k !== 'T') ids.forEach(x => used.add(x));
-        const n = cnt[k + f[1]] = (cnt[k + f[1]] || 0) + 1, tt = title(t, n);
-        push({id: st.id + '_' + k + '_' + f[1] + '_' + f[2], stage: st.id, kind: k, e: k === 'T' ? '⌨️' : t.e, en: (k === 'T' ? 'Typing: ' : '') + tt.en, luo: tt.luo, ids, topic: t.code}); }
-      else if (k === 'S') { const t = TOPICS[f[1]]; push({id: st.id + '_S_' + f[1], stage: st.id, kind: 'S', e: t.e, en: t.en, luo: t.luo, ids: t.ids}); }
+      else if (k === 'T') { const t = TOPICS[f[1]], n = cnt[k + f[1]] = (cnt[k + f[1]] || 0) + 1, tt = title(t, n);
+        push({id: st.id + '_T_' + f[1] + '_' + f[2], stage: st.id, kind: k, e: '⌨️', en: 'Typing: ' + tt.en, luo: tt.luo, ids: t.ids.slice(+f[2], +f[3]), topic: t.code}); }
+      else if (k === 'W' || k === 'P') { const t = TOPICS[f[1]], all = t.ids.slice(+f[2], +f[3]); all.forEach(x => used.add(x));
+        lessonParts(st.id, all).forEach(([o, ids]) => { const n = cnt[k + f[1]] = (cnt[k + f[1]] || 0) + 1, tt = title(t, n);
+          push({id: st.id + '_' + k + '_' + f[1] + '_' + (+f[2] + o), stage: st.id, kind: k, e: t.e, en: tt.en, luo: tt.luo, ids, topic: t.code, pool: ids.length < all.length ? all : undefined}); }); }
+      else if (k === 'S') { const t = TOPICS[f[1]];                  // first part keeps the old id (E_S_s1), the next ones E_S_s1_6 …
+        lessonParts(st.id, t.ids).forEach(([o, ids], i) => { const tt = title(t, i + 1);
+          push({id: st.id + '_S_' + f[1] + (o ? '_' + o : ''), stage: st.id, kind: 'S', e: t.e, en: tt.en, luo: tt.luo, ids, pool: ids.length < t.ids.length ? t.ids : undefined}); }); }
       else if (k === 'PAT') { const p = PATTERNS.find(x => x.id === f[1]); push({id: st.id + '_PAT_' + p.id, stage: st.id, kind: 'PAT', e: '🧩', en: p.title, luo: p.luoT, pat: p, ids: []}); }
       else if (k === 'DO') push({id: st.id + '_DO', stage: st.id, kind: 'DO', e: '🏃', en: 'I am … you are …', luo: 'A… i… o…', ids: []});
-      else if (k === 'PL') { const ids = PL.slice(+f[1], +f[2]); ids.forEach(x => used.add(x)); push({id: st.id + '_PL_' + f[1], stage: st.id, kind: 'W', e: '👥', en: 'One and many' + (+f[1] ? ' 2' : ''), luo: 'Achiel gi mang\'eny', ids, topic: 'pl'}); }
+      else if (k === 'PL') { const all = PL.slice(+f[1], +f[2]); all.forEach(x => used.add(x));
+        lessonParts(st.id, all).forEach(([o, ids]) => { const tt = title(TOPICS.pl, cnt.PL = (cnt.PL || 0) + 1);
+          push({id: st.id + '_PL_' + (+f[1] + o), stage: st.id, kind: 'W', e: '👥', en: tt.en, luo: tt.luo, ids, topic: 'pl', pool: ids.length < all.length ? all : undefined}); }); }
       else if (k === 'D') { const d = DIALOGS.find(x => x.id === f[1]); push({id: st.id + '_' + d.id, stage: st.id, kind: 'D', e: d.e, en: d.t, luo: d.l, dlg: d, ids: d.ids}); }
       else if (k === 'ST') { const s = STORIES.find(x => x.id === f[1]); push({id: st.id + '_' + s.id, stage: st.id, kind: 'ST', e: s.e, en: s.t, luo: s.l, story: s, ids: s.ids}); }
     });
@@ -318,7 +337,8 @@ const mastered = p => Object.keys(p.prog).filter(id => ITEMS[id] && p.prog[id].b
    lesson: every finished lesson (also 🔁 review) · first: extra the first time a lesson is finished ·
    kept: per item that was wrong and then right on its re-ask in the same lesson (💧 "you kept going"),
    not when most answers were wrong taps faster than fastMs · game: memory game done · duel: two-player win ·
-   stage: seeds per plant stage – the stages come at a steady rhythm over the whole path (256 lessons, about every 40). */
+   stage: seeds per plant stage – the stages come at a steady rhythm over the whole path (tuned for 256 lessons, about every 40;
+   the path has 335 since #34 – re-tuned on the final structure, #39). */
 const SEEDS = {lesson: 10, first: 5, kept: 1, fastMs: 1000, game: 5, duel: 5, sprout: 135, stage: 600};   // sprout ≈ 9 first lessons, so the idea is clear early; then one stage every 600
 const PLANT = [['🌰', 'seed'], ['🌱', 'sprout'], ['🌿', 'plant'], ['🪴', 'young tree'], ['🌳', 'tree'], ['🌳🍊', 'fruit tree'], ['🌳🌳🌳', 'forest']].map((x, i) => [i && SEEDS.sprout + (i - 1) * SEEDS.stage, x[0], x[1]]);
 const plantOf = n => PLANT.filter(x => n >= x[0]).pop();
