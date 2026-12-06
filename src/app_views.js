@@ -326,11 +326,16 @@ VIEWS.helper = app => {
    <button class="btn alt wide" onclick="adultLeave()">Leave helper mode</button>`;
   offlineVoices(); keepStorage().then(sendCount); refreshQueue(); notesNews();      // every visit (throttled; normal helpers only with notes waiting, #79)
 };
+/* the way in on the Learners page (#131): the same icon and name as on the profile screen (VIEWS.newp); the words after
+   them did not fit one line at 320 px (147 px left beside the animal and ⋯), so the legend below explains the three */
+const WAYS = {enA: '🐣 Achako', enC: '📖 Anyalo somo', luoC: '🔁 I speak English'};
+function wayIn(p) { return WAYS[p.dir + p.start] || (p.dir === 'en' ? 'learns English' : 'learns Dholuo'); }
+function nOf(n, w) { return n + '&nbsp;' + w + (n === 1 ? '' : 's'); }    // number and word never split: the line breaks only at “·”
 /* 👥 Learners (issue #66): the children's profiles first, then what the signs in each row mean (one short paragraph each) */
 VIEWS.learners = app => {
   app.innerHTML = `<h2>${tone('👥')} Learners</h2>
    ${S.profiles.map(p => { const cs = p.checks || [];
-     return `<div class="dr lrn"><span class="dp">${avH(p)}</span><span class="dt"><b>${esc(p.name || '–')}</b><span class="lday">☀️<span class="hday">${sunDots(todayN(p))}</span> · 🔁 ${reviewDue(p).length}${checkDue(p) ? ' · <span class="cdue">📏 due</span>' : ''}</span><i>${p.seeds || 0} 🌱 · ${Object.keys(p.stars).length} lessons · ${mastered(p)} words · ${p.dir === 'en' ? 'learns English' : 'learns Dholuo'}</i>
+     return `<div class="dr lrn"><span class="dp">${avH(p)}</span><span class="dt"><b>${esc(p.name || '–')}</b><span class="lday">☀️<span class="hday">${sunDots(todayN(p))}</span> · 🔁 ${reviewDue(p).length}${checkDue(p) ? ' · <span class="cdue">📏 due</span>' : ''}</span><i>${p.seeds || 0}&nbsp;🌱 · ${nOf(Object.keys(p.stars).length, 'lesson')} · ${nOf(mastered(p), 'word')}</i><i class="lway">${wayIn(p)}</i>
        ${cs.slice(-3).map((c, k, a) => `<small class="chkl">${new Date(c.at).toLocaleDateString()}: ${chkLine(c, k ? a[k - 1] : cs[cs.length - a.length - 1])}</small>`).reverse().join('')}
        ${p.dir === 'en' ? `<button class="btn chkb" onclick="startCheck('${p.id}')">📏 Reading check</button>` : ''}</span>
        <button class="spk sm more" onclick="pMenu('${p.id}')" aria-label="More">⋯</button></div>`; }).join('') || '<p class="note">none yet</p>'}
@@ -339,7 +344,7 @@ VIEWS.learners = app => {
      <p><b>🔁</b><span>Words and letters to review today.</span></p>
      <p><b>📏</b><span>Reading check: 5 minutes, the child does it alone. Do it every few weeks: the numbers show if the child really learns to read (▲ ▼ against the check before). “📏 due”: the last check is more than 4 weeks old. A part ends after 10 wrong answers at the start (“stopped early”); if the letters stop, the other parts wait (“not yet”). “not yet: r, ny …” = letters to practise. “maybe guessed” = most taps were very fast: watch the child do the next one.</span></p>
      <p><b>⋯</b><span>Rename, change the animal, delete.</span></p>
-     <p><b></b><span>The way in (new / can read / learns Dholuo) is chosen when a child's profile is made and cannot be changed. If it was wrong, delete the profile and make a new one.</span></p>
+     <p><b></b><span>The way in, under the numbers: 🐣 Achako = new, learns to read Dholuo, then English · 📖 Anyalo somo = can read, English only · 🔁 I speak English = learns Dholuo. It is chosen when a child's profile is made and cannot be changed. If it was wrong, delete the profile and make a new one.</span></p>
    </div>`;
 };
 /* 🌈 What things mean (issue #66, 🌈 since #72): open for everyone, one short paragraph per symbol; more will come here */
