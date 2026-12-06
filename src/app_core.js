@@ -272,7 +272,9 @@ const PATH = [];
   });
 })();
 const ALL_STAGES = STAGES.concat([{id: 'H', e: '🌟', en: 'Treasure of words', luo: 'Weche mang\'eny', sub: 'many more words'}]);
-const stagesFor = p => ALL_STAGES.filter(s => p.dir === 'en' || !['A', 'B', 'B2'].includes(s.id));
+/* Stages shown for this child (tiles on the path, badges on "Me"). Learners of Dholuo: without A, B, B2.
+   Anyalo somo (dir 'en', start 'C', can read Dholuo, #133/#27): without A and B; B2 stays as an optional stage. */
+const stagesFor = p => ALL_STAGES.filter(s => p.dir === 'en' ? !(p.start === 'C' && ['A', 'B'].includes(s.id)) : !['A', 'B', 'B2'].includes(s.id));
 const firstIdx = st => PATH.findIndex(u => u.stage === st);
 /* Reading and writing (stages B, B2) move on only when a lesson is secure: 2 stars, or 1 star after 3 tries (nobody gets stuck). */
 const gated = u => u.stage === 'B' || u.stage === 'B2';

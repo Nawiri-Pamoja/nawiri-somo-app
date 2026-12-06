@@ -238,6 +238,11 @@ MD/                  Philipp's private notes, git-ignored
   name stays and shows a friendly ✏️ bubble, not red, no sound, `nameHint()`), then the three ways in. ✎ Rename
   (`pNameSave()`) refuses an empty name the same way. There is no direction switch anywhere (not on “Me”,
   not in the helper area or settings). A wrong pick → delete the profile in the adults' area (⚙ → Learners → ⋯ → Delete, `delP()`) and make a new one.
+  The path shows only this child's stages (`stagesFor(p)`, also the stage badges on “Me”; #133/#27): learners of Dholuo
+  start at C without A, B, B2; *Anyalo somo* (`dir 'en'`, `start 'C'`) has no A and B, and B2 is an optional stage before C
+  (tile “optional”, `stageOpt()`, open, never required: the frontier and ▶ start at C). A stage tile is open when the first
+  lesson of the stage is open (`stageOpen()` → `unlocked()`; H also with “Our own words”); a closed tile is dimmed, keeps its
+  symbol, shows a small 🔒 in the lower right corner and cannot be tapped.
 - **Profile animals** (issue #35). 24 emoji animals (`AVS`, all familiar in Boro); a new child picks one no one has.
   When all 24 are taken, the “+” screen shows every animal again with a coloured ring (`freeAvs()`): the profile gets
   `p.ring` (1, 2, …; colours `RINGS` from `design/tokens.json`, repeating after 4), drawn by `avH(p)` wherever the animal

@@ -39,6 +39,7 @@ body.full header,body.full #nav{display:none!important}body.full main{padding:0;
 /* path */
 .stages{display:flex;gap:8px;overflow-x:auto;padding:2px 0 8px}.stages button{flex:none;width:70px;background:#fff;border-radius:18px;padding:6px 2px;border:3px solid var(--line);font-weight:700}
 .stages span{font-size:30px;display:block}.stages .on{border-color:var(--sun);background:#fff3df}
+.stages button{position:relative}.stages .lock span,.stages .lock small{opacity:.45}.stages .lock small{padding-right:10px}.stages .lk{position:absolute;right:0;bottom:0;font-size:13px;font-style:normal;line-height:1}.stages .stopt{font-size:11px;font-weight:400}
 .sthead{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
 .day{font-size:20px;display:flex;align-items:center;gap:5px}.day i{width:16px;height:16px;border-radius:50%;background:var(--line);display:inline-block}.day i.on{background:var(--sun)}
 .due{background:var(--sky);color:#fff;border-radius:999px;padding:6px 14px;font-weight:700;margin-left:8px}
