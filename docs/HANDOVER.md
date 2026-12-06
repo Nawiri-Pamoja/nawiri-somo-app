@@ -252,7 +252,9 @@ MD/                  Philipp's private notes, git-ignored
   ✎ **Helpers** (`VIEWS.helper`, `helperGate()`: sum or PIN, turns helper mode on; everything for helpers, then
   “Settings”: voices, all lessons open, voice test, install, Erokamano, “Leave helper mode”),
   👥 **Learners** (`VIEWS.learners`, `learnersGate()`: always the sum, never the PIN, sets `learnOK`, not helper mode;
-  the profiles first – per child ☀️ today, 🔁 due, big 📏 Reading check, small ⋯ → `pMenu()`: rename, change animal,
+  the profiles first – per child ☀️ today, 🔁 due, the numbers (🌱 · lessons · words), below them on their own line the way in
+  with the icon and name of the profile screen (`wayIn()`, #131: 🐣 Achako / 📖 Anyalo somo / 🔁 I speak English; only icon and
+  name fit one line at 320 px, the legend below explains them), big 📏 Reading check, small ⋯ → `pMenu()`: rename, change animal,
   delete – then one short paragraph per sign) and 🌈 **What things mean** (`VIEWS.legend`, no gate, 🌈 chosen by Philipp in #72; one paragraph per
   symbol, the place for future explanations; Dholuo later with #50). The skin-tone switch is gone.
   There are no “‹ ⚙️” links. The back key on a page or its gate, the gate's Back, the PIN's ‹ Back (`pinCancel()`) and
