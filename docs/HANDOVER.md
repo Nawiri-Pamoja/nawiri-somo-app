@@ -308,7 +308,8 @@ MD/                  Philipp's private notes, git-ignored
   guessed (very fast taps)”, **only on the Learners page**, never for the child, numbers unchanged. `letters.miss`:
   letters missed and not right on their other item, in path order → “not yet: r, ny …” (at most 8). Each line shows
   ▲/▼ against the check before (`chkLine()`). “📏 due” on a row (`checkDue()`): last check older than 4 weeks, or none
-  and a letter lesson finished; only learners of English reading (they have the check). Old checks without these
+  and a letter lesson finished; with none, *Anyalo somo* (`start 'C'`, no letter lessons) is due from the first day
+  (#142: a baseline that shows whether the child really reads Dholuo); only learners of English reading (they have the check). Old checks without these
   fields show as before.
 - **Small letters before capitals** in early booklets on purpose (capitals are taught later).
 - **Device-neutral wording:** say “device” (or “phone or tablet”), never just “tablet” – most users will have phones.

@@ -512,7 +512,10 @@ function chkLine(c, prev) {
   return esc(line) + (miss.length ? `<span class="chkno">not yet: ${esc(miss.slice(0, 8).join(', '))}${miss.length > 8 ? ' …' : ''}</span>` : '')
     + (g.length ? `<span class="chkg">${g.join(' ')} maybe guessed (very fast taps)</span>` : '');
 }
-/* 📏 due: the last check is older than 4 weeks, or there is none and the child has finished a letter lesson */
+/* 📏 due: the last check is older than 4 weeks, or there is none and the child has finished a letter lesson.
+   Anyalo somo (start C) has no letter lessons: with no check it is due from the first day (#142, a baseline that also
+   shows whether the child really reads Dholuo). */
 const CHECK_DUE = 28 * 864e5;
 function checkDue(p) { const cs = p.checks || []; if (p.dir !== 'en') return false;
-  return cs.length ? Date.now() - cs[cs.length - 1].at > CHECK_DUE : PATH.some(u => u.kind === 'LT' && p.stars[u.id]); }
+  if (cs.length) return Date.now() - cs[cs.length - 1].at > CHECK_DUE;
+  return p.start === 'C' || PATH.some(u => u.kind === 'LT' && p.stars[u.id]); }
