@@ -44,17 +44,28 @@ VIEWS.who = app => {
     ${S.profiles.length ? `<div class="village"><b>Pamoja</b> · ${'🌳'.repeat(trees) || '🌱'} · ${sum}</div>` : ''}`;          // adults: ⚙ in the header
 };
 function pickP(id) { lockHelper(); S.cur = id; save(); go('home'); }
+/* a new profile: 1 the animal, 2 the name (required, #132), 3 the way in */
 VIEWS.newp = app => {
   if (ctx.step === 1) { app.innerHTML = `<h2 class="c">${tone('👋')}</h2><div class="avs">${freeAvs().map(c => `<button class="av" onclick="ctx.av='${c.av}';ctx.ring=${c.ring};ctx.step=2;render()"><span>${avH(c)}</span></button>`).join('')}</div>
     <button class="small-link" onclick="go('who')">‹</button>`; return; }
-  app.innerHTML = `<h2 class="c"><span style="font-size:64px">${avH(ctx)}</span></h2>
-    <input id="pname" maxlength="16" placeholder="Nyingi / name (not needed)" value="${esc(ctx.name || '')}" oninput="ctx.name=this.value">
+  if (ctx.step === 2 || !(ctx.name || '').trim()) { ctx.step = 2;
+    app.innerHTML = `<h2 class="c"><span style="font-size:64px">${avH(ctx)}</span></h2>
+    <input id="pname" maxlength="16" placeholder="Nyingi / name" autocomplete="off" value="${esc(ctx.name || '')}" oninput="ctx.name=this.value;nameHint(0)" onkeydown="if(event.key==='Enter')nameNext()">
+    ${nameHintH(ctx.hint)}${nextBtn('nameNext()').replace('aria-label="Next"', 'aria-label="Continue"')}
+    <button class="small-link" onclick="ctx.step=1;ctx.hint=0;render()">‹</button>`;
+    setTimeout(() => { try { $('pname').focus(); } catch (e) {} }, 50); return; }
+  app.innerHTML = `<h2 class="c"><span style="font-size:64px">${avH(ctx)}</span><small class="pnm">${esc(ctx.name.trim())}</small></h2>
     <div class="starts">
       <button onclick="mkP('en','A')"><span>🐣</span><b>Achako</b><small>I am new. Listen, then learn to read.</small></button>
       <button onclick="mkP('en','C')"><span>📖</span><b>Anyalo somo</b><small>I can read. Start with words.</small></button>
       <button onclick="mkP('luo','C')"><span>🔁</span><b>I speak English</b><small>I want to learn Dholuo.</small></button>
-    </div><button class="small-link" onclick="ctx.step=1;render()">‹</button>`;
+    </div><button class="small-link" onclick="ctx.step=2;ctx.hint=0;render()">‹</button>`;
 };
+/* the name is required (#132): an empty or blank name does not go on; a friendly bubble (not red, no sound) asks for one
+   and goes away when the child types. Its space is kept from the start, so ▶ does not move. Also used by ✎ Rename. */
+const nameHintH = on => `<div id="namehint" class="namehint${on ? ' on' : ''}" aria-live="polite"><span class="ti">✏️</span><span class="tx">Write a name, please (a nickname is fine)</span></div>`;
+function nameHint(on) { const h = $('namehint'); if (h) h.classList.toggle('on', !!on); if (view === 'newp' && !$('modal')) ctx.hint = !!on; }   // in ctx: a later render() keeps it
+function nameNext() { if (!(ctx.name || '').trim()) return nameHint(1); ctx.step = 3; render(); }
 /* one profile = one learning path: dir and start are set here only and never change (issue #21).
    A wrong pick → delete the profile in the helper area (🗑) and make a new one. */
 function mkP(d, start) {
@@ -381,11 +392,11 @@ function pMenu(id) {
 }
 function pName(id) {
   const p = S.profiles.find(x => x.id === id); if (!p) return;
-  sheet(`<div class="pic lg">${avH(p)}</div><input id="pren" maxlength="16" placeholder="Nyingi / name (not needed)" value="${esc(p.name || '')}" onkeydown="if(event.key==='Enter')pNameSave('${id}')">`,
+  sheet(`<div class="pic lg">${avH(p)}</div><input id="pren" maxlength="16" placeholder="Nyingi / name" autocomplete="off" value="${esc(p.name || '')}" oninput="nameHint(0)" onkeydown="if(event.key==='Enter')pNameSave('${id}')">${nameHintH()}`,
     [['✓ Save', `pNameSave('${id}')`], ['Cancel', `pMenu('${id}')`, 'alt']]);
   setTimeout(() => { try { $('pren').focus(); } catch (e) {} }, 50);
 }
-function pNameSave(id) { const p = S.profiles.find(x => x.id === id); if (!p) return; p.name = ($('pren').value || '').trim().slice(0, 16); save(); closeModal(); render(); }
+function pNameSave(id) { const p = S.profiles.find(x => x.id === id), n = ($('pren').value || '').trim().slice(0, 16); if (!p) return; if (!n) return nameHint(1); p.name = n; save(); closeModal(); render(); }   // an empty name is not saved (#132)
 function pAnimal(id) {
   const p = S.profiles.find(x => x.id === id); if (!p) return;
   const own = {av: p.av, ring: p.ring || 0}, cs = freeAvs(p), on = c => c.av === own.av && c.ring === own.ring;

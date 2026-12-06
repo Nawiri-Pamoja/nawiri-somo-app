@@ -246,7 +246,10 @@ MD/                  Philipp's private notes, git-ignored
 - **Mastery.** In stages B/B2 a lesson counts with 2 of 3 stars (stars: ≥90 % right = 3, ≥70 % = 2, else 1); after 3 tries
   it opens anyway – nobody gets stuck. “Tem kendo! 💪🏿” instead of failure.
 - **One profile = one learning path** (issue #21, decided in #19). Direction (`p.dir`) and start stage (`p.start`) are
-  set only in `mkP()` when the profile is made and never change. There is no direction switch anywhere (not on “Me”,
+  set only in `mkP()` when the profile is made and never change. Making a profile has three steps (`VIEWS.newp`, #132):
+  the animal, the name (required: on shared devices adults must tell profiles apart; ▶ or Enter with an empty or blank
+  name stays and shows a friendly ✏️ bubble, not red, no sound, `nameHint()`), then the three ways in. ✎ Rename
+  (`pNameSave()`) refuses an empty name the same way. There is no direction switch anywhere (not on “Me”,
   not in the helper area or settings). A wrong pick → delete the profile in the adults' area (⚙ → Learners → ⋯ → Delete, `delP()`) and make a new one.
 - **Profile animals** (issue #35). 24 emoji animals (`AVS`, all familiar in Boro); a new child picks one no one has.
   When all 24 are taken, the “+” screen shows every animal again with a coloured ring (`freeAvs()`): the profile gets
