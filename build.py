@@ -17,6 +17,7 @@ css = ("@font-face{font-family:NPHand;src:url(data:font/woff;base64,%s) format('
 cfg = json.load(open(os.path.join(here, 'config.json'), encoding='utf-8'))      # where "Send" goes (worker/README.md)
 if os.environ.get('SOMO_SEND_URL') is not None: cfg['sendUrl'] = os.environ['SOMO_SEND_URL']
 cfg['sendUrl'] = cfg.get('sendUrl', '').rstrip('/')
+check = {k: v for k, v in json.load(open(os.path.join(here, 'tools', 'check.json'), encoding='utf-8')).items() if k != 'about'}   # the server's check numbers (#136)
 def md_html(md):
     """HELPERS.md → simple HTML, so the guide is inside the app and works offline (headings, lists, bold, code)."""
     import html as H, re
@@ -64,7 +65,7 @@ def pictures():
     return pics, own
 PICS, OWN = pictures()
 guide = md_html(open(os.path.join(here, 'HELPERS.md'), encoding='utf-8').read())
-js = 'const CONFIG = %s;\nconst GUIDE = %s;\nconst PICS = %s;\nconst OWN = %s;\n' % (json.dumps(cfg), json.dumps(guide, ensure_ascii=False).replace('</', '<\\/'), json.dumps(PICS, ensure_ascii=False, separators=(',', ':')), json.dumps(OWN, separators=(',', ':'))) + '\n'.join(src(n) for n in ['logo.js', 'data_hand.js', 'data_words.js', 'data_talk.js', 'data_read.js', 'data_books.js', 'data_ins.js', 'data_community.js', 'app_core.js', 'app_session.js', 'app_write.js', 'app_views.js', 'app_send.js', 'app_nav.js'])
+js = 'const CONFIG = %s;\nconst CHECK = %s;\nconst GUIDE = %s;\nconst PICS = %s;\nconst OWN = %s;\n' % (json.dumps(cfg), json.dumps(check, separators=(',', ':')), json.dumps(guide, ensure_ascii=False).replace('</', '<\\/'), json.dumps(PICS, ensure_ascii=False, separators=(',', ':')), json.dumps(OWN, separators=(',', ':'))) + '\n'.join(src(n) for n in ['logo.js', 'data_hand.js', 'data_words.js', 'data_talk.js', 'data_read.js', 'data_books.js', 'data_ins.js', 'data_community.js', 'app_core.js', 'app_session.js', 'app_write.js', 'app_views.js', 'app_send.js', 'app_nav.js'])
 html = f'''<!doctype html>
 <html lang="en">
 <head>

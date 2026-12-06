@@ -202,3 +202,10 @@ h2.sec{margin-top:26px;border-bottom:3px solid var(--line);padding-bottom:4px}
 .keepw:empty{display:none}.revtop .sendnow{margin:4px 0;white-space:nowrap}
 .chkl .chkno,.chkl .chkg{display:block;padding-left:12px}.chkl .chkg{font-style:italic}.lrn .cdue{color:var(--clay)}
 .emo{width:1.15em;height:1.15em;margin:-.2em 0;vertical-align:-.025em;-webkit-user-select:none;user-select:none}   /* learning pictures as files (#59): drawn like the emoji they replace (centred, the line does not grow) */
+/* recording plan and the quick check of one's own clip (#136) */
+.plan{display:flex;flex-direction:column;gap:8px;margin:8px 0}.prow{display:flex;align-items:center;gap:12px;background:#fff;border:2px solid var(--line);border-radius:16px;padding:12px 14px;text-align:left;width:100%;font-size:17px}
+.prow .pe{font-size:30px;flex:none}.prow .pn{flex:1;min-width:0;font-weight:700}.prow b{flex:none;font-size:16px;white-space:nowrap}.prow .pk{flex:none;width:1.2em;color:var(--ok);font-weight:800;font-size:22px}.prow.ok{border-color:var(--ok)}
+.pbar{display:block;height:6px;border-radius:3px;background:var(--line);margin-top:6px;overflow:hidden}.pbar i{display:block;height:100%;background:var(--green)}
+.ptop b{color:var(--ink)}.pgo{font-size:20px}
+.recwarn{flex-basis:100%;margin:0 0 4px;background:#fde7c7;color:var(--ink);border-radius:12px;padding:8px 12px;font-size:16px;font-weight:600;text-align:center}
+.recline .small-link.keepany{display:inline-block;margin:0;padding:8px 6px;font-size:14px}

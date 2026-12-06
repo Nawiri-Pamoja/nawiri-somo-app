@@ -126,13 +126,16 @@ Recorded voices are shipped with the app and always win. Where nothing is record
 text-to-speech voice reads English (and the Swahili voice reads Dholuo); both can be switched off in ⚙ → Helpers → Settings.
 
 - **Record:** Helpers → *Record English* / *Record Dholuo*. “In lesson order” starts with what children meet first.
+  Dholuo opens on **📋 Plan**: the recording week in blocks (sounds, instructions, first words, reading words,
+  booklets, everything else) with “recorded / all” per block and **▶ Continue**. Right after each recording the clip
+  plays back once by itself and the app checks it on the device with the same rules as the build (below).
 - **Spoken instructions:** short lines that tell a child what to do (“Tap the picture you hear.”), one per start screen
   and kind of task, played the first time a task appears and again from the small symbol above it. They are written in
   English; the Dholuo super-helper writes and records the Dholuo in *Record Dholuo → Instructions*. A child learning
   English hears only a recorded Dholuo line (never a machine voice); until then the app stays silent there.
 - **Polished automatically:** when the app is built, every recording is trimmed (silence at start and end),
   brought to the same loudness and stored as a small `.m4a` file (needs `ffmpeg`; the deploy workflow installs it).
-- **Checked automatically** (same build, thresholds in `CHECK` in `tools/merge_contributions.py`): very quiet,
+- **Checked automatically** (same build, thresholds in `tools/check.json`, also read by the app): very quiet,
   cut off, very long, distorted. The reviewer sees a ⚠ line; a super-helper's flagged recording waits for a listen
   (in her own 🔔 list) instead of going live. Her other recordings stay live as before.
 - One clear, calm voice per language is best: children get used to it. A Kenyan English speaker, for example a teacher,

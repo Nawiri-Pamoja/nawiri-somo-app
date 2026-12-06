@@ -30,7 +30,7 @@
 
    Recordings are polished if ffmpeg is installed: silence at start and end cut off, all at the same loudness,
    saved as small .m4a files (cached in .cache/audio, so later builds are fast). NP_NO_POLISH=1 switches this off.
-   They are also checked (issue #78, thresholds in CHECK): very quiet, cut off, very long, distorted. A flag is shown to
+   They are also checked (issue #78, thresholds in tools/check.json): very quiet, cut off, very long, distorted. A flag is shown to
    the reviewer (queue "warn"); a super-helper's flagged recording waits for a super-helper's listen instead of going
    live. A normal helper's text with a link or digits is flagged too. Without ffmpeg there are no recording checks.
    Rules: for the same entry the newest correction wins; disagreements are listed in the report.
@@ -64,19 +64,13 @@ def polish(raw, ext, cache):
     os.makedirs(cache, exist_ok=True); open(hit, 'wb').write(data)
     return data, 'm4a'
 
-# Automatic checks (issue #78): a hint for whoever listens, never a decision about the content. All numbers are here.
-# Measured on the recordings in contributions/ (Dec 2026): none of them is flagged. Synthetic examples: tests/test_checks.py.
-CHECK = {
-    'quiet': -35.0,          # dB: the loudest moment of the original (before any gain) is below this = almost no voice
-    'short': 0.25,           # s: less voice than this after cutting the silence = cut off (a syllable is short: keep it low)
-    'long': {'letter': 4.0, 'word': 8.0, 'other': 20.0},   # s of voice: longer = probably talking before or after
-    'full': 32440,           # |sample| (16 bit) at or above this = full scale (99 %)
-    'clipped': 0.002,        # share of full-scale samples in the original: more = distorted, phone too close
-}
+# Automatic checks (issue #78): a hint for whoever listens, never a decision about the content. All numbers are in
+# tools/check.json, the one source the app reads too (build.py injects it as CHECK, #136), so app and server never disagree.
+CHECK = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'check.json'), encoding='utf-8'))
 WARN_TEXT = {'quiet': 'very quiet', 'short': 'cut off?', 'long': 'very long', 'clipped': 'distorted (too loud)', 'text': 'link or digits in the text'}
 TEXT_FLAG = re.compile(r'https?:|www\.|\d', re.I)   # a normal helper's text with a link or digits
-LETTER_IDS = ('syl', 'lt', 'abc')                     # syllables, Dholuo letters, English letters
-WORD_IDS = {'pl', 'tr', 'cvc', 'own', 'sw', 'name'}   # + every topic code of WORD_BLOCKS in src/data_words.js
+LETTER_IDS = tuple(CHECK['letterIds'])               # syllables, Dholuo letters, English letters
+WORD_IDS = set(CHECK['wordIds'])                      # + every topic code of WORD_BLOCKS in src/data_words.js
 
 def measure(raw, ext, cache):
     """Loudest moment (dB), share of full-scale samples and seconds of voice after trimming like polish(). Cached."""

@@ -38,9 +38,12 @@ devices a super-helper checks it first (see 8).
 
 ## 3. Record your voice
 Tap **Record Dholuo** or **Record English**.
-- Start with **Sounds** (a, e, i, o, u, ma, me, mi …). Children learn to read with these, so they matter most.
-- Then **Words**, **Phrases**, **Sentences**.
-- Say each one clearly, once, not too fast, in a quiet place. Listen, then **Keep** or **Again**.
+- **Dholuo:** start with **📋 Plan** (see “Recording week” below). Without the plan: start with **Sounds** (a, e, i,
+  o, u, ma, me, mi …). Children learn to read with these, so they matter most. Then **Words**, **Phrases**, **Sentences**.
+- Say each one clearly, once, not too fast, in a quiet place. The app plays it back once by itself (a tap stops it),
+  then **Keep** or **Again**.
+- If the app hears a problem, one line appears under the clip, for example “⚠ Very quiet – record again?”. Tap the
+  big **↻ Again**. If it sounds fine to you, **Keep anyway**. No line = all good.
 - For **English**, choose **In lesson order**: what children hear first comes first. Speak slowly and clearly,
   like a good teacher. For letters you see for example “A … ant”: say the letter, a short pause, then the word.
 - A quiet room, the device about one hand away from your mouth. Do not worry about small pauses at the start or end:
@@ -52,6 +55,20 @@ Tap **Record Dholuo** or **Record English**.
   **✎ Write the Dholuo** and write the sentence the way you would say it to a child (short and kind), **Save**, then
   record it. Until a sentence is recorded, the app stays silent there. The helper area shows how many are done
   (“Instructions: 3 of 29 in Dholuo”). English helpers record the English sentences in **Record English → Instructions**.
+
+### Recording week (Dholuo super-helper)
+Many recordings in a few days, one block at a time. **Record Dholuo → 📋 Plan** shows the blocks:
+1. **Sounds** (115): children learn to read with them.
+2. **Instructions**: write the Dholuo first (✎), then record. The first five are for the start screens.
+3. **First words**: the words of the listening lessons.
+4. **Reading words**: the words of the letter lessons.
+5. **Booklets**: the lines of the reading booklets.
+6. **Everything else**, in lesson order.
+
+Each block shows “40 / 115” and a bar; ✓ = done. **▶ Continue** always starts at the next sound or word not recorded
+yet, also after a break. **Skip ›** leaves one out for later. At the end of a block: “✓ Block done – Erokamano!”.
+Then send (📤 Send now) or, without internet, **💾 Save as a file**, so nothing is lost. A short break, then the next
+block. Every clip is checked right away on the phone (no internet needed); the final check happens after sending.
 
 ## 4. Add your own words
 **Add our own word** – a word from your village, a food, a game, a place. It appears as “Our own words”.

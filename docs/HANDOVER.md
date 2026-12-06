@@ -50,6 +50,7 @@ HELPERS.md           guide for village helpers; build.py also converts it to HTM
 build.py             merges contributions, builds the font, writes index.html (self-contained, ~215 KB)
 tools/make_font.py   builds the NPHand font (WOFF) from data_hand.js
 tools/merge_contributions.py   contributions → review rules → src/data_community.js + audio/ + review/queue.json + report
+tools/check.json     the numbers of the automatic recording checks (#78): read by merge_contributions.py and, via build.py (CHECK), by the app (#136)
 tools/make_key.py    makes a super-helper key (link + line for the Worker variable SUPER_KEYS)
 contributions/       inbox/ (sent from the app), unreviewed/ (hand-uploaded, untrusted), other folders (maintainer, trusted)
 pics/                learning pictures as files (#59): noto/ (Noto emoji, tools/vendor_pics.py), own/<item id>.svg (illustrator), README.md
@@ -199,7 +200,7 @@ MD/                  Philipp's private notes, git-ignored
   a child must not send live changes after the PIN was entered). Forgotten PIN: open the key link again. The PIN only keeps children out; the key
   itself is the real secret and is checked by the Worker.
   Recordings are trimmed and loudness-normalised with ffmpeg.
-  **Automatic checks** (issue #78, `CHECK` table at the top of `merge_contributions.py`, cached like `polish()`, nothing
+  **Automatic checks** (issue #78, numbers in `tools/check.json` = `CHECK` in `merge_contributions.py`, cached like `polish()`, nothing
   without ffmpeg): `quiet` (loudest moment of the original below −35 dB), `short` (< 0.25 s of voice after trimming),
   `long` (> 4 s for `syl`/`lt`/`abc`, 8 s for a word, 20 s otherwise), `clipped` (≥ 0.2 % full-scale samples), and
   `text` (a normal helper's edit or new word with a link or digits). Flags go into the queue as `opts[].warn` (per
@@ -207,6 +208,23 @@ MD/                  Philipp's private notes, git-ignored
   lists them per send. **A super-helper's flagged recording does not go live** but waits in the queue for a super-helper
   of that language (decided by Philipp, 5 Dec 2026: nothing broken reaches children during the recording week); her
   other recordings and maintainer uploads stay live. Flags are hints, never decisions.
+- **Recording week** (issue #136). *Plan:* Helpers → Record Dholuo opens on “📋 Plan” (Dholuo only; English keeps “In
+  lesson order”). The blocks are one table, `RPLAN` in app_views.js (icon, name, `items()` in order): Sounds (`KIND.syl`),
+  Instructions (the 5 start-screen lines first, shown only when `ins_*` items exist), First words (stage A), Reading words
+  (key word + the picture words of each stage-B letter lesson, as `letterSession()` picks them), Booklets (stage B), Everything
+  else (`lessonOrder('luo')`). An entry belongs to the first block that lists it; entries without Dholuo text are left out
+  (except instructions: ✎ first). Reorder, add or split blocks in the table only. `planBlocks()` is memoised (key: number of
+  items, edits, added words); `planDone()` counts recorded entries per block in one pass over `haveLocal` and `hosted.luo`
+  (not `hasAudio()` per entry). ▶ Continue = the first unrecorded entry of the first unfinished block; inside a block the
+  recorder works as before (`ctx.sc 'plan'`, `ctx.blk`; back → the plan); at its end “✓ Block done – Erokamano!” with
+  📤 Send now (online) or 💾 Save as a file. *Quick check:* after ■ Stop, `recCheck()` decodes the clip with an
+  `OfflineAudioContext` at 48 kHz (one at a time, nothing kept) and `clipMeasure()` applies the server's measures: loudest
+  sample, share of full-scale samples, seconds of voice after the same gain and a −40 dB trim (high-pass 70 Hz, rms over
+  20 ms, 40 ms of voice to start; close to ffmpeg's `silenceremove`, not identical). `clipFlags()` = `audio_flags()`.
+  A flag shows one line (`REVWARN` words: “⚠ Very quiet – record again?”), a big ↻ Again and a small “Keep anyway”; never
+  red, never blocks. Cannot decode → no line. The server check stays the final word. *Listen back:* the new clip plays once
+  by itself (`recPlayBack()`); a tap or key anywhere stops it (capture listener). Only one's own new clip: the review list
+  never plays other helpers' clips by themselves (#148).
 
 ## 4. Decisions and why (please keep unless there is a good reason)
 - **Dholuo literacy first, then English.** Dholuo is written almost as spoken; children learn decoding with words they
