@@ -101,6 +101,21 @@ def test_check_due_after_four_weeks(page):
     assert '📏 due' not in learners(page)
 
 
+
+def test_check_due_from_the_first_day_for_anyalo_somo(page):
+    """#142: Anyalo somo has no letter lessons, so with no check it is due at once; Achako waits for a letter lesson."""
+    r = page.evaluate("""()=>{ctx={av:'🦁',name:'Ann'};mkP('en','C');const c=P(),out=[checkDue(c)];
+      ctx={av:'🐘',name:'Ben'};mkP('en','A');const a=P(),l=PATH.find(u=>u.kind==='LT'&&u.stage==='B');
+      out.push(checkDue(a)); a.stars[l.id]=3; out.push(checkDue(a));
+      ctx={av:'🐒',name:'Cy'};mkP('luo','C');out.push(checkDue(P())); save(); return out}""")
+    assert r == [True, False, True, False]
+    rows = lambda: (page.evaluate("()=>{learnOK=true;go('learners')}"), page.wait_for_timeout(50),
+                    page.locator('.lrn').all_inner_texts())[2]
+    assert ['📏 due' in t for t in rows()] == [True, True, False]
+    page.evaluate("()=>{S.profiles[0].checks=[{at:Date.now(),r:{}}];save()}")   # a check from today
+    assert ['📏 due' in t for t in rows()] == [False, True, False]
+
+
 def test_old_stored_checks_still_show(page):
     page.evaluate("""()=>{const old=n=>({at:Date.now()-n*864e5,r:{letters:{ok:n,n:20},words:{ok:3,n:8},sentences:{ok:2,n:5},writing:{ok:1,n:4}}});
       ctx={av:'🦁',name:'Old'};mkP('en','B');P().checks=[old(40),old(10)];save();location.reload()}""")

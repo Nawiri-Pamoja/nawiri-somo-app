@@ -91,6 +91,8 @@ letters, words and sentences, one minute each, and spelling 4 words. The numbers
 Do it every few weeks with every child (the row shows **📏 due** when the last check is more than 4 weeks old):
 if the numbers grow (▲), the child is learning to read. If they do not, sit with the child, read the booklets
 together, or ask an older child to read with them.
+For a child with **📖 Anyalo somo**, do the first check on the first day (the row shows **📏 due** at once): if the
+child cannot do it (the letters stop early), the child probably needs the way in **🐣 Achako** (see 5b).
 - A part ends early when the first 10 answers are all wrong (“stopped early”). If that happens with the letters,
   the other parts are skipped (“not yet”): the child is not left guessing.
 - **not yet: r, ny, dh …** are letters the child did not know in the check: practise these.
