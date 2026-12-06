@@ -37,7 +37,7 @@ It runs in the browser of an Android phone or tablet, is installed once, and the
 | G · *Kompyuta* – Computer | Computer and internet words, typing, a dialogue at the internet café | 11 |
 | Treasure of words | Every remaining word and phrase | 28 |
 
-Three ways in, chosen when a child's profile is made:
+A child makes a profile in three steps: an animal, a name (needed, a nickname is fine), then one of three ways in:
 **“Achako”** (new: start by listening, then learn to read), **“Anyalo somo”** (I can read: start with words),
 **“I speak English”** (learn Dholuo). One profile is one learning path: the way in cannot be changed later.
 If it was wrong, a helper deletes the profile (⚙ → Learners → ⋯ → Delete) and the child makes a new one.

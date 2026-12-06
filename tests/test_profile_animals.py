@@ -11,6 +11,7 @@ FULL = """(n)=>{S.profiles=AVS.slice(0, n).map((a, i)=>({id:'p'+i, av:a, name:'K
 def new_child(page, av):
     page.evaluate("()=>go('who')"); page.click('.av.new'); page.wait_for_timeout(100)
     page.locator(AV % ('app', av)).first.click(); page.wait_for_timeout(100)
+    page.fill('#pname', 'Kid'); page.click('.go'); page.wait_for_timeout(100)     # the name is required (#132)
     page.click('.starts button >> nth=0'); page.wait_for_timeout(200)
     return page.evaluate("()=>[P().av, P().ring || 0]")
 
