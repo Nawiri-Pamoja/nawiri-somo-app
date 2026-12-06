@@ -8,7 +8,7 @@ MAKE = """()=>{for(const [d,s,a] of [['en','A','🦁'],['en','C','🐘'],['luo',
 # per row: the numbers line, the way-in line, their boxes and the way-in line's height and line height
 ROWS = """()=>[...document.querySelectorAll('.lrn')].map(r=>{const n=r.querySelector('.dt>i:not(.lway)'), w=r.querySelector('.lway'),
   a=n.getBoundingClientRect(), b=w.getBoundingClientRect();
-  return {num:n.innerText, way:w.innerText, below:b.top>=a.bottom-1, h:b.height, lh:parseFloat(getComputedStyle(w).lineHeight)}})"""
+  return {num:n.innerText.replace(/\u00a0/g,' '), nb:/\d (🌱|lesson|word)/.test(n.innerText), way:w.innerText, below:b.top>=a.bottom-1, h:b.height, lh:parseFloat(getComputedStyle(w).lineHeight)}})"""
 
 
 @pytest.mark.parametrize('width', [320, 412])
@@ -17,6 +17,7 @@ def test_way_in_on_its_own_line(browser, app_url, width):
     page.evaluate(MAKE); page.wait_for_timeout(100)
     rows = page.evaluate(ROWS)
     assert [r['way'] for r in rows] == ['🐣 Achako', '📖 Anyalo somo', '🔁 I speak English', 'learns English']
+    assert not any(r['nb'] for r in rows), rows                          # a number never stands alone at a line end
     assert all(r['below'] for r in rows)                                  # numbers above, the way in on the next line
     assert all(r['h'] < 1.5 * r['lh'] for r in rows), rows                # one line, also at 320 px
     assert rows[0]['num'].endswith('1 lesson · 1 word') and rows[1]['num'].endswith('0 lessons · 0 words')

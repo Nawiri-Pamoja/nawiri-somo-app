@@ -330,12 +330,12 @@ VIEWS.helper = app => {
    them did not fit one line at 320 px (147 px left beside the animal and ⋯), so the legend below explains the three */
 const WAYS = {enA: '🐣 Achako', enC: '📖 Anyalo somo', luoC: '🔁 I speak English'};
 function wayIn(p) { return WAYS[p.dir + p.start] || (p.dir === 'en' ? 'learns English' : 'learns Dholuo'); }
-function nOf(n, w) { return n + ' ' + w + (n === 1 ? '' : 's'); }
+function nOf(n, w) { return n + '&nbsp;' + w + (n === 1 ? '' : 's'); }    // number and word never split: the line breaks only at “·”
 /* 👥 Learners (issue #66): the children's profiles first, then what the signs in each row mean (one short paragraph each) */
 VIEWS.learners = app => {
   app.innerHTML = `<h2>${tone('👥')} Learners</h2>
    ${S.profiles.map(p => { const cs = p.checks || [];
-     return `<div class="dr lrn"><span class="dp">${avH(p)}</span><span class="dt"><b>${esc(p.name || '–')}</b><span class="lday">☀️<span class="hday">${sunDots(todayN(p))}</span> · 🔁 ${reviewDue(p).length}${checkDue(p) ? ' · <span class="cdue">📏 due</span>' : ''}</span><i>${p.seeds || 0} 🌱 · ${nOf(Object.keys(p.stars).length, 'lesson')} · ${nOf(mastered(p), 'word')}</i><i class="lway">${wayIn(p)}</i>
+     return `<div class="dr lrn"><span class="dp">${avH(p)}</span><span class="dt"><b>${esc(p.name || '–')}</b><span class="lday">☀️<span class="hday">${sunDots(todayN(p))}</span> · 🔁 ${reviewDue(p).length}${checkDue(p) ? ' · <span class="cdue">📏 due</span>' : ''}</span><i>${p.seeds || 0}&nbsp;🌱 · ${nOf(Object.keys(p.stars).length, 'lesson')} · ${nOf(mastered(p), 'word')}</i><i class="lway">${wayIn(p)}</i>
        ${cs.slice(-3).map((c, k, a) => `<small class="chkl">${new Date(c.at).toLocaleDateString()}: ${chkLine(c, k ? a[k - 1] : cs[cs.length - a.length - 1])}</small>`).reverse().join('')}
        ${p.dir === 'en' ? `<button class="btn chkb" onclick="startCheck('${p.id}')">📏 Reading check</button>` : ''}</span>
        <button class="spk sm more" onclick="pMenu('${p.id}')" aria-label="More">⋯</button></div>`; }).join('') || '<p class="note">none yet</p>'}
