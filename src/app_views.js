@@ -44,21 +44,27 @@ VIEWS.who = app => {
     ${S.profiles.length ? `<div class="village"><b>Pamoja</b> · ${'🌳'.repeat(trees) || '🌱'} · ${sum}</div>` : ''}`;          // adults: ⚙ in the header
 };
 function pickP(id) { lockHelper(); S.cur = id; save(); go('home'); }
-/* a new profile: 1 the animal, 2 the name (required, #132), 3 the way in */
+/* a new profile: 1 the animal, 2 the name (required, #132), 3 the way in.
+   🔊 plays the spoken instruction of the step or card (issue #135): the Dholuo recording, then the English (recording or
+   device voice); shown only when one of them can be played. On a way-in card it is a span (no button inside a button)
+   and does not choose the card. */
+const insStartBtn = (k, card) => { const it = I('ins_' + k); if (!insCan(it, 'luo') && !insCan(it, 'en')) return '';
+  const a = `onclick="insStart(event,'${k}')" aria-label="Listen"`; return card ? `<span class="insb" role="button" ${a}>🔊</span>` : `<button class="spk insb" ${a}>🔊</button>`; };
+function insStart(e, k) { if (e) e.stopPropagation(); stopSound(); insPlay([[I('ins_' + k), ['luo', 'en']]]); }
 VIEWS.newp = app => {
-  if (ctx.step === 1) { app.innerHTML = `<h2 class="c">${tone('👋')}</h2><div class="avs">${freeAvs().map(c => `<button class="av" onclick="ctx.av='${c.av}';ctx.ring=${c.ring};ctx.step=2;render()"><span>${avH(c)}</span></button>`).join('')}</div>
+  if (ctx.step === 1) { app.innerHTML = `<h2 class="c">${tone('👋')} ${insStartBtn('animal')}</h2><div class="avs">${freeAvs().map(c => `<button class="av" onclick="ctx.av='${c.av}';ctx.ring=${c.ring};ctx.step=2;render()"><span>${avH(c)}</span></button>`).join('')}</div>
     <button class="small-link" onclick="go('who')">‹</button>`; return; }
   if (ctx.step === 2 || !(ctx.name || '').trim()) { ctx.step = 2;
-    app.innerHTML = `<h2 class="c"><span style="font-size:64px">${avH(ctx)}</span></h2>
+    app.innerHTML = `<h2 class="c"><span style="font-size:64px">${avH(ctx)}</span> ${insStartBtn('name')}</h2>
     <input id="pname" maxlength="16" placeholder="Nyingi / name" autocomplete="off" value="${esc(ctx.name || '')}" oninput="ctx.name=this.value;nameHint(0)" onkeydown="if(event.key==='Enter')nameNext()">
     ${nameHintH(ctx.hint)}${nextBtn('nameNext()').replace('aria-label="Next"', 'aria-label="Continue"')}
     <button class="small-link" onclick="ctx.step=1;ctx.hint=0;render()">‹</button>`;
     setTimeout(() => { try { $('pname').focus(); } catch (e) {} }, 50); return; }
   app.innerHTML = `<h2 class="c"><span style="font-size:64px">${avH(ctx)}</span><small class="pnm">${esc(ctx.name.trim())}</small></h2>
     <div class="starts">
-      <button onclick="mkP('en','A')"><span>🐣</span><b>Achako</b><small>I am new. Listen, then learn to read.</small></button>
-      <button onclick="mkP('en','C')"><span>📖</span><b>Anyalo somo</b><small>I can read. Start with words.</small></button>
-      <button onclick="mkP('luo','C')"><span>🔁</span><b>I speak English</b><small>I want to learn Dholuo.</small></button>
+      <button onclick="mkP('en','A')"><span>🐣</span><b>Achako</b><small>I am new. Listen, then learn to read.</small>${insStartBtn('way_new', 1)}</button>
+      <button onclick="mkP('en','C')"><span>📖</span><b>Anyalo somo</b><small>I can read. Start with words.</small>${insStartBtn('way_read', 1)}</button>
+      <button onclick="mkP('luo','C')"><span>🔁</span><b>I speak English</b><small>I want to learn Dholuo.</small>${insStartBtn('way_luo', 1)}</button>
     </div><button class="small-link" onclick="ctx.step=2;ctx.hint=0;render()">‹</button>`;
 };
 /* the name is required (#132): an empty or blank name does not go on; a friendly bubble (not red, no sound) asks for one
@@ -312,6 +318,7 @@ VIEWS.helper = app => {
   const tg = (k, lab) => `<button class="chip ${S.set[k] ? 'on' : ''}" onclick="S.set.${k}=!S.set.${k};save();render()">${S.set[k] ? '☑' : '☐'} ${lab}</button>`;
   app.innerHTML = `<h2>✎ Helpers</h2>${voiceInfo()}<button class="btn alt wide" onclick="go('guide')">📖 The full guide for helpers</button>${S.sup && openItems().length ? `<button class="btn wide" onclick="go('rev',{})">🔔 ${openItems().length} to check</button>` : ''}
    <p class="note">The Dholuo in this app was written without a native speaker. <b>${chk}</b> of ${all.length} entries are checked, <b>${uns}</b> are marked “not sure”. <b>${rec}</b> of ${all.length + KIND.syl.length} have a recorded Dholuo voice, <b>${recPool('path', 'en').filter(it => hasAudio(it.id, 'en')).length}</b> of ${recPool('path', 'en').length} a recorded English voice.</p>
+   ${insInfo()}
    <div class="hl"><button class="btn" onclick="go('check',{})">✓ Check the Dholuo</button><button class="btn" onclick="go('recorder',{lang:'luo'})">🎙️ Record Dholuo</button><button class="btn" onclick="go('recorder',{lang:'en'})">🎙️ Record English</button>
    <button class="btn alt" onclick="openAdd()">+ Add our own word</button><button class="btn alt" onclick="go('dict',{from:'helper'})">📖 Find a word and fix it</button></div>
    <p class="note" id="offvoices"></p>
@@ -488,7 +495,7 @@ function recRow(id, lang) {
 }
 function recBox(id) { return ['luo', 'en'].filter(l => l === 'luo' || I(id).en).map(l => `<div class="recline"><b>${l === 'luo' ? 'Dholuo' : 'English'}</b>${recRow(id, l)}</div>`).join(''); }
 function refreshRec() { const b = $('recbox'); if (b && curEditId) b.innerHTML = recBox(curEditId); if (view === 'recorder' && !$('modal')) render(); }
-const RSCOPES = [['path', 'In lesson order'], ['syl', 'Sounds'], ['w', 'Words'], ['p', 'Phrases'], ['s', 'Sentences'], ['g', 'Built sentences, letters, names'], ['abc', 'English letters'], ['sw', 'Little words']];
+const RSCOPES = [['path', 'In lesson order'], ['syl', 'Sounds'], ['w', 'Words'], ['p', 'Phrases'], ['s', 'Sentences'], ['g', 'Built sentences, letters, names'], ['abc', 'English letters'], ['sw', 'Little words'], ['ins', 'Instructions']];
 const NUMID = ['num_zero', 'num_one', 'num_two', 'num_three', 'num_four', 'num_five', 'num_six', 'num_seven', 'num_eight', 'num_nine'];
 function lessonOrder(lang) {          // the order in which children meet things: record from the top
   const out = [], seen = new Set(), add = id => { if (id && ITEMS[id] && !seen.has(id)) { seen.add(id); out.push(ITEMS[id]); } };
@@ -511,7 +518,10 @@ function lessonOrder(lang) {          // the order in which children meet things
   return out;
 }
 const sayText = (it, lang) => lang === 'en' ? (it.letter ? it.letter.toUpperCase() + ' … ' + it.en : it.en) : luoOf(it);
-function recPool(sc, lang) { return (sc === 'path' ? lessonOrder(lang) : (KIND[sc] || [])).filter(it => sayText(it, lang)); }
+/* "Instructions" (issue #135): in Dholuo also the lines without Dholuo yet – the Dholuo super-helper writes it first (✎) */
+function recPool(sc, lang) { return (sc === 'path' ? lessonOrder(lang) : (KIND[sc] || [])).filter(it => sayText(it, lang) || sc === 'ins'); }
+const insInfo = () => { const L = KIND.ins || [], n = L.filter(it => hasAudio(it.id, 'luo')).length;
+  return `<p class="note insinfo">🗣️ Instructions: <b>${n}</b> of ${L.length} in Dholuo, <b>${L.filter(it => hasAudio(it.id, 'en')).length}</b> in English. <button class="chip" onclick="go('recorder',{lang:'luo',sc:'ins'})">🎙️ Record</button></p>`; };
 VIEWS.recorder = app => {
   const lang = ctx.lang || 'luo', sc = ctx.sc || (lang === 'luo' ? 'syl' : 'path'); ctx.lang = lang; ctx.sc = sc;
   const pool = recPool(sc, lang), done = pool.filter(it => hasAudio(it.id, lang)).length;
@@ -520,11 +530,12 @@ VIEWS.recorder = app => {
     <div class="chips">${RSCOPES.filter(r => lang === 'en' ? r[0] !== 'syl' : !['abc', 'sw'].includes(r[0])).map(r => `<button class="chip ${sc === r[0] ? 'on' : ''}" onclick="go('recorder',{sc:'${r[0]}',lang:'${lang}'})">${r[1]}</button>`).join('')}</div>
     <p class="note">Recorded here: <b>${done}</b> of ${pool.length}</p>`;
   if (ctx.i >= L.length) { app.innerHTML = chips + `<div class="card"><div class="pic lg">🎉</div><div class="tt">${L.length ? 'All recorded!' : 'Everything here has a voice already.'}</div><button class="btn" onclick="go('helper')">Back to helpers</button></div>`; return; }
-  const it = L[ctx.i], other = lang === 'en' ? luoOf(it) : it.en, tip = sc === 'syl' ? 'Sounds are the most important: children learn to read with them.' : lang === 'en' ? 'Speak slowly and clearly, like a good teacher. Not too loud.' : 'Wrong text? Tap ✎.';
-  app.innerHTML = chips + `<p class="note">${ctx.i + 1} / ${L.length} · Say it once, clearly. ${tip}</p>
+  const it = L[ctx.i], other = lang === 'en' ? luoOf(it) : it.en, tip = sc === 'syl' ? 'Sounds are the most important: children learn to read with them.' : sc === 'ins' ? 'Children who cannot read hear this before a task. Say it kindly, like a teacher.' : lang === 'en' ? 'Speak slowly and clearly, like a good teacher. Not too loud.' : 'Wrong text? Tap ✎.';
+  const write = !sayText(it, lang);          // an instruction without Dholuo yet: write it first (✎), then record
+  app.innerHTML = chips + `<p class="note">${ctx.i + 1} / ${L.length} · ${write ? 'No Dholuo yet. Write it first, then record it.' : 'Say it once, clearly. ' + tip}</p>
     <div class="card">${['syl', 'abc'].includes(it.kind) || it.kind === 'g' && !it.luo ? '' : `<button class="pen" onclick="openEdit('${it.id}')">✎</button>`}<div class="pic lg ${sc === 'syl' ? 'txt' : ''}">${emo(it.pic, it)}</div>
-    <div class="tt">${esc(sayText(it, lang))}</div>${other ? `<div class="nt">${esc(other)}</div>` : ''}</div>
-    <div class="recline c">${recRow(it.id, lang)}<button class="btn sm alt" onclick="cancelRec();ctx.i++;render()">Skip ›</button></div><div class="revtop"><button class="small-link" onclick="go('helper')">‹ Helpers</button>${sendNowPill()}</div>`;
+    <div class="tt">${write ? '…' : esc(sayText(it, lang))}</div>${other ? `<div class="nt">${esc(other)}</div>` : ''}</div>
+    <div class="recline c">${write ? `<button class="btn sm" onclick="openEdit('${it.id}')">✎ Write the Dholuo</button>` : recRow(it.id, lang)}<button class="btn sm alt" onclick="cancelRec();ctx.i++;render()">Skip ›</button></div><div class="revtop"><button class="small-link" onclick="go('helper')">‹ Helpers</button>${sendNowPill()}</div>`;
 };
 const b64 = blob => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.onerror = rej; r.readAsDataURL(blob); });
 /* One file with everything from this device. tools/merge_contributions.py turns these files into the published app. */

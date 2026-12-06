@@ -37,6 +37,7 @@ src/                 the app (concatenated into one index.html by build.py)
   data_talk.js       phrases, sentences, plurals, sentence patterns, dialogues, stories
   data_read.js       letter order, key words, capitals, digits, English phonics, sight words, the learning path (PATH_SPEC)
   data_books.js      32 reading booklets (Dholuo), placed automatically by the letters they need
+  data_ins.js        spoken instructions (#135): one line per start screen and kind of exercise, English only (items ins_<key>)
   data_community.js  GENERATED from contributions/ – never edit by hand
   app_core.js        content index (ITEMS), storage, sound, skin tone, path generation, progress, mastery
   app_session.js     lesson runner + generic exercises (meet, pick, arr, match, say, type, q)
@@ -106,6 +107,22 @@ MD/                  Philipp's private notes, git-ignored
   Stage A (listening) never falls back to text: `listenSession` skips items without a voice (`canT`), the session is empty
   if fewer than 2 remain. The helper area shows the voice status and how many stage-A words have recordings (`voiceInfo()`).
   Plan: record all voices, English too, early; device voices are only a stop-gap. Tests fake an English voice (conftest).
+- **Spoken instructions** (issue #135, decided by Philipp: build now, record in Boro). `data_ins.js` has one line per
+  start screen and kind of exercise (`INS_LINES`: key|symbol|English|Dholuo) → items `ins_<key>` (kind `ins`, never
+  renamed). The Dholuo field stays empty: the Dholuo super-helper writes it in the recorder (scope “Instructions”,
+  ✎ = the normal correction, so the normal trust rules apply) and records it; nothing new in the contribution format.
+  `insKey(ex)` (app_session.js) says which line goes with a task (pick by its resolved mode: hear → picture `tap_pic`,
+  read → picture `read_pic`, picture → word `pic_word`, hear → word `tap_word`, word ↔ word `same`; `ch` by kind; write:
+  trace or free). The first time a key appears in a session (`ses.ins`), `sesView()` plays it once in the child's home
+  language before the task: learners of English (`dir 'en'`) only the **Dholuo recording** (never the device voice),
+  learners of Dholuo the English recording or device voice. Nothing playable → silent, and the hint symbol stays a plain
+  symbol; otherwise the hint symbol is a button that plays it again (`insSay()`). The reading check plays only on its part
+  screens (the line of the part's tasks, then `check` “Tap as many as you can.” for timed parts), so no timed task is
+  slowed down. Start screens: a 🔊 on the animal step, the name step and each way-in card (a span inside the card,
+  `insStart()` stops the tap from choosing it) plays the Dholuo recording, then the English. `insPlay()` (app_core.js):
+  while a line plays, the screen's own sounds wait (`insHeld()` in `sayEn`/`sayLuo`); any tap or key stops it (capture
+  listener), `stopSound()` too. Since #135 a recording whose file arrives after a newer sound started (or the screen
+  changed) is not played (`playAudio` compares `spk`). The helper area shows “Instructions: N of 29 in Dholuo”.
 - **Storage.** `localStorage['np2']`: profiles, settings, local edits, added words, helper name/consent, device id,
   last export/send, super-helper key (`S.sup`), review answers (`S.rev`). IndexedDB `np_audio` / store `a`: recordings
   keyed `id|lang`. Nothing leaves the device except an explicit send or export by a helper. No accounts, no analytics,

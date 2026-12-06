@@ -83,6 +83,8 @@ DIALOGS.forEach(d => { d.ids = d.lines.split('\n').map((l, i) => { const f = l.s
 STORIES.forEach(st => { st.ids = []; st.qs = []; st.text.split('\n').forEach((l, i) => { const f = l.split('|');
   if (l[0] === '?') st.qs.push({q: f[0].slice(1), a: f[1], opts: f.slice(1)});
   else { const [lt, sure] = unsure(f[1], true); st.ids.push(addItem({id: st.id + '_' + i, kind: 's', topic: st.id, pic: st.e, en: f[0], luo: lt, sure}).id); } }); });
+/* spoken instructions (issue #135, data_ins.js): one item per line, English only until the Dholuo super-helper writes the Dholuo */
+INS_LINES.split('\n').forEach(l => { const f = l.split('|'); addItem({id: 'ins_' + f[0], kind: 'ins', topic: 'ins', pic: f[1], picOk: false, en: f[2], luo: unsure(f[3], true)[0], sure: unsure(f[3], true)[1]}); });
 /* corrections from native speakers, merged into the build by tools/merge_contributions.py (src/data_community.js) */
 Object.keys(COMMUNITY.edits || {}).forEach(id => { const it = ITEMS[id], e = COMMUNITY.edits[id]; if (!it || !e || !e.luo) return;
   it.luo = e.luo; it.sure = true; it.chk = e.status === 'corrected' ? 'corrected' : 'confirmed'; it.note = e.note || ''; });
@@ -185,26 +187,60 @@ const DB = { _p: null,
 };
 const voiceUrl = (lang, id) => { const [ext, v] = String(hosted[lang][id]).split(':'); return 'audio/' + lang + '/' + id + '.' + ext + (v ? '?v=' + v : ''); };
 const hasAudio = (id, l) => haveLocal.has(id + '|' + l) || !!(hosted[l] && hosted[l][id]);
-function stopSound() { spk++; try { if (curAudio) curAudio.pause(); } catch (e) {} try { if (hasTTS()) speechSynthesis.cancel(); } catch (e) {} }
+function stopSound() { spk++; insStop(); try { if (curAudio) curAudio.pause(); } catch (e) {} try { if (hasTTS()) speechSynthesis.cancel(); } catch (e) {} }
 function playBlob(blob) {
   return new Promise(res => { try { if (curAudio) { try { curAudio.pause(); } catch (e) {} }
     const url = URL.createObjectURL(blob), a = new Audio(url); curAudio = a; a.onended = a.onerror = () => { URL.revokeObjectURL(url); res(true); }; a.play().catch(() => res(false));
   } catch (e) { res(false); } });
 }
+async function audioBlob(id, lang) {           // the recording of an entry: this device first, then the published file
+  const key = id + '|' + lang; let blob = null;
+  if (haveLocal.has(key)) { const r = await DB.get(key); blob = r && r.blob; }
+  if (!blob && hosted[lang] && hosted[lang][id]) { const ext = String(hosted[lang][id]).split(':')[0], r = await fetch(voiceUrl(lang, id)); if (r.ok) blob = new Blob([await r.blob()], {type: EXT_MIME[ext]}); }
+  return blob;
+}
 async function playAudio(id, lang) {
-  try { const key = id + '|' + lang; let blob = null;
-    if (haveLocal.has(key)) { const r = await DB.get(key); blob = r && r.blob; }
-    if (!blob && hosted[lang] && hosted[lang][id]) { const ext = String(hosted[lang][id]).split(':')[0], r = await fetch(voiceUrl(lang, id)); if (r.ok) blob = new Blob([await r.blob()], {type: EXT_MIME[ext]}); }
+  try { const k = spk, blob = await audioBlob(id, lang);
+    if (k !== spk) return false;               // a newer sound started (or the screen changed) while the file was loading
     return blob ? await playBlob(blob) : false;
   } catch (e) { return false; }
 }
+/* ---------- spoken instructions (issue #135) ----------
+   insPlay(list) plays instruction items one after another; list: [[item, ['luo', 'en']], …] = the languages to play,
+   in order. Dholuo only as a recording (never the device voice), English as a recording or the device voice.
+   While it plays, the screen's own sounds wait (insHeld() in sayEn/sayLuo); a tap anywhere stops it (never blocks). */
+let insNow = null;
+const insCan = (it, L) => !!it && (L === 'luo' ? hasAudio(it.id, 'luo') : canEn(it));
+function insStop() { const n = insNow; insNow = null; if (n) n.end(); }
+function insPlay(list) {
+  list = list.map(([it, ls]) => [it, ls.filter(L => insCan(it, L))]).filter(x => x[0] && x[1].length);
+  insStop(); if (!list.length) return false;
+  let fin, step = () => {}, a = null, off = false;
+  const n = insNow = {done: new Promise(r => fin = r)};
+  n.end = () => { off = true; try { if (a) a.pause(); } catch (e) {} try { if (hasTTS()) speechSynthesis.cancel(); } catch (e) {} step(); fin(); };
+  (async () => { try {
+    for (const [it, ls] of list) for (const L of ls) {
+      if (off) return;
+      const b = hasAudio(it.id, L) ? await audioBlob(it.id, L) : null; if (off) return;
+      if (b) { const url = URL.createObjectURL(b); a = new Audio(url);
+        await new Promise(r => { step = r; a.onended = a.onerror = r; a.play().catch(r); }); URL.revokeObjectURL(url); a = null; }
+      else if (L === 'en' && S.set.entts !== false && hasEnVoice()) await tts(cleanEn(it.en), 'en');
+    }
+  } catch (e) {} finally { if (insNow === n) insNow = null; fin(); } })();
+  return true;
+}
+/* the screen's own sound waits for the instruction; true = drop it (a newer sound started or the screen changed) */
+async function insHeld() { if (!insNow) return false; const k = spk; await insNow.done; return k !== spk; }
+['pointerdown', 'touchstart', 'keydown'].forEach(e => document.addEventListener(e, () => { if (insNow) insStop(); }, {capture: true, passive: true}));
 const canEn = it => !!it.en && (hasAudio(it.id, 'en') || (S.set.entts !== false && hasEnVoice()));
 const canLuo = it => !!luoOf(it) && (hasAudio(it.id, 'luo') || (S.set.sw && !!V.sw));
 const canT = it => dir() === 'en' ? canEn(it) : canLuo(it);
-async function sayEn(it, text) { if (it && it.id && hasAudio(it.id, 'en') && await playAudio(it.id, 'en')) return true; if (S.set.entts === false) return false; return tts(cleanEn(text || (it && it.en) || ''), 'en'); }
+async function sayEn(it, text) { if (await insHeld()) return false; const k = spk;
+  if (it && it.id && hasAudio(it.id, 'en') && await playAudio(it.id, 'en')) return true; if (S.set.entts === false || k !== spk) return false; return tts(cleanEn(text || (it && it.en) || ''), 'en'); }
 const abcText = it => it.letter.toUpperCase() + '. ' + it.en + '.';
 const sayAbc = it => { ++spk; return sayEn(it, abcText(it)); };
-async function sayLuo(it) { if (hasAudio(it.id, 'luo') && await playAudio(it.id, 'luo')) return true; if (S.set.sw && V.sw) return tts(luoOf(it), 'sw'); return false; }
+async function sayLuo(it) { if (await insHeld()) return false; const k = spk;
+  if (hasAudio(it.id, 'luo') && await playAudio(it.id, 'luo')) return true; if (S.set.sw && V.sw && k === spk) return tts(luoOf(it), 'sw'); return false; }
 const sayT = it => { ++spk; return dir() === 'en' ? sayEn(it) : sayLuo(it); };
 async function sayBoth(it) { const k = ++spk; if (canLuo(it)) { await sayLuo(it); if (k !== spk) return; await wait(250); } if (k !== spk) return; await sayEn(it); }
 function toast(m) { const t = $('toast'); t.textContent = m; t.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => t.style.display = 'none', 2600); }
