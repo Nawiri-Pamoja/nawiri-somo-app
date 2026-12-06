@@ -9,6 +9,7 @@ python -m pytest -q tests          # about 3 minutes
 | File | What it checks |
 |---|---|
 | `test_lessons.py` | every lesson of the path plays to the end in both directions; every reading booklet only uses letters taught before it |
+| `test_lesson_size.py` | #34: word, phrase and sentence lessons of C have at most 4 items, of D/E 6, of F/G 8, no split part fewer than 3; every item of the old `PATH_SPEC` ranges is on the path once, in order; generated 5 times, C ≤ 22 screens, D/E ≤ 28, F/G ≤ 31 (without re-asks); a split C lesson shows choices from outside the lesson (no solving by elimination) |
 | `test_answer_layout.py` | #31: a tap on a choice (picture choice, first sound, true/false, story question) moves nothing on a 360×740 screen: feedback line and ▶ keep their place from the start |
 | `test_prompt_letter.py` | #112: the big handwriting letter of a prompt card (first sound, capitals, find the letter) stays inside the white card for every letter of `LIT_SEQ` and every capital, ascenders, the apostrophe of ng' and descenders included, at 320 and 360 px |
 | `test_kid_pictures.py` | #25: stage-B reading, first-sound, review and `read`-level game tasks use only clear pictures (no digits, small words, time, maths, computer, no picture shared by two Dholuo words; the data flag `kid` overrides); a letter with too few clear words still builds |

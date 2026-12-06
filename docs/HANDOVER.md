@@ -74,6 +74,11 @@ MD/                  Philipp's private notes, git-ignored
   (progress = `p.stars[unitId]`; see section 0 for the current phase). Unit kinds: `L` listen, `PW` pre-writing, `LT` letter, `LR` review, `BK` booklet,
   `CAP` capitals, `NUM` digits, `FL` fluency, `EL` English letters, `CVC`, `SW` sight words, `W` words, `P` phrases,
   `S` sentences, `PAT` pattern drill, `DO` doing-words, `D` dialogue, `ST` story, `T` typing.
+  **Lesson size** (#34): `buildPath()` cuts a word, phrase or sentence range (`W`, `P`, `PL`, `S`) with more items than its
+  stage's size (`LESSON_SIZE`: C 4, D and E 6, otherwise 8) into nearly equal lessons (`lessonParts()`: 10 with size 6 →
+  5 + 5). `PATH_SPEC` keeps the old ranges. Unit ids: the start of each part (`C_W_ani_0`, `C_W_ani_4`; sentences
+  `E_S_s1`, `E_S_s1_6`), titles count on (“Animals 2”, “Sentences 1 · 2”). A split lesson has `u.pool` = the whole old
+  range: its choices come from there (`sessionFor()` → `options()`), the answer is always a word of the lesson.
 - **Exercises** (`EX[type]`): meet, pick (modes like `n>p` = known language → picture), arr (tiles: letters, syllables,
   words), match, say (record and listen), type, q (story question), write (tracing board), lintro, eintro, ch
   (generic choice: first sound, capitals, names, counting), find, blend, kb (on-screen keyboard), tf (true/false
@@ -230,6 +235,14 @@ MD/                  Philipp's private notes, git-ignored
   (`qtyOf()`, `qtyH()` in app_session.js), not the digit: the stage-A lessons “Kwan”, the review 🔁 and two players.
   A task with a dots card offers only dots cards beside it (`options()`), never 12 or 500. Unchanged: the memory game
   (picture ↔ the same picture), the word after an answer (feedback), the path tiles and the dictionary.
+- **Lesson size grows along the course** (issue #34, decided by Philipp, 6 Dec 2026). About 4 screens per item
+  (`wordsSession()`: 8 items = 31 screens), so C has 4 items per lesson (≈ 19 screens; where *Anyalo somo* children start),
+  D and E 6 (≈ 25), F, G and H 8 (≈ 31, older children). The split is computed in `buildPath()`, not written by hand into
+  `PATH_SPEC`. No hard cap on screens: it would cut spelling and speaking. Small lessons would let a child solve by
+  elimination (the same 4 words in every choice), so a split lesson takes its choices from the whole old range.
+  Dialogues, stories, `PAT`, `DO` stay whole (`E_DO` is still about 31 screens). The rewards were not re-tuned for the
+  longer path (335 lessons, was 256): `SEEDS` waits for the final structure (after #134, #39); until then the plant reaches
+  its last stage before the end of the path (strict `xfail` in `tests/test_seeds.py`).
 - **Mastery.** In stages B/B2 a lesson counts with 2 of 3 stars (stars: ≥90 % right = 3, ≥70 % = 2, else 1); after 3 tries
   it opens anyway – nobody gets stuck. “Tem kendo! 💪🏿” instead of failure.
 - **One profile = one learning path** (issue #21, decided in #19). Direction (`p.dir`) and start stage (`p.start`) are
@@ -301,7 +314,7 @@ MD/                  Philipp's private notes, git-ignored
 ## 5. What the symbols and rewards mean
 | | |
 |---|---|
-| 🌱 seeds | effort, not accuracy (#63, decided in #39): every finished lesson (also 🔁 review) 10, +5 the first time a lesson is finished; independent of right answers. Memory game +5, two-player win +5. The reading check pays nothing. All numbers in `SEEDS` (app_core.js). Plant (`PLANT`): the first sprout early, after about 9 lessons (`SEEDS.sprout` = 135), then one stage every `SEEDS.stage` = 600 🌱 (about 40 lessons of the 256 on the path): 135 🌱, 735 🌿, 1335 🪴, 1935 🌳, 2535 🌳🍊, 3135 forest – temporary until the garden replaces it. “Pamoja” on the first screen adds up all children on the device (cooperation, not ranking). |
+| 🌱 seeds | effort, not accuracy (#63, decided in #39): every finished lesson (also 🔁 review) 10, +5 the first time a lesson is finished; independent of right answers. Memory game +5, two-player win +5. The reading check pays nothing. All numbers in `SEEDS` (app_core.js). Plant (`PLANT`): the first sprout early, after about 9 lessons (`SEEDS.sprout` = 135), then one stage every `SEEDS.stage` = 600 🌱 (about 40 lessons; tuned for the 256 lessons the path had before #34, now 335 – re-tuned later, #39): 135 🌱, 735 🌿, 1335 🪴, 1935 🌳, 2535 🌳🍊, 3135 forest – temporary until the garden replaces it. “Pamoja” on the first screen adds up all children on the device (cooperation, not ranking). |
 | 💧 | “you kept going”: +1 🌱 per item answered wrong and then right on its re-ask in the same lesson, shown small on the result screen (tap = bubble). No bonus when more than half of the lesson's answers were wrong taps on a choice less than 1 s after it appeared (guessing); never a penalty. |
 | ☀️ ●●● | today's goal: 3 lessons, in the header (tap = bubble). When the third is done, the result screen shows a rising ☀️ 🎉 3/3 (▶ still goes on). Nothing else counts across days: no streaks (removed in #63, so a missed day never costs anything). |
 | ▶ / 🛤️ (result screen) | ▶ starts the next unlocked lesson (B/B2: only once passed, otherwise ↻ pulses). The white pill “🛤️ Yo / Path” below, with the same word as the bottom bar, goes back to the path. |
