@@ -76,13 +76,18 @@ function mkP(d, start) {
 
 /* ---------- the path ---------- */
 function ownUnit() { const ids = TOPICS.own.ids; return ids.length ? {id: 'H_own', stage: 'H', kind: 'W', e: '⭐', en: 'Our own words', luo: 'Wechewa', ids, idx: -1} : null; }
+/* A stage is open when its first lesson is open for this child (#133): "all lessons open", gated lessons and the later
+   ways in work as for lessons. Stage H is open with "Our own words". A stage before the child's start is optional (B2 for Anyalo somo). */
+const stageOpen = (p, id) => (id === 'H' && !!ownUnit()) || (firstIdx(id) >= 0 && unlocked(p, PATH[firstIdx(id)]));
+const stageOpt = (p, id) => id !== 'H' && firstIdx(id) < firstIdx(p.start || 'A');
 VIEWS.home = app => {
   const p = P(); if (!p) return go('who');
   const fr = frontier(p), sts = stagesFor(p), stage = ctx.stage || PATH[fr].stage, st = sts.find(s => s.id === stage) || sts[0];
   let units = PATH.filter(u => u.stage === st.id); const own = st.id === 'H' && ownUnit(); if (own) units = [own].concat(units);
   const due = reviewDue(p).length;          // only what this child can solve (#20); ☀️ (today's goal) is in the header
   app.innerHTML = `<div class="stages">${sts.map(s => { const us = PATH.filter(u => u.stage === s.id), d = us.filter(u => p.stars[u.id]).length;
-      return `<button class="${s.id === st.id ? 'on' : ''}" onclick="go('home',{stage:'${s.id}'})"><span>${s.e}</span><small>${d}/${us.length}</small></button>`; }).join('')}</div>
+      const on = s.id === st.id, open = on || stageOpen(p, s.id);          // the current stage is always open
+      return `<button data-st="${s.id}" class="${on ? 'on' : ''}${open ? '' : ' lock'}" ${open ? `onclick="go('home',{stage:'${s.id}'})"` : 'disabled'}><span>${s.e}</span><small>${d}/${us.length}</small>${stageOpt(p, s.id) ? '<small class="stopt">optional</small>' : ''}${open ? '' : '<i class="lk">🔒</i>'}</button>`; }).join('')}</div>
     <div class="sthead"><h2>${st.e} ${TT(st.en, st.luo)}</h2>
       ${due ? `<div class="day"><button class="due" onclick="startReview()">🔁 ${due}<small>to review</small></button></div>` : ''}</div>
     <div class="path">${units.map((u, n) => { const open = u.idx < 0 || unlocked(p, u), s = p.stars[u.id] || 0, now = u.idx === fr;
