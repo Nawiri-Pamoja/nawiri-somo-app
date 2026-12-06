@@ -120,7 +120,7 @@ function startSession(u, q) {
   /* a choice task left with no other choice (look-alikes left out, #116) is left out: never a bad picture */
   for (let i = q.length - 1; i >= 0; i--) if (q[i].t === 'pick' && pickSt(q[i]).opts.length < 2) q.splice(i, 1);
   stopSound(); if (!q.length) { toast('Nothing to practise here yet'); return; }
-  ses = {u, q, i: 0, right: 0, graded: 0, miss: {}, seen: {}, kept: 0, fast: 0}; go('ses');
+  ses = {u, q, i: 0, right: 0, graded: 0, miss: {}, seen: {}, kept: 0, fast: 0, ins: {}}; go('ses');
 }
 function exDone(ok, graded) {
   const ex = ses.q[ses.i]; clearTimeout(ses.timer);
@@ -150,12 +150,33 @@ const HINT = {book: '📖', part: '⏱️', meet: '👀 👂', pick: '👆', arr
 /* a wrong tap on a choice very soon after the options appeared looks like guessing (no 💧 bonus then, never a penalty);
    in the reading check every fast tap is noted for the adult's “maybe guessed” (issue #110) */
 function tapped(ok) { const fast = Date.now() - ses.t0 < SEEDS.fastMs; if (!ok && fast) ses.fast++; if (ses.chk) ses.q[ses.i].fast = fast; }
+/* Spoken instructions (issue #135, data_ins.js): the line for each kind of exercise. The first time a kind appears in a
+   session its line is played once, in the child's home language: learners of English (dir 'en') hear the Dholuo
+   recording, learners of Dholuo the English (recording or device voice). No recording in the home language → silent.
+   The hint symbol above the task plays it again. In the reading check only the part screens play (the task line, then
+   “Tap as many as you can.” for a timed part), so no instruction eats the child's time. */
+function insKey(ex) {
+  if (!ex) return null;
+  if (ex.t === 'pick') { const st = pickSt(ex), hear = st.a === 'a' || st.a === 'la';
+    return st.b === 'p' ? (hear ? 'tap_pic' : 'read_pic') : st.a === 'p' ? 'pic_word' : hear ? 'tap_word' : 'same'; }
+  if (ex.t === 'ch') return {first: 'first', cap: 'cap', name: 'cap_name', count: 'count'}[ex.kind] || null;
+  if (ex.t === 'write') return ex.lvl === 3 || ex.lvl === 'copy' ? 'write' : 'trace';
+  return {meet: 'meet', arr: 'order', match: 'match', say: 'say', lintro: 'letter', eintro: 'letter', type: 'type', kb: 'kb', q: 'question',
+    find: 'find', blend: 'blend', tf: 'tf', book: 'booklet'}[ex.t] || null;
+}
+const insHome = () => dir() === 'en' ? ['luo'] : ['en'];
+function insList(ex) {          // [[item, languages]] that can be played for this screen (empty = silent)
+  const ks = ex.t === 'part' ? [insKey(ses.q[ses.i + 1]), ex.secs ? 'check' : null] : [insKey(ex)];
+  return ks.map(k => k && I('ins_' + k)).filter(it => it && insCan(it, insHome()[0])).map(it => [it, insHome()]);
+}
+function insSay() { const l = insList(cur()); if (!l.length) return; stopSound(); insPlay(l); }
 function sesView(app) {
-  const ex = ses.q[ses.i];
+  const ex = ses.q[ses.i], ins = insList(ex), key = ex.t === 'part' ? 'part:' + ex.name : insKey(ex), hint = tone(HINT[ex.t] || '');
   if (ses.ti !== ses.i) { ses.ti = ses.i; ses.t0 = Date.now(); }
   app.innerHTML = `<div class="sx"><div class="sxtop"><button class="x" onclick="quitSession()" aria-label="Stop">✕</button>
-    <div class="bar">${ses.chk && ses.partEnd ? `<i class="tick" style="animation-duration:${Math.max(0, (ses.partEnd - Date.now()) / 1000)}s"></i>` : `<i style="width:${Math.round(100 * ses.i / ses.q.length)}%"></i>`}</div><span class="hint">${tone(HINT[ex.t] || '')}</span>${ses.chk ? '' : '<button class="km" onclick="kmOpen()" aria-label="Helpers">✎ Jokony</button>'}</div>
+    <div class="bar">${ses.chk && ses.partEnd ? `<i class="tick" style="animation-duration:${Math.max(0, (ses.partEnd - Date.now()) / 1000)}s"></i>` : `<i style="width:${Math.round(100 * ses.i / ses.q.length)}%"></i>`}</div>${ins.length ? `<button class="hint" onclick="insSay()" aria-label="What to do">${hint}</button>` : `<span class="hint">${hint}</span>`}${ses.chk ? '' : '<button class="km" onclick="kmOpen()" aria-label="Helpers">✎ Jokony</button>'}</div>
     <div id="exb" class="exb"></div></div>`;
+  if (ins.length && key && !ses.ins[key] && (!ses.chk || ex.t === 'part')) { ses.ins[key] = 1; insPlay(ins); }   // before the task: its own sounds wait
   EX[ex.t](ex, $('exb'));
 }
 /* Digits are taught in the NUM lessons of stage B (issue #26). Before a child has reached the NUM lesson of a number's
