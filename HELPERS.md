@@ -139,21 +139,27 @@ There are super-helpers for **Dholuo** and for **English**.
   (**✓ Good**) or record it again.
 - When others sent something, you see a small red dot on **⚙**, and **🔔 5 to check** in the helper area. Tap it:
   - a correction or a new word: **✓ Right**, **✗ Wrong**, or **✎ Correct is …** and write it right;
-  - a recording: listen, then **✓ Good** or **✗ Not good**; if several people recorded the same thing,
-    listen to all and tap **✓ This one** at the best;
+  - a recording: nothing plays by itself – tap **▶** to listen, then **✓ Good** or **✗ Not good**; if several
+    people recorded the same thing, listen to all and tap **✓ This one** at the best;
   - **⚠** under an entry is a hint from the computer (“very quiet”, “cut off?”, “very long”, “distorted”,
     “link or digits in the text”). Listen or read carefully. It can be wrong: if it is fine, tap **✓** as usual.
+  - **🚩 Not OK – to the admin** on every entry: for something rude, a joke, or not about your language. It never goes
+    into the app; the admin looks at it.
   - **Later** if you are not sure; **↶ undo** if you tapped wrong.
-  - a note from a helper: do what is needed (**✎ Fix it now**), then **✓ Done** – or **✗ Dismiss**. If it is not about
-    your language but about the app, tap **↪ To the admin**;
+    **A mistake is not a problem.** Before you send, ↶ undo takes an answer back. After sending, tell the admin: it can still be changed.
+  - a note from a helper is folded: tap **💬 A note from a helper – tap to read** to open it (you can also tap 🚩 without
+    reading it). Do what is needed (**✎ Fix it now**), then **✓ Done** – or **✗ Dismiss**. If it is not about your
+    language, or not OK, tap **🚩 Not OK – to the admin**;
 - At the end tap **📤 Send my answers**. With the next update the good things are in the app for everyone.
 - The key belongs to the **device**, not to a child's profile. Everything done in the helper area of this device
   counts as yours and goes into the app directly – so keep your PIN for yourself.
 - Your key is personal. Do not share it. If a device is lost, tell Nawiri Pamoja: the key can be switched off.
 
-- **Admin** (one person, at the moment Philipp): gets everything from “Something else”, and the notes passed on with
-  “↪ To the admin”. Things from “Something else” become GitHub issues by themselves; for passed-on notes the admin
-  taps **🐙 Make an issue** (with a comment or translation if needed), **✓ Done** or **✗ Dismiss**.
+- **Admin** (one person, at the moment Philipp): gets everything from “Something else”, and everything passed on with
+  “🚩 Not OK – to the admin”. Things from “Something else” become GitHub issues by themselves; for passed-on notes the admin
+  taps **🐙 Make an issue** (with a comment or translation if needed), **✓ Done** or **✗ Dismiss**. A passed-on
+  correction, word or recording the admin can only **✗ Remove** (or leave for **Later**): only a super-helper of that
+  language can put something into the app.
 - Pictures or something longer: e-mail **somo@nawiri-pamoja.org**.
 
 Erokamano ahinya!

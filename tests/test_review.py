@@ -186,3 +186,49 @@ def test_own_note_of_a_super_helper_is_seen(tmp_path):
     out = M.main(r, quiet=True)
     assert list(out['done'].values()) == ['seen']                       # her Dholuo note
     assert [i['id'] for i in out['queue'] if i['kind'] == 'note'] == ['ani_cat']   # the English one waits for the English super-helper
+
+
+def test_not_ok_to_the_admin_for_edits_words_and_recordings(tmp_path):
+    """Issue #148: 🚩 from the Dholuo super-helper → never live, out of the Dholuo list, in the admin's list. The admin
+    can only remove it (no); an admin's ok or fix is ignored. A forwarded note behaves as before."""
+    r = setup(tmp_path)
+    contrib(r, 'inbox', 'a.json', 'Prankster', 'd1', edits={'ani_dog': {'luo': 'rude word', 'at': 100}},
+            added=[{'en': 'mango juice', 'luo': 'a joke', 'at': 100}], audio={'ani_dog|luo': {'mime': 'audio/wav', 'ts': 100, 'data': WAV}})
+    p = r / 'contributions' / 'inbox' / 'a.json'; d = json.loads(p.read_text())
+    d['notes'] = [{'id': 'ani_cat', 'lang': 'luo', 'text': 'a rude note', 'at': 101}]; p.write_text(json.dumps(d))
+    q = ids(M.main(r, quiet=True)['queue'])
+    edit, word, rec, note = q['edit:ani_dog'][0], q['word:mango juice'][0], q['audio:ani_dog|luo'][0], [v for k, v in q.items() if k.startswith('note:')][0][0]
+    fwd = [{'c': c, 'a': 'fwd', 'at': 500} for c in (edit, word, rec, note)]
+    contrib(r, 'inbox', 'b.json', 'Achieng', 'd2', role={'name': 'Achieng', 'langs': ['luo']}, decisions=fwd)
+    out = M.main(r, quiet=True)
+    assert out['live'] == {} and out['rejected'] == []
+    assert sorted((i['q'].split('|')[0] if i['kind'] == 'note' else i['q'], i['lang'], i['opts'][0].get('fwd')) for i in out['queue']) == [
+        ('audio:ani_dog|luo', 'admin', 'Achieng'), ('edit:ani_dog', 'admin', 'Achieng'), ('note:ani_cat', 'admin', 'Achieng'), ('word:mango juice', 'admin', 'Achieng')]
+    assert len(list((r / 'review' / 'audio').iterdir())) == 1          # the admin can still listen to it
+    assert 'rude word' not in (r / 'src' / 'data_community.js').read_text() and not (r / 'audio' / 'luo' / 'ani_dog.wav').exists()
+    # the admin (en + admin) tries to approve and correct: ignored, still waiting for the admin, not live
+    contrib(r, 'inbox', 'c.json', 'Philipp', 'd3', role={'name': 'Philipp', 'langs': ['en', 'admin']},
+            decisions=[{'c': edit, 'a': 'ok', 'at': 600}, {'c': word, 'a': 'fix', 'v': 'pi maembe', 'at': 600}, {'c': rec, 'a': 'ok', 'at': 600}])
+    out = M.main(r, quiet=True)
+    assert out['live'] == {} and out['rejected'] == []
+    assert sorted(i['q'] for i in out['queue'] if i['lang'] == 'admin' and i['kind'] != 'note') == ['audio:ani_dog|luo', 'edit:ani_dog', 'word:mango juice']
+    # the admin removes them (a later answer wins)
+    contrib(r, 'inbox', 'e.json', 'Philipp', 'd3', role={'name': 'Philipp', 'langs': ['en', 'admin']},
+            decisions=[{'c': c, 'a': 'no', 'at': 700} for c in (edit, word, rec)])
+    out = M.main(r, quiet=True)
+    assert out['live'] == {} and sorted(cd['c'] for cd, _ in out['rejected']) == sorted([edit, word, rec])
+    assert [i['kind'] for i in out['queue']] == ['note'] and not list((r / 'review' / 'audio').iterdir())
+
+def test_admin_cannot_remove_what_was_not_passed_on(tmp_path):
+    """Issue #148: an admin's ✗ only counts for a forwarded suggestion; the Dholuo super-helper can still decide later."""
+    r = setup(tmp_path)
+    contrib(r, 'inbox', 'a.json', 'Mary', 'd1', edits={'ani_dog': {'luo': 'guok', 'at': 100}})
+    dog = ids(M.main(r, quiet=True)['queue'])['edit:ani_dog'][0]
+    contrib(r, 'inbox', 'b.json', 'Philipp', 'd3', role={'name': 'Philipp', 'langs': ['en', 'admin']}, decisions=[{'c': dog, 'a': 'no', 'at': 500}])
+    out = M.main(r, quiet=True)
+    assert [(i['q'], i['lang']) for i in out['queue']] == [('edit:ani_dog', 'luo')] and out['rejected'] == []
+    # a 🚩 by mistake, then ✓ after sending: the newer answer of the Dholuo super-helper wins
+    contrib(r, 'inbox', 'c.json', 'Achieng', 'd2', role={'name': 'Achieng', 'langs': ['luo']}, decisions=[{'c': dog, 'a': 'fwd', 'at': 400}])
+    contrib(r, 'inbox', 'e.json', 'Achieng', 'd2', role={'name': 'Achieng', 'langs': ['luo']}, decisions=[{'c': dog, 'a': 'ok', 'at': 900}])
+    out = M.main(r, quiet=True)
+    assert ('edit', 'ani_dog') in out['live'] and out['queue'] == [] and out['rejected'] == []

@@ -178,7 +178,7 @@ VIEWS.outbox = app => {
     sec('🎙️ Recordings', o.audio.map(a => { const [id, lang] = a.k.split('|'), it = I(id); return row(it && it.pic, esc(it ? sayText(it, lang) : id), langName(lang) + ' · ' + new Date(a.ts).toLocaleDateString(),
       `<button class="spk sm" onclick="playAudio('${id}','${lang}')">▶</button>` + x('audio', a.k)); })) +
     sec('💬 Notes', o.notes.map(t => { const it = t.id && I(t.id); return row(it ? it.pic : '💬', esc(t.text), (it ? esc(it.en) + ' · ' : '') + 'for ' + langName(t.lang), x('note', t.at)); })) +
-    sec('🔔 Your review answers', o.dec.map(d => row({ok: '✓', fix: '✎', fwd: '↪', issue: '🐙'}[d.a] || '✗', {ok: 'right / good / done', fix: esc(d.v), fwd: 'passed on to the admin', issue: 'make a GitHub issue' + (d.v ? ': ' + esc(d.v) : '')}[d.a] || 'wrong / not good / dismissed', '', x('dec', d.c)))) +
+    sec('🔔 Your review answers', o.dec.map(d => row({ok: '✓', fix: '✎', fwd: '🚩', issue: '🐙'}[d.a] || '✗', {ok: 'right / good / done', fix: esc(d.v), fwd: 'passed on to the admin', issue: 'make a GitHub issue' + (d.v ? ': ' + esc(d.v) : '')}[d.a] || 'wrong / not good / dismissed', '', x('dec', d.c)))) +
     (n ? `<button class="btn wide" onclick="sendAll()">📤 Send ${n === 1 ? 'it' : 'all ' + n}</button><p class="note c">Not sure yet? Just leave it here and send later – nothing is lost.</p>` : '');
 };
 
@@ -265,14 +265,14 @@ async function refreshQueue() {
 }
 function playUrl(u) { return new Promise(res => { try { if (curAudio) curAudio.pause(); const a = new Audio(u); curAudio = a; a.onended = a.onerror = () => res(true); a.play().catch(() => res(false)); } catch (e) { res(false); } }); }
 function revAnswer(kind, arg) {
-  const item = (REVQ || []).find(i => i.q === ctx.q); if (!item) return; const at = Date.now();
+  const item = (REVQ || []).find(i => i.q === ctx.q && i.lang === ctx.ql); if (!item) return; const at = Date.now();
   item.opts.forEach(o => S.rev.ans[o.c] = {a: 'no', at});
   if (kind === 'pick') S.rev.ans[arg] = {a: 'ok', at};
   if (kind === 'fix') { const v = String(arg || '').trim().slice(0, 300); if (!v) return; S.rev.ans[item.opts[item.opts.length - 1].c] = {a: 'fix', v, at}; }
-  if (kind === 'fwd') S.rev.ans[item.opts[0].c] = {a: 'fwd', at};
+  if (kind === 'fwd') item.opts.forEach(o => S.rev.ans[o.c] = {a: 'fwd', at});   // 🚩 Not OK: every suggestion of the item goes to the admin (#148)
   if (kind === 'issue') S.rev.ans[item.opts[0].c] = {a: 'issue', v: String(arg || '').trim().slice(0, 1000), at};
-  if (kind === 'fwd' || kind === 'issue') toast(kind === 'fwd' ? '↪ Goes to the admin with your next “Send”' : '🐙 Becomes an issue with your next “Send”');
-  save(); ctx.fix = false; ctx.iss = false; stopSound(); render();
+  if (kind === 'fwd' || kind === 'issue') toast(kind === 'fwd' ? '🚩 Goes to the admin with your next “Send”' : '🐙 Becomes an issue with your next “Send”');
+  save(); ctx.fix = false; ctx.iss = false; ctx.open = null; stopSound(); render();
 }
 function revUndo() { const last = Object.keys(S.rev.ans).filter(c => !S.rev.sent[c]).sort((a, b) => S.rev.ans[b].at - S.rev.ans[a].at)[0]; if (!last) return;
   const at = S.rev.ans[last].at; Object.keys(S.rev.ans).forEach(c => { if (S.rev.ans[c].at === at && !S.rev.sent[c]) delete S.rev.ans[c]; }); save(); render(); }
@@ -283,35 +283,40 @@ VIEWS.rev = app => {
   if (REVQ === null) { app.innerHTML = back + `<div class="card"><div class="pic lg">📶</div><p>Connect to the internet to see what others sent.</p></div>`; return; }
   if (!it) { app.innerHTML = back + `<div class="card"><div class="pic lg">🎉</div><div class="tt">All checked. Erokamano!</div>
       ${unsent ? `<p>${unsent} answers are ready. Send them now, so the good things go into the app.</p><button class="btn wide" onclick="sendAll()">📤 Send my answers</button>` : '<p class="note">New things appear here when helpers send them.</p>'}</div>`; return; }
-  ctx.q = it.q;
+  ctx.q = it.q; ctx.ql = it.lang;
   const base = it.id ? I(it.id) : null, o0 = it.opts[0], many = it.opts.length > 1, when = t => t ? new Date(t).toLocaleDateString() : '';
   const pic = emo((base && base.pic) || o0.pic || '⭐', base), en = esc((base && base.en) || o0.en || it.id);
+  // Issue #148: nothing plays by itself here (▶ only), notes are folded, and 🚩 passes any item on to the admin.
+  // A forwarded edit, word or recording in the admin's list (gone) can only be removed: only a super-helper of its language makes it live.
+  const adm = it.lang === 'admin', gone = adm && it.kind !== 'note';
+  const later = `<button class="btn alt" onclick="ctx.skip=(ctx.skip||[]).concat(ctx.q);render()">Later ›</button>`;
+  const flag = adm ? '' : `<button class="btn alt" onclick="revAnswer('fwd')">🚩 Not OK – to the admin</button>`;
+  const btns = gone ? `<div class="row3"><button class="btn warn" onclick="revAnswer('none')">✗ Remove</button>${later}</div>` : '';
   let body = '';
   if (it.kind === 'note') {
-    const lesson = o0.unit && PATH.find(u => u.id === o0.unit), adm = it.lang === 'admin';
-    body = `<p class="note">${adm ? (o0.fwd ? 'Passed on to you by ' + esc(o0.fwd) + '.' : 'Feedback for the admin.') + ' Make a GitHub issue of it, or mark it done.' : 'A note from a helper' + (lesson ? ' in the lesson “' + esc(lesson.en) + '”' : '') + '. Do what is needed, then tap “Done”. Not about ' + langName(it.lang) + '? Pass it on to the admin.'}</p>
+    const lesson = o0.unit && PATH.find(u => u.id === o0.unit), open = ctx.open === it.q;
+    body = `<p class="note">${adm ? (o0.fwd ? 'Passed on to you by ' + esc(o0.fwd) + '.' : 'Feedback for the admin.') + ' Make a GitHub issue of it, or mark it done.' : (open && lesson ? 'In the lesson “' + esc(lesson.en) + '”. ' : '') + 'Do what is needed, then tap “Done”. Not about ' + langName(it.lang) + ', or not OK? 🚩 to the admin.'}</p>
       ${base ? `<div class="card"><div class="pic lg">${pic}</div><div class="tt">${en}</div><div class="nt">${esc(luoOf(base))}</div>${hasAudio(base.id, 'en') || hasAudio(base.id, 'luo') ? `<button class="chip" onclick="playAudio('${base.id}','luo')">▶ Dholuo</button> <button class="chip" onclick="playAudio('${base.id}','en')">▶ English</button>` : ''}</div>` : ''}
-      ${it.opts.map(o => `<div class="ropt"><span class="rtx"><b>💬 ${esc(o.text)}</b><small>${esc(o.by || '?')} · ${when(o.at)}${o.ctx ? ' · ' + esc(o.ctx) : ''}</small></span></div>`).join('')}
+      ${open ? it.opts.map(o => `<div class="ropt"><span class="rtx"><b>💬 ${esc(o.text)}</b><small>${esc(o.by || '?')} · ${when(o.at)}${o.ctx ? ' · ' + esc(o.ctx) : ''}</small></span></div>`).join('') : `<button class="ropt fbit rfold" onclick="ctx.open=ctx.q;render()"><span class="rtx">💬 A note from a helper – tap to read</span></button>`}
       ${adm && ctx.iss ? `<div class="card"><label class="note">Your comment for the issue (optional, e.g. a translation):</label><textarea id="riss" rows="3"></textarea><button id="rissgo" class="btn wide" onclick="revAnswer('issue',$('riss').value)">🐙 Make the issue</button></div>` : ''}
-      <div class="row3">${adm ? (ctx.iss ? '' : `<button class="btn" onclick="ctx.iss=true;render()">🐙 Make an issue</button>`) : base ? `<button class="btn alt" onclick="openEdit('${base.id}')">✎ Fix it now</button>` : ''}<button class="btn ${adm ? 'alt' : ''}" onclick="revAnswer('pick','${o0.c}')">✓ Done</button><button class="btn warn" onclick="revAnswer('none')">✗ Dismiss</button>${adm ? '' : `<button class="btn alt" onclick="revAnswer('fwd')">↪ To the admin</button>`}<button class="btn alt" onclick="ctx.skip=(ctx.skip||[]).concat(ctx.q);render()">Later ›</button></div>`;
+      <div class="row3">${adm ? (ctx.iss ? '' : `<button class="btn" onclick="ctx.iss=true;render()">🐙 Make an issue</button>`) : base ? `<button class="btn alt" onclick="openEdit('${base.id}')">✎ Fix it now</button>` : ''}<button class="btn ${adm ? 'alt' : ''}" onclick="revAnswer('pick','${o0.c}')">✓ Done</button><button class="btn warn" onclick="revAnswer('none')">✗ Dismiss</button>${flag}${later}</div>`;
   } else if (it.kind === 'audio') {
-    const text = base ? (it.lang === 'en' ? base.en : luoOf(base)) : it.id;
-    body = `<p class="note">${many ? 'Several recordings – which one sounds right and clear?' : 'Is this recording right and clear?'}</p>
-      <div class="card"><div class="pic lg">${pic}</div><div class="tt">${esc(text)}</div>${it.now ? `<button class="chip" onclick="playAudio('${it.id}','${it.lang}')">▶ the one in the app now</button>` : ''}</div>
+    const al = it.q.split('|')[1] || it.lang, text = base ? (al === 'en' ? base.en : luoOf(base)) : it.id;   // the recording's language (also in the admin's list)
+    body = `<p class="note">${gone ? 'Passed on as not OK.' : many ? 'Several recordings – which one sounds right and clear?' : 'Is this recording right and clear?'}</p>
+      <div class="card"><div class="pic lg">${pic}</div><div class="tt">${esc(text)}</div>${it.now ? `<button class="chip" onclick="playAudio('${it.id}','${al}')">▶ the one in the app now</button>` : ''}</div>
       ${it.opts.map((o, n) => `<div class="ropt"><button class="bigspk sm" onclick="playUrl('${o.url}')">▶</button><span class="rby">${many ? '<b>' + 'ABCDEFGH'[n] + '</b> · ' : ''}${esc(o.by || '?')} · ${when(o.at)}${revWarn(o)}</span>
-        <button class="btn" onclick="revAnswer('pick','${o.c}')">✓ ${many ? 'This one' : 'Good'}</button></div>`).join('')}
-      <div class="row3"><button class="btn warn" onclick="revAnswer('none')">✗ ${many ? 'None of them' : 'Not good'}</button><button class="btn alt" onclick="ctx.skip=(ctx.skip||[]).concat(ctx.q);render()">Later ›</button></div>`;
+        ${gone ? '' : `<button class="btn" onclick="revAnswer('pick','${o.c}')">✓ ${many ? 'This one' : 'Good'}</button>`}</div>`).join('')}
+      ${btns || `<div class="row3"><button class="btn warn" onclick="revAnswer('none')">✗ ${many ? 'None of them' : 'Not good'}</button>${flag}${later}</div>`}`;
   } else {
     const now = it.kind === 'edit' ? (it.now || (base ? luoOf(base) : '')) : '';
-    body = `<p class="note">${it.kind === 'word' ? 'A new word for the app. Is the Dholuo right?' : many ? 'Helpers suggest different Dholuo. Which one is right?' : o0.luo === now ? 'A helper says this Dholuo is right. Is it?' : 'A helper suggests a change. Is it right?'}</p>
+    body = `<p class="note">${gone ? 'Passed on as not OK.' : it.kind === 'word' ? 'A new word for the app. Is the Dholuo right?' : many ? 'Helpers suggest different Dholuo. Which one is right?' : o0.luo === now ? 'A helper says this Dholuo is right. Is it?' : 'A helper suggests a change. Is it right?'}</p>
       <div class="card"><div class="pic lg">${pic}</div><div class="tt">${en}</div>${now ? `<p class="note">In the app now: <b class="luo">${esc(now)}</b></p>` : ''}</div>
       ${it.opts.map(o => `<div class="ropt"><span class="rtx"><b class="luo">${esc(o.luo)}</b><small>${esc(o.by || '?')} · ${when(o.at)}${o.note ? ' · “' + esc(o.note) + '”' : ''}</small>${revWarn(o)}</span>
-        <button class="btn" onclick="revAnswer('pick','${o.c}')">✓ ${many ? 'This one' : 'Right'}</button></div>`).join('')}
-      ${ctx.fix ? `<div class="card"><label class="note">Correct is:</label><input id="rfix" value="${esc(it.opts[it.opts.length - 1].luo)}" onkeydown="if(event.key==='Enter')revAnswer('fix',this.value)"><button class="btn wide" onclick="revAnswer('fix',$('rfix').value)">✓ Save</button></div>` : ''}
-      <div class="row3"><button class="btn warn" onclick="revAnswer('none')">✗ ${many ? 'None' : 'Wrong'}</button><button class="btn alt" onclick="ctx.fix=true;render();setTimeout(()=>{try{$('rfix').focus()}catch(e){}},50)">✎ Correct is …</button><button class="btn alt" onclick="ctx.skip=(ctx.skip||[]).concat(ctx.q);render()">Later ›</button></div>`;
+        ${gone ? '' : `<button class="btn" onclick="revAnswer('pick','${o.c}')">✓ ${many ? 'This one' : 'Right'}</button>`}</div>`).join('')}
+      ${ctx.fix && !gone ? `<div class="card"><label class="note">Correct is:</label><input id="rfix" value="${esc(it.opts[it.opts.length - 1].luo)}" onkeydown="if(event.key==='Enter')revAnswer('fix',this.value)"><button class="btn wide" onclick="revAnswer('fix',$('rfix').value)">✓ Save</button></div>` : ''}
+      ${btns || `<div class="row3"><button class="btn warn" onclick="revAnswer('none')">✗ ${many ? 'None' : 'Wrong'}</button><button class="btn alt" onclick="ctx.fix=true;render();setTimeout(()=>{try{$('rfix').focus()}catch(e){}},50)">✎ Correct is …</button>${flag}${later}</div>`}`;
   }
-  app.innerHTML = back + `<p class="note c">${it.lang === 'admin' ? 'Admin' : langName(it.lang)} · ${items.length} to check</p>` + body;
-  if (it.kind === 'audio' && ctx.played !== it.q) { ctx.played = it.q; setTimeout(() => playUrl(it.opts[0].url), 300); }
+  app.innerHTML = back + `<p class="note c">${adm ? 'Admin' : langName(it.lang)} · ${items.length} to check</p>` + body;
 };
 
 /* ---------- start ---------- */
