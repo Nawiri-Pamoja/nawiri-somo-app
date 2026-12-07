@@ -49,8 +49,11 @@ jobs:
           BASH_MAX_TIMEOUT_MS: '900000'
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          # Model: Opus for everything, Fable for the tracing board (issues labelled `writing`; Philipp, 7 Dec 2026:
+          # that code is the hardest and must work well). A comment on a pull request always runs on Opus.
+          # To go back to one model, replace the expression with its name. Fable can bill usage credits on some plans.
           claude_args: |
-            --model claude-opus-5-5
+            --model ${{ contains(github.event.issue.labels.*.name, 'writing') && 'claude-fable-5-2' || 'claude-opus-5-5' }}
             --effort high
             --max-turns 100
             --allowedTools "Bash(python3 build.py),Bash(python3 build.py:*),Bash(python -m pytest:*),Bash(node worker/test_worker.mjs),Bash(git diff:*),Bash(git status:*),Bash(git log:*)"
