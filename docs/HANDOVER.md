@@ -274,7 +274,8 @@ MD/                  Philipp's private notes, git-ignored
   “Hear a syllable, tap it” in a letter lesson (`pick` `la>n`, `sylPicks()` in app_write.js, issue #160) offers only
   syllables made of the letters the child knows (`min(4, their number)`, never filled up from other syllables: the
   task's `only` flag in `pickSt()`); fewer than 2 such syllables → no such task (lesson m keeps its blend task, lesson o
-  gets *ma* / *mo*).
+  gets *ma* / *mo*). A letter with one syllable only (lesson o: *mo*) is not asked twice with the same cards: its second
+  task asks the other known syllable (*ma*), so the child has to listen (#169, decided by Philipp, 7 Dec 2026).
   In a letter lesson a new picture word is **read first, then shown and heard** (`wordDrills()`, issue #161, decided by
   Philipp): `pick` `n>p` (the word alone, silent until the answer, 3 pictures), then `meet`, then `arr`, so the child
   decodes instead of remembering. A wrong answer on this first reading (task flag `first`) costs no star: `exDone()` does

@@ -227,12 +227,16 @@ function wordDrills(words, q, n, pics) {   // pics: the pictures to choose from 
   });
 }
 /* hear a syllable, tap it (#160): the choices are only syllables made of letters the child knows, never filled up from
-   other syllables (min(4, their number)); fewer than 2 → no such task (lesson m keeps only its blend task) */
+   other syllables (min(4, their number)); fewer than 2 → no such task (lesson m keeps only its blend task).
+   A letter with one syllable only (lesson o: mo) is not asked again with the same cards: once the lesson has asked
+   it, the other known syllables are asked (ma), so the child has to listen (#169) */
 function sylPicks(l, cons, vow, n, q) {
   if (!canSyl() || !cons.length || !vow.length) return;
   const sy = [].concat(...cons.map(c => vow.map(v => sylItem(c + v)))).filter(Boolean);
   if (sy.length < 2) return;
-  shuffle(sy.filter(s => LG(s.luo).includes(l))).slice(0, n).forEach(s => q.push(Object.assign(pk(s, 'la>n', sy, Math.min(4, sy.length)), {only: true})));
+  let own = sy.filter(s => LG(s.luo).includes(l));
+  if (own.length === 1 && q.some(ex => ex.t === 'pick' && ex.mode === 'la>n' && ex.it === own[0])) own = sy.filter(s => s !== own[0]);
+  shuffle(own).slice(0, n).forEach(s => q.push(Object.assign(pk(s, 'la>n', sy, Math.min(4, sy.length)), {only: true})));
 }
 function letterSession(u) {
   const l = u.l, known = u.known, q = [], vow = known.filter(isV), cons = known.filter(k => !isV(k));
