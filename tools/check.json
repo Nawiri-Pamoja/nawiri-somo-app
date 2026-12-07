@@ -1,0 +1,10 @@
+{
+  "about": "Automatic checks of recordings (issue #78). The one source of these numbers: tools/merge_contributions.py checks every sent recording with them (ffmpeg, the final word), build.py injects them into the app as CHECK for the quick check right after recording (#136). quiet: dB, the loudest moment of the original below this = almost no voice. short: s of voice after cutting the silence (a syllable is short: keep it low). long: s of voice, longer = probably talking before or after (letter: ids starting with one of letterIds; word: wordIds or a topic code of WORD_BLOCKS in src/data_words.js; other: everything else). full: |sample| (16 bit) at or above this = full scale (99 %). clipped: share of full-scale samples in the original, more = distorted, phone too close. Measured on the recordings in contributions/ (Dec 2026): none of them is flagged. Synthetic examples: tests/test_checks.py.",
+  "quiet": -35.0,
+  "short": 0.25,
+  "long": {"letter": 4.0, "word": 8.0, "other": 20.0},
+  "full": 32440,
+  "clipped": 0.002,
+  "letterIds": ["syl", "lt", "abc"],
+  "wordIds": ["pl", "tr", "cvc", "own", "sw", "name"]
+}

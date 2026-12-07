@@ -475,10 +475,59 @@ async function startRec(id, lang) {
     const r = {mr, stream, id, lang, state: 'recording', blob: null, timer: null, discard: false, fromQueue: view === 'recorder' && !$('modal')};
     mr.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
     mr.onstop = () => { stream.getTracks().forEach(t => t.stop()); clearTimeout(r.timer); if (r.discard || rec !== r) return;
-      r.blob = new Blob(chunks, {type: mr.mimeType || mime || 'audio/webm'}); r.state = 'pending'; refreshRec(); playBlob(r.blob); };
+      r.blob = new Blob(chunks, {type: mr.mimeType || mime || 'audio/webm'}); r.state = 'pending'; refreshRec(); recPlayBack(r.blob); recCheck(r); };
     r.timer = setTimeout(() => { if (mr.state === 'recording') mr.stop(); }, 15000); rec = r; mr.start(); refreshRec();
   } catch (e) { toast('Please allow the microphone'); }
 }
+/* Listen back by itself (#136): one's own new clip plays once, a tap anywhere stops it. Only this clip: the review list
+   never plays other helpers' clips by themselves (#148). */
+let recAuto = null;
+function recPlayBack(blob) { const p = playBlob(blob), a = recAuto = curAudio; p.then(() => { if (recAuto === a) recAuto = null; }); }
+['pointerdown', 'touchstart', 'keydown'].forEach(e => document.addEventListener(e, () => { const a = recAuto; recAuto = null; if (a) try { a.pause(); } catch (x) {} }, {capture: true, passive: true}));
+/* Quick check right after recording (#136), on the device and offline: the server's rules (audio_flags() in
+   tools/merge_contributions.py) with the same numbers (CHECK = tools/check.json, injected by build.py), measured with
+   Web Audio. A hint only: never blocks; the server check (ffmpeg) stays the final word. One clip at a time, nothing
+   decoded is kept; a format Web Audio cannot decode gives no hint (as before). */
+let recChk = Promise.resolve();
+function clipLong(id) { const pre = id.split('_')[0], t = TOPICS[pre];
+  return CHECK.long[CHECK.letterIds.includes(pre) ? 'letter' : CHECK.wordIds.includes(pre) || (t && t.kind === 'w') ? 'word' : 'other']; }
+function clipFlags(m, id) {
+  if (!m) return [];
+  if (m.peak < CHECK.quiet) return ['quiet'];                    // nothing else matters then
+  const f = m.dur < CHECK.short ? ['short'] : [];
+  if (m.dur > clipLong(id)) f.push('long');
+  if (m.clip >= CHECK.clipped) f.push('clipped');
+  return f;
+}
+async function clipMeasure(blob) {   // {peak: dB of the loudest sample, clip: share of full-scale samples, dur: s of voice} or null
+  const AC = window.OfflineAudioContext || window.webkitOfflineAudioContext; if (!AC || !blob) return null;
+  try {
+    const raw = await new Response(blob).arrayBuffer(), ac = new AC(1, 1, 48000);
+    const ab = await new Promise((res, rej) => { const q = ac.decodeAudioData(raw, res, rej); if (q && q.catch) q.catch(rej); });
+    const n = ab.length, k = ab.numberOfChannels, sr = ab.sampleRate; if (!n) return {peak: -99, clip: 0, dur: 0};
+    let x = ab.getChannelData(0);
+    if (k > 1) { const m = new Float32Array(n); for (let c = 0; c < k; c++) { const d = ab.getChannelData(c); for (let i = 0; i < n; i++) m[i] += d[i] / k; } x = m; }
+    const full = CHECK.full / 32768; let top = 0, cl = 0;
+    for (let i = 0; i < n; i++) { const v = x[i] < 0 ? -x[i] : x[i]; if (v > top) top = v; if (v >= full) cl++; }
+    const peak = top ? 20 * Math.log10(top) : -99, gain = Math.pow(10, Math.min(30, -3 - peak) / 20);
+    // seconds of voice as the server trims it: high-pass 70 Hz, the same gain, silence below -40 dB cut at both ends
+    // (rms over 20 ms, 40 ms of voice needed to start), in 10 ms steps
+    const hop = Math.round(sr / 100), nb = Math.floor(n / hop), e = new Float32Array(nb), a = 1 / (1 + 2 * Math.PI * 70 / sr);
+    let py = 0, px = 0;
+    for (let b = 0, i = 0; b < nb; b++) { let s = 0; for (let j = 0; j < hop; j++, i++) { py = a * (py + x[i] - px); px = x[i]; s += py * py; } e[b] = s / hop; }
+    const thr = Math.pow(Math.pow(10, -40 / 20) / gain, 2), on = b => b + 1 < nb ? (e[b] + e[b + 1]) / 2 > thr : e[b] > thr,
+      run = b => on(b) && on(b + 1) && on(b + 2) && on(b + 3);
+    let s0 = -1, s1 = -1; for (let b = 0; b + 3 < nb; b++) if (run(b)) { s0 = b; break; }
+    if (s0 >= 0) for (let b = nb - 4; b >= s0; b--) if (run(b)) { s1 = b + 4; break; }
+    return {peak: Math.round(peak * 10) / 10, clip: cl / n, dur: s0 < 0 ? 0 : (s1 - s0) * hop / sr};
+  } catch (e) { return null; }
+}
+async function recCheck(r) {
+  const m = await (recChk = recChk.then(() => rec === r ? clipMeasure(r.blob) : null));
+  if (rec !== r || r.state !== 'pending') return;
+  r.warn = clipFlags(m, r.id); if (r.warn.length) refreshRec();
+}
+const recWarnText = w => { const t = w.map(x => REVWARN[x].split(' – ')[0]).join(' · '); return '⚠ ' + t.charAt(0).toUpperCase() + t.slice(1) + (/\?$/.test(t) ? ' Record again?' : ' – record again?'); };
 function stopRec() { if (rec && rec.mr.state === 'recording') rec.mr.stop(); }
 function cancelRec() { if (!rec) return; rec.discard = true; clearTimeout(rec.timer); try { if (rec.mr.state === 'recording') rec.mr.stop(); } catch (e) {} try { rec.stream.getTracks().forEach(t => t.stop()); } catch (e) {} rec = null; }
 async function keepRec() {
@@ -491,13 +540,14 @@ async function delAudio(id, lang) { try { await DB.del(id + '|' + lang); } catch
 function recRow(id, lang) {
   const st = rec && rec.id === id && rec.lang === lang ? rec.state : 'idle', has = hasAudio(id, lang);
   if (st === 'recording') return `<button class="btn warn sm" onclick="stopRec()">■ Stop</button><span class="note">recording…</span>`;
+  if (st === 'pending' && rec.warn && rec.warn.length) return `<p class="recwarn">${esc(recWarnText(rec.warn))}</p><button class="btn" onclick="startRec('${id}','${lang}')">↻ Again</button><button class="btn sm alt" onclick="playBlob(rec.blob)">▶ Listen</button><button class="small-link keepany" onclick="keepRec()">Keep anyway</button>`;
   if (st === 'pending') return `<button class="btn sm alt" onclick="playBlob(rec.blob)">▶ Listen</button><button class="btn sm" onclick="keepRec()">✓ Keep</button><button class="btn sm alt" onclick="startRec('${id}','${lang}')">↻ Again</button>`;
   return `<button class="btn sm" onclick="startRec('${id}','${lang}')">● ${has ? 'Record again' : 'Record'}</button>` + (has ? `<button class="btn sm alt" onclick="playAudio('${id}','${lang}')">▶</button>` : '') +
     (haveLocal.has(id + '|' + lang) ? `<button class="btn sm alt" onclick="delAudio('${id}','${lang}')">🗑</button>` : '');
 }
 function recBox(id) { return ['luo', 'en'].filter(l => l === 'luo' || I(id).en).map(l => `<div class="recline"><b>${l === 'luo' ? 'Dholuo' : 'English'}</b>${recRow(id, l)}</div>`).join(''); }
 function refreshRec() { const b = $('recbox'); if (b && curEditId) b.innerHTML = recBox(curEditId); if (view === 'recorder' && !$('modal')) render(); }
-const RSCOPES = [['path', 'In lesson order'], ['syl', 'Sounds'], ['w', 'Words'], ['p', 'Phrases'], ['s', 'Sentences'], ['g', 'Built sentences, letters, names'], ['abc', 'English letters'], ['sw', 'Little words'], ['ins', 'Instructions']];
+const RSCOPES = [['plan', '📋 Plan'], ['path', 'In lesson order'], ['syl', 'Sounds'], ['w', 'Words'], ['p', 'Phrases'], ['s', 'Sentences'], ['g', 'Built sentences, letters, names'], ['abc', 'English letters'], ['sw', 'Little words'], ['ins', 'Instructions']];
 const NUMID = ['num_zero', 'num_one', 'num_two', 'num_three', 'num_four', 'num_five', 'num_six', 'num_seven', 'num_eight', 'num_nine'];
 function lessonOrder(lang) {          // the order in which children meet things: record from the top
   const out = [], seen = new Set(), add = id => { if (id && ITEMS[id] && !seen.has(id)) { seen.add(id); out.push(ITEMS[id]); } };
@@ -519,25 +569,81 @@ function lessonOrder(lang) {          // the order in which children meet things
   ['w', 'p', 's', 'g', 'sw', 'abc'].forEach(k => (KIND[k] || []).forEach(it => add(it.id)));
   return out;
 }
+/* The recording plan (#136, Dholuo only): the blocks in the order the Dholuo super-helper records them (her list in
+   Todoist). Reordering, adding or splitting a block is a change to this table only: e icon, en name, items() the entries
+   in their order inside the block. An entry already in an earlier block is left out of later ones, so the last block
+   simply takes everything in lesson order. Entries without Dholuo text are left out, except instructions (she writes
+   them first, ✎). An empty block is not shown. */
+const RPLAN = [
+  {e: '🔤', en: 'Sounds', items: () => KIND.syl},                       // the syllables and vowels of stage B: children learn to read with them
+  {e: '🗣️', en: 'Instructions', items: () => ['ins_animal', 'ins_name', 'ins_way_new', 'ins_way_read', 'ins_way_luo'].map(id => ITEMS[id]).concat(KIND.ins || [])},   // the start screens first (until then: English there)
+  {e: '👂', en: 'First words', items: () => planUnits(u => u.stage === 'A')},
+  {e: '✏️', en: 'Reading words', items: planReadWords},                  // key word and picture words of each letter lesson of stage B
+  {e: '📖', en: 'Booklets', items: () => planUnits(u => u.stage === 'B' && u.kind === 'BK')},
+  {e: '🎙️', en: 'Everything else', items: () => lessonOrder('luo')}
+];
+const planUnits = f => [].concat(...PATH.filter(f).map(u => (u.ids || []).map(id => ITEMS[id])));
+function planReadWords() { const out = [];
+  PATH.forEach(u => { if (u.stage !== 'B' || u.kind !== 'LT') return; out.push(ITEMS[KEYW[u.l]]);
+    out.push(...decWords(u.known, true).filter(it => LG(luoOf(it)).includes(u.l)).sort((a, b) => luoOf(a).length - luoOf(b).length)); });
+  return out;
+}
+let planMemo = null;
+function planBlocks() {          // [{e, en, items}] + at: id → block; computed again only when entries or texts change
+  const key = Object.keys(ITEMS).length + ':' + Object.keys(S.edits).length + ':' + S.added.length;
+  if (planMemo && planMemo.key === key) return planMemo;
+  const seen = new Set(), at = new Map(), B = [];
+  RPLAN.forEach(r => { const items = r.items().filter(it => it && !seen.has(it.id) && (it.kind === 'ins' || luoOf(it)) && seen.add(it.id));
+    if (items.length) { items.forEach(it => at.set(it.id, B.length)); B.push({e: r.e, en: r.en, items}); } });
+  return planMemo = {key, B, at};
+}
+function planDone(P) {           // recorded entries per block: one pass over what is recorded (this device + published), not per entry
+  const n = P.B.map(() => 0), seen = new Set(), one = id => { if (seen.has(id)) return; seen.add(id); const i = P.at.get(id); if (i !== undefined) n[i]++; };
+  haveLocal.forEach(k => { const j = k.lastIndexOf('|'); if (k.slice(j + 1) === 'luo') one(k.slice(0, j)); });
+  Object.keys(hosted.luo || {}).forEach(one);
+  return n;
+}
+const planBar = (d, n) => `<span class="pbar"><i style="width:${n ? Math.round(100 * d / n) : 0}%"></i></span>`;
+function planGo() { const P = planBlocks(), n = planDone(P), i = P.B.findIndex((b, j) => n[j] < b.items.length); go('recorder', {lang: 'luo', sc: 'plan', blk: i < 0 ? 0 : i}); }
+function planView(app, chips) {
+  const P = planBlocks(), n = planDone(P), open = P.B.some((b, i) => n[i] < b.items.length);
+  app.innerHTML = chips + `<p class="note">One block at a time, from the top. ▶ starts where you stopped.</p><div class="plan">${P.B.map((b, i) => { const ok = n[i] >= b.items.length;
+      return `<button class="prow ${ok ? 'ok' : ''}" onclick="go('recorder',{lang:'luo',sc:'plan',blk:${i}})"><span class="pe">${b.e}</span><span class="pn">${i + 1} · ${esc(b.en)}${planBar(n[i], b.items.length)}</span><b>${n[i]} / ${b.items.length}</b><span class="pk">${ok ? '✓' : ''}</span></button>`; }).join('')}</div>
+    ${open ? `<button class="btn wide pgo" onclick="planGo()">▶ Continue</button>` : `<div class="card"><div class="pic lg">🎉</div><div class="tt">All recorded!</div></div>`}
+    <div class="revtop"><button class="small-link" onclick="go('helper')">‹ Helpers</button>${sendNowPill()}</div>`;
+}
+function planEnd(app, top, blk, left) {       // the end of a block: done, or what is still left (skipped)
+  const P = planBlocks(), more = P.B.findIndex((b, j) => j > blk && planDone(P)[j] < b.items.length), online = CONFIG.sendUrl && navigator.onLine;
+  app.innerHTML = top + (left ? `<div class="card"><div class="tt">${left} still to record here</div><button class="btn" onclick="go('recorder',{lang:'luo',sc:'plan',blk:${blk}})">↻ Once more</button></div>`
+    : `<div class="card pdone"><div class="pic lg">✓</div><div class="tt">Block done – Erokamano!</div>
+      ${online ? `<button class="btn" onclick="sendAll()">📤 Send now</button>` : `<p class="note">No internet? Save a file and send it later (WhatsApp, e-mail), so nothing is lost.</p><button class="btn alt" onclick="exportAll(false)">💾 Save as a file</button>`}</div>`)
+    + (more >= 0 ? `<button class="btn wide pgo" onclick="go('recorder',{lang:'luo',sc:'plan',blk:${more}})">▶ Block ${more + 1} · ${esc(P.B[more].en)}</button>` : '')
+    + `<div class="revtop"><button class="small-link" onclick="go('recorder',{lang:'luo',sc:'plan'})">‹ Plan</button></div>`;
+}
 const sayText = (it, lang) => lang === 'en' ? (it.letter ? it.letter.toUpperCase() + ' … ' + it.en : it.en) : luoOf(it);
 /* "Instructions" (issue #135): in Dholuo also the lines without Dholuo yet – the Dholuo super-helper writes it first (✎) */
 function recPool(sc, lang) { return (sc === 'path' ? lessonOrder(lang) : (KIND[sc] || [])).filter(it => sayText(it, lang) || sc === 'ins'); }
 const insInfo = () => { const L = KIND.ins || [], n = L.filter(it => hasAudio(it.id, 'luo')).length;
   return `<p class="note insinfo">🗣️ Instructions: <b>${n}</b> of ${L.length} in Dholuo, <b>${L.filter(it => hasAudio(it.id, 'en')).length}</b> in English. <button class="chip" onclick="go('recorder',{lang:'luo',sc:'ins'})">🎙️ Record</button></p>`; };
 VIEWS.recorder = app => {
-  const lang = ctx.lang || 'luo', sc = ctx.sc || (lang === 'luo' ? 'syl' : 'path'); ctx.lang = lang; ctx.sc = sc;
-  const pool = recPool(sc, lang), done = pool.filter(it => hasAudio(it.id, lang)).length;
+  let lang = ctx.lang || 'luo', sc = ctx.sc || (lang === 'luo' ? 'plan' : 'path'); if (sc === 'plan' && lang !== 'luo') sc = 'path';   // the plan is for Dholuo only
+  ctx.lang = lang; ctx.sc = sc;
+  const scopes = `<div class="chips"><button class="chip ${lang === 'luo' ? 'on' : ''}" onclick="go('recorder',{lang:'luo'})">Dholuo</button><button class="chip ${lang === 'en' ? 'on' : ''}" onclick="go('recorder',{lang:'en'})">English</button></div>
+    <div class="chips">${RSCOPES.filter(r => lang === 'en' ? !['syl', 'plan'].includes(r[0]) : !['abc', 'sw'].includes(r[0])).map(r => `<button class="chip ${sc === r[0] ? 'on' : ''}" onclick="go('recorder',{sc:'${r[0]}',lang:'${lang}'})">${r[1]}</button>`).join('')}</div>`;
+  if (sc === 'plan' && ctx.blk == null) return planView(app, scopes);
+  const P = sc === 'plan' ? planBlocks() : null, blk = P ? Math.min(Math.max(+ctx.blk || 0, 0), P.B.length - 1) : -1;
+  const pool = P ? P.B[blk].items : recPool(sc, lang), done = P ? planDone(P)[blk] : pool.filter(it => hasAudio(it.id, lang)).length;
   if (!ctx.list) { ctx.list = pool.filter(it => !hasAudio(it.id, lang)); ctx.i = 0; }
-  const L = ctx.list, chips = `<div class="chips"><button class="chip ${lang === 'luo' ? 'on' : ''}" onclick="go('recorder',{lang:'luo'})">Dholuo</button><button class="chip ${lang === 'en' ? 'on' : ''}" onclick="go('recorder',{lang:'en'})">English</button></div>
-    <div class="chips">${RSCOPES.filter(r => lang === 'en' ? r[0] !== 'syl' : !['abc', 'sw'].includes(r[0])).map(r => `<button class="chip ${sc === r[0] ? 'on' : ''}" onclick="go('recorder',{sc:'${r[0]}',lang:'${lang}'})">${r[1]}</button>`).join('')}</div>
-    <p class="note">Recorded here: <b>${done}</b> of ${pool.length}</p>`;
+  const L = ctx.list, chips = scopes + (P ? `<p class="note ptop"><b>Block ${blk + 1} · ${P.B[blk].e} ${esc(P.B[blk].en)} · ${done} / ${pool.length}</b>${planBar(done, pool.length)}</p>`
+    : `<p class="note">Recorded here: <b>${done}</b> of ${pool.length}</p>`);
+  if (P && ctx.i >= L.length) return planEnd(app, chips, blk, pool.length - done);
   if (ctx.i >= L.length) { app.innerHTML = chips + `<div class="card"><div class="pic lg">🎉</div><div class="tt">${L.length ? 'All recorded!' : 'Everything here has a voice already.'}</div><button class="btn" onclick="go('helper')">Back to helpers</button></div>`; return; }
-  const it = L[ctx.i], other = lang === 'en' ? luoOf(it) : it.en, tip = sc === 'syl' ? 'Sounds are the most important: children learn to read with them.' : sc === 'ins' ? 'Children who cannot read hear this before a task. Say it kindly, like a teacher.' : lang === 'en' ? 'Speak slowly and clearly, like a good teacher. Not too loud.' : 'Wrong text? Tap ✎.';
+  const it = L[ctx.i], other = lang === 'en' ? luoOf(it) : it.en, tip = sc === 'syl' || it.kind === 'syl' ? 'Sounds are the most important: children learn to read with them.' : sc === 'ins' || it.kind === 'ins' ? 'Children who cannot read hear this before a task. Say it kindly, like a teacher.' : lang === 'en' ? 'Speak slowly and clearly, like a good teacher. Not too loud.' : 'Wrong text? Tap ✎.';
   const write = !sayText(it, lang);          // an instruction without Dholuo yet: write it first (✎), then record
   app.innerHTML = chips + `<p class="note">${ctx.i + 1} / ${L.length} · ${write ? 'No Dholuo yet. Write it first, then record it.' : 'Say it once, clearly. ' + tip}</p>
-    <div class="card">${['syl', 'abc'].includes(it.kind) || it.kind === 'g' && !it.luo ? '' : `<button class="pen" onclick="openEdit('${it.id}')">✎</button>`}<div class="pic lg ${sc === 'syl' ? 'txt' : ''}">${emo(it.pic, it)}</div>
+    <div class="card">${['syl', 'abc'].includes(it.kind) || it.kind === 'g' && !it.luo ? '' : `<button class="pen" onclick="openEdit('${it.id}')">✎</button>`}<div class="pic lg ${it.kind === 'syl' ? 'txt' : ''}">${emo(it.pic, it)}</div>
     <div class="tt">${write ? '…' : esc(sayText(it, lang))}</div>${other ? `<div class="nt">${esc(other)}</div>` : ''}</div>
-    <div class="recline c">${write ? `<button class="btn sm" onclick="openEdit('${it.id}')">✎ Write the Dholuo</button>` : recRow(it.id, lang)}<button class="btn sm alt" onclick="cancelRec();ctx.i++;render()">Skip ›</button></div><div class="revtop"><button class="small-link" onclick="go('helper')">‹ Helpers</button>${sendNowPill()}</div>`;
+    <div class="recline c">${write ? `<button class="btn sm" onclick="openEdit('${it.id}')">✎ Write the Dholuo</button>` : recRow(it.id, lang)}<button class="btn sm alt" onclick="cancelRec();ctx.i++;render()">Skip ›</button></div><div class="revtop">${P ? `<button class="small-link" onclick="go('recorder',{lang:'luo',sc:'plan'})">‹ Plan</button>` : `<button class="small-link" onclick="go('helper')">‹ Helpers</button>`}${sendNowPill()}</div>`;
 };
 const b64 = blob => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.onerror = rej; r.readAsDataURL(blob); });
 /* One file with everything from this device. tools/merge_contributions.py turns these files into the published app. */

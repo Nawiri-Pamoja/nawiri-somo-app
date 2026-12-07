@@ -65,7 +65,7 @@ def test_send_now_in_recorder_from_30_and_only_online(browser, app_url):
     pg.evaluate(HELPER); pg.wait_for_timeout(300)
     fake_recs(pg, 29); pg.evaluate("()=>go('recorder',{lang:'en'})"); pg.wait_for_timeout(500)
     assert pg.evaluate('recsUnsent()') == 29 and 'Send now' not in pg.inner_text('#app')
-    pg.evaluate("()=>go('recorder',{lang:'luo'})"); pg.wait_for_timeout(300); keep_one(pg, 'abc_a')   # the 30th
+    pg.evaluate("()=>go('recorder',{lang:'luo',sc:'syl'})"); pg.wait_for_timeout(300); keep_one(pg, 'abc_a')   # the 30th
     assert pg.evaluate('recsUnsent()') == 30
     pill = pg.locator('button.sendnow'); assert pill.count() == 1 and pill.inner_text() == '📤 Send now (30)'
     assert pg.locator('button.small-link', has_text='Helpers').count() == 1   # next to ‹ Helpers
