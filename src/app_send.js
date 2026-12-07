@@ -77,7 +77,7 @@ function sheet(html, btns) {
 async function sendAll(pinned) {
   if (!CONFIG.sendUrl) return exportAll(false);
   if (!S.helper.ok) return sheet(`<div class="pic lg">🤝</div><div class="tt">One question first</div><p>Do you agree that your corrections, words and voices are published freely in the Nawiri Pamoja app (licence CC BY-SA 4.0), with your name in the thank-you list?</p>
-    <input id="aname" placeholder="Your name" maxlength="40" value="${esc(S.helper.name)}">`,
+    <input id="aname" placeholder="Your name or a nickname" maxlength="40" value="${esc(S.helper.name)}">`,
     [['☑ Yes, I agree – send', "S.helper.name=$('aname').value.trim().slice(0,40);S.helper.ok=true;save();closeModal();sendAll()"], ['Not now', 'closeModal()', 'alt']]);
   if (!navigator.onLine) return sheet(`<div class="pic lg">📶</div><div class="tt">No internet</div><p>Please connect to the internet first (Wi-Fi is best), then tap “Send” again. Nothing is lost: everything stays on this device until it is sent.</p>`,
     [['OK', 'closeModal()'], ['💾 Save as a file instead', 'closeModal();exportAll(false)', 'alt']]);
