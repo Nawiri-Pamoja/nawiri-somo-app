@@ -12,7 +12,7 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30   # the suite takes about 13 min (Dec 2026); installing ffmpeg has taken 14 min on a slow runner
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
