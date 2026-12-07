@@ -129,7 +129,7 @@ def test_super_helper_device_locks_for_the_next_child(page):
     assert 'Super-helper PIN' in page.inner_text('#modal') and page.locator('#kmpin').count() == 1   # ✎ Jokony asks again
     # even with helper mode open, "Send" asks for the PIN first; a wrong PIN sends nothing
     page.evaluate("""()=>{closeModal();helper=true;CONFIG.sendUrl=CONFIG.sendUrl||'http://127.0.0.1:9';window.SENT=0;
-      window.fetch=async()=>{SENT++;return {ok:true,json:async()=>({ok:true})}};S.lastExport=0;S.edits.ani_dog={luo:'guok?',at:Date.now()};save();sendAll()}""")
+      window.fetch=async()=>{SENT++;return {ok:true,json:async()=>({ok:true})}};S.lastSend=0;S.edits.ani_dog={luo:'guok?',at:Date.now()};save();sendAll()}""")
     page.wait_for_timeout(200); assert 'Super-helper PIN' in page.inner_text('#modal')
     page.fill('#sendpin', '1111'); page.wait_for_timeout(500)
     assert page.evaluate("()=>[SENT, !!$('sendpin'), S.pinTries]") == [0, True, 1]

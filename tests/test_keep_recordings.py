@@ -77,6 +77,6 @@ def test_send_now_in_recorder_from_30_and_only_online(browser, app_url):
     pg.evaluate("()=>{window.sendAll=()=>{window.SENT=(window.SENT||0)+1}}")   # no real send from a test
     pg.locator('button.sendnow').click(); pg.wait_for_timeout(100)
     assert pg.evaluate('window.SENT') == 1                    # opens the send flow
-    pg.evaluate("()=>{S.lastExport=Date.now();save();render()}"); pg.wait_for_timeout(200)
+    pg.evaluate("()=>{S.lastSend=Date.now();save();render()}"); pg.wait_for_timeout(200)
     assert pg.locator('button.sendnow').count() == 0          # all sent: gone
     assert pg.errors == [], pg.errors; c.close()
