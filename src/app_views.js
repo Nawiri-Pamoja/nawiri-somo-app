@@ -534,13 +534,17 @@ const helperBy = () => String(S.helper.name || '').trim().slice(0, 40);
 
 /* ---------- recording (helpers) ---------- */
 let rec = null;
+const REC_BPS = 128000;   // raw quality of helpers' recordings (#153), kept as they are; the size children download is set in merge_contributions.py
 async function startRec(id, lang) {
   cancelRec(); stopSound();
   if (!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder)) { toast('Recording is not available here'); return; }
   try {
     const stream = await navigator.mediaDevices.getUserMedia({audio: true});
     const mime = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus'].find(m => MediaRecorder.isTypeSupported(m)) || '';
-    const mr = mime ? new MediaRecorder(stream, {mimeType: mime}) : new MediaRecorder(stream), chunks = [];
+    const opt = mime ? {mimeType: mime} : {}; let mr;
+    try { mr = new MediaRecorder(stream, Object.assign({audioBitsPerSecond: REC_BPS}, opt)); }
+    catch (e) { mr = mime ? new MediaRecorder(stream, opt) : new MediaRecorder(stream); }   // option refused: record as before, never block
+    const chunks = [];
     const r = {mr, stream, id, lang, state: 'recording', blob: null, timer: null, discard: false, fromQueue: view === 'recorder' && !$('modal')};
     mr.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
     mr.onstop = () => { stream.getTracks().forEach(t => t.stop()); clearTimeout(r.timer); if (r.discard || rec !== r) return;
