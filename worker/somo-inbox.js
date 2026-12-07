@@ -109,9 +109,9 @@ export default {
     const name = stamp + '-' + dev + '-' + Math.random().toString(36).slice(2, 6) + '.json';
     const path = 'contributions/inbox/' + d.received.slice(0, 7) + '/' + name;
     const n = k => Array.isArray(d[k]) ? d[k].length : Object.keys(d[k] || {}).length;
-    const who = String(d.by || 'someone').slice(0, 40);
-    const title = 'From the app: ' + who + (role ? ' (super-helper ' + role.langs.join('+') + ')' : '');
-    const body = `Sent with the Somo app.\n\n- by: ${who}${role ? ' — super-helper for ' + role.langs.join(', ') : ''}\n- corrections: ${n('edits')}\n- new words: ${n('added')}\n- recordings: ${n('audio')}\n- notes: ${n('notes')}\n- review answers: ${n('decisions')}\n\nChecked and merged automatically by .github/workflows/inbox.yml. Only super-helpers' work goes live without review.`;
+    /* a role, never the name a helper typed (#170): pull requests and commits are public, senders are often children */
+    const title = 'From the app: ' + (role ? 'a super-helper (' + role.langs.join('+') + ')' : 'a helper');
+    const body = `Sent with the Somo app.\n\n- from: ${role ? 'a super-helper for ' + role.langs.join(', ') : 'a helper'}\n- corrections: ${n('edits')}\n- new words: ${n('added')}\n- recordings: ${n('audio')}\n- notes: ${n('notes')}\n- review answers: ${n('decisions')}\n\nChecked and merged automatically by .github/workflows/inbox.yml. Only super-helpers' work goes live without review.`;
     const json = JSON.stringify(d);
     try {
       const pr = await toGitHub(env, path, json, title, body);

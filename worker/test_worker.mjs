@@ -6,7 +6,7 @@ const h = async s => [...new Uint8Array(await crypto2.subtle.digest('SHA-256', n
 const KEY = 'achieng-test-key-0123456789';
 const ADMIN = 'philipp-admin-key-0123456789';
 const env = {REPO: 'o/r', GITHUB_TOKEN: 't', SUPER_KEYS: JSON.stringify({[await h(KEY)]: {name: 'Achieng', langs: ['luo']}, [await h(ADMIN)]: {name: 'Philipp', langs: ['en', 'admin', 'xx']}}), ALLOW_ORIGINS: 'https://somo.nawiri-pamoja.org', MAX_MB: '1'};
-const calls = []; let blob = null;
+const calls = []; let blob = null, commit = null, pull = null;
 globalThis.fetch = async (url, o = {}) => {
   calls.push([o.method || 'GET', url]);
   const ok = j => new Response(JSON.stringify(j), {status: 200});
@@ -14,9 +14,9 @@ globalThis.fetch = async (url, o = {}) => {
   if (url.endsWith('/git/commits/h1')) return ok({tree: {sha: 't1'}});
   if (url.endsWith('/git/blobs')) { blob = JSON.parse(o.body); return ok({sha: 'b1'}); }
   if (url.endsWith('/git/trees')) { assert.match(JSON.parse(o.body).tree[0].path, /^contributions\/inbox\/\d{4}-\d\d\/.+\.json$/); return ok({sha: 't2'}); }
-  if (url.endsWith('/git/commits')) return ok({sha: 'c1'});
+  if (url.endsWith('/git/commits')) { commit = JSON.parse(o.body); return ok({sha: 'c1'}); }
   if (url.endsWith('/git/refs')) return ok({});
-  if (url.endsWith('/pulls')) return ok({number: 7});
+  if (url.endsWith('/pulls')) { pull = JSON.parse(o.body); return ok({number: 7}); }
   return new Response('no', {status: 404});
 };
 const O = 'https://somo.nawiri-pamoja.org';
@@ -35,6 +35,19 @@ let f = decode(); assert.equal(f.role, undefined); assert.equal(f.decisions, und
 // a super-helper: role written by the worker, decisions kept
 [st, j] = await send({...base, decisions: [{c: 'abcdefabcdef', a: 'ok'}]}, KEY);
 assert.equal(st, 200); assert.deepEqual(j.role, ['luo']); f = decode(); assert.deepEqual(f.role, {name: 'Achieng', langs: ['luo']}); assert.equal(f.decisions.length, 1);
+// pull request title, body and commit message name a role, never the helper (#170); the stored file keeps by and role
+const pub = () => [commit.message, pull.title, pull.body].join('\n');
+[st] = await send({...base, by: 'Some Name'}); assert.equal(st, 200);
+assert.ok(!pub().includes('Some Name'), pub()); assert.equal(pull.title, 'From the app: a helper'); assert.equal(commit.message, pull.title);
+assert.match(pull.body, /^- from: a helper$/m); assert.match(pull.body, /^- corrections: 1$/m); assert.equal(decode().by, 'Some Name');
+assert.match(pull.head, /^inbox\//);
+[st] = await send({...base, by: 'Some Name', decisions: [{c: 'abcdefabcdef', a: 'ok'}]}, KEY); assert.equal(st, 200);
+assert.ok(!/Some Name|Achieng/.test(pub()), pub()); assert.equal(pull.title, 'From the app: a super-helper (luo)'); assert.equal(commit.message, pull.title);
+assert.match(pull.body, /^- from: a super-helper for luo$/m); assert.match(pull.body, /^- review answers: 1$/m);
+f = decode(); assert.equal(f.by, 'Some Name'); assert.deepEqual(f.role, {name: 'Achieng', langs: ['luo']});
+[st] = await send({...base, by: 'Some Name'}, ADMIN); assert.equal(st, 200);
+assert.ok(!/Some Name|Philipp/.test(pub()), pub()); assert.equal(pull.title, 'From the app: a super-helper (en+admin)');
+assert.match(pull.body, /^- from: a super-helper for en, admin$/m);
 // whoami
 r = await worker.fetch(req('/whoami', 'GET', undefined, {'X-Somo-Key': KEY}), env); assert.equal(r.status, 200); assert.equal((await r.json()).name, 'Achieng');
 r = await worker.fetch(req('/whoami', 'GET', undefined, {'X-Somo-Key': 'wrong-key-wrong-key-123'}), env); assert.equal(r.status, 401);
