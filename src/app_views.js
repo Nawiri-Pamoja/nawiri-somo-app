@@ -75,7 +75,8 @@ VIEWS.newp = app => {
     <button class="small-link" onclick="ctx.step=1;ctx.hint=0;render()">‹</button>`;
     setTimeout(() => { try { $('pname').focus(); } catch (e) {} }, 50); insAuto(2, ['name']); return; }
   const w = ctx.way || 0;
-  app.innerHTML = `<h2 class="c"><span style="font-size:64px">${avH(ctx)}</span><small class="pnm">${esc(ctx.name.trim())}</small></h2>
+  // animal and name on one line, so the three cards and ▶ fit a small screen without scrolling (360×560, 320×568)
+  app.innerHTML = `<h2 class="c wayh"><span>${avH(ctx)}</span><small class="pnm">${esc(ctx.name.trim())}</small></h2>
     <div class="starts">${WAY_CARDS.map((c, i) => `<button class="${i === w ? 'on' : ''}" aria-pressed="${i === w}" onclick="wayTap(${i})"><span>${c[1]}</span><b>${c[2]}</b><small>${c[3]}</small></button>`).join('')}</div>
     ${nextBtn('wayGo()').replace('aria-label="Next"', 'aria-label="Continue"')}
     <button class="small-link" onclick="ctx.step=2;ctx.hint=0;render()">‹</button>`;

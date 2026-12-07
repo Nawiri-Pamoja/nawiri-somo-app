@@ -227,3 +227,18 @@ def test_start_cards_fit_320(browser, app_url):
     assert r == [True] * 5, r
     assert page.errors == [], page.errors
     c.close()
+
+
+def test_way_in_cards_and_go_button_show_without_scrolling_on_small_screens(browser, app_url):
+    """#22: ▶ now chooses the way in, so it must be on the screen with the three cards – also on a small phone and in a
+    browser tab with its address bar (360×560, 320×568), with a long name."""
+    from conftest import open_page
+    for w, h in ((360, 560), (320, 568)):
+        c, page = open_page(browser, app_url, viewport={'width': w, 'height': h})
+        page.evaluate("()=>{S.profiles=[];S.cur=null;save();go('newp',{step:3,av:'🦁',ring:0,name:'Wwwwwwwwwwwwwwww'})}"); page.wait_for_timeout(100)
+        r = page.evaluate("""()=>{const g=document.querySelector('#app .go').getBoundingClientRect(), b=document.querySelector('.starts button').getBoundingClientRect(),
+          hd=document.querySelector('#app h2').getBoundingClientRect();
+          return {go:Math.round(g.bottom), vh:innerHeight, first:b.top>=hd.bottom, wide:document.documentElement.scrollWidth<=innerWidth, name:hd.right<=innerWidth}}""")
+        assert r['go'] <= r['vh'] and r['first'] and r['wide'] and r['name'], (w, h, r)
+        assert page.errors == [], page.errors
+        c.close()
