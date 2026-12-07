@@ -34,9 +34,13 @@ def test_header_and_main_menu(page):
     # the logo goes to the main menu and ends helper mode
     page.evaluate("()=>{helper=true;QUICK=true}"); page.click('#hhome'); page.wait_for_timeout(200)
     assert page.evaluate("()=>[view, helper, QUICK]") == ['who', False, False]
-    # super-helper: the 🔔 count is a badge on ⚙
+    # super-helper: something to check is only a dot on ⚙, never the number (#147)
     page.evaluate("()=>{S.sup={key:'x',name:'A',langs:['luo'],pin:pinHash('2580')};REVQ=[{opts:[{c:'q1'}]},{opts:[{c:'q2'}]}];save();render()}")
-    assert page.inner_text('#hstat .gbadge') == '2'
+    assert page.locator('#hstat .gbadge').count() == 1 and page.inner_text('#hstat .gbadge') == ''
+    assert not any(ch.isdigit() for ch in page.inner_text('#hstat .hgear'))
+    assert page.get_attribute('#hstat .hgear', 'aria-label').endswith('· new things to check')
+    page.evaluate("()=>{REVQ=[];render()}")                                       # nothing open: no dot
+    assert page.locator('#hstat .gbadge').count() == 0 and 'new things' not in page.get_attribute('#hstat .hgear', 'aria-label')
     # lessons and two-player are full screen: no header
     page.evaluate("()=>{pickP('p1');openUnit(PATH[0].id)}"); page.wait_for_timeout(200)
     assert not visible(page, 'header')
@@ -54,6 +58,10 @@ def test_header_fits_320px(browser, app_url):
         r = pg.evaluate("""()=>{const b=e=>e.getBoundingClientRect(), h=b($('hhome')), s=b($('hstat'));
           return [document.documentElement.scrollWidth, Math.max(...[...document.querySelectorAll('header *')].filter(e=>e.offsetParent).map(e=>b(e).right)), h.right <= s.left]}""")
         assert r[0] <= 320 and r[1] <= 320 and r[2], (v, r)
+        # the dot does not move ⚙ or wrap the header (#147)
+        g = "()=>{const b=document.querySelector('.hgear').getBoundingClientRect();return [b.left,b.top,b.width,$('hdr').offsetHeight,!!document.querySelector('#hstat .gbadge')]}"
+        with_dot = pg.evaluate(g); pg.evaluate("()=>{const q=REVQ;REVQ=[];render();REVQ=q}"); without = pg.evaluate(g); pg.evaluate("()=>render()")
+        assert with_dot[4] and not without[4] and with_dot[:4] == without[:4], (v, with_dot, without)
     assert pg.errors == [], pg.errors
     c.close()
 
@@ -99,10 +107,12 @@ def test_side_menu(page):
     page.emulate_media(reduced_motion='reduce'); page.click('#hstat .hgear'); page.wait_for_timeout(50)
     assert page.evaluate("()=>getComputedStyle(document.querySelector('.apanel')).animationName") == 'none'
     page.emulate_media(reduced_motion='no-preference'); page.click('#hstat .hgear')
-    # the super-helper 🔔 count on ⚙ and on Helpers; the page open is marked
+    # super-helper: a dot on ⚙ and on Helpers, no number (#147); the page open is marked
     page.evaluate("()=>{S.sup={key:'x',name:'A',langs:['luo'],pin:pinHash('2580')};REVQ=[{opts:[{c:'q1'}]},{opts:[{c:'q2'}]}];save();go('legend')}")
     page.click('#hstat .hgear'); page.wait_for_timeout(300)
-    assert page.inner_text('#hstat .gbadge') == '2' and '🔔 2' in page.inner_text('#amenu .aitem >> nth=0')
+    assert page.inner_text('#hstat .gbadge') == '' and page.locator('#amenu .aitem >> nth=0').locator('.gbadge').count() == 1
+    assert not any(ch.isdigit() for ch in page.inner_text('#hstat') + page.inner_text('#amenu'))
+    assert page.locator('#amenu .aitem >> nth=1').locator('.gbadge').count() == 0
     assert page.inner_text('#amenu .aitem.on').endswith('What things mean')
     page.click('#amenu .aitem.on'); page.wait_for_timeout(100)
     assert not menu_open(page) and page.evaluate("()=>view") == 'legend'

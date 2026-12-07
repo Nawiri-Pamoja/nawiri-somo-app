@@ -159,7 +159,7 @@ MD/                  Philipp's private notes, git-ignored
   `inbox/`/`unreviewed/`. Everything else goes to `review/queue.json` (+ polished audio in `review/audio/`), published
   with the site; the SW never caches `/review/`. Change ids `c` = sha1(kind|key|device|ts|value)[:12], so re-sends dedupe.
   Newest accepted version wins; pending suggestions older than or equal to the live one are dropped as superseded.
-  Super-helpers' apps fetch the queue when online, show “🔔 N”, and send answers with the next “Send”
+  Super-helpers' apps fetch the queue when online, show a dot on ⚙ and “🔔 N to check” in the helper area (#147), and send answers with the next “Send”
   (normal helpers' apps fetch it only for their notes, see below).
   **Contribution menu** (v5.6, `kmSheet()`): “✎ Jokony” top right of every exercise (behind the helper sum / PIN).
   It lists what is on the screen (tap → `openEdit(id,'km')`; save/cancel/back return to the menu), “💬 Something
@@ -280,12 +280,12 @@ MD/                  Philipp's private notes, git-ignored
 - **Header and adults' area** (issue #51, decided in #19). Left: the logo is a button to the main menu (`go('who')`,
   which also ends helper mode); inside a profile the child's animal sits next to it and “Nawiri Pamoja” is hidden.
   Right, inside a profile only: 🌱 and ☀️ (today's goal; tap = bubble). No 🔥 streak (removed in #63). Right, always (not in lessons or two-player,
-  which are full screen): ⚙ → `adultOpen()` → the ⚙ side menu, with the super-helper 🔔 count as a badge. “Inside a profile”
+  which are full screen): ⚙ → `adultOpen()` → the ⚙ side menu; for a super-helper with something to check, a small `--clay` dot on ⚙ (no number, #147). “Inside a profile”
   = a profile is chosen and the screen is not in `NOKID` (main menu, new profile, the adults' screens). Must fit 320 px.
   **The ⚙ menu** (issue #66, gates decided by Philipp there; a side menu since #72, no menu page) slides out from the
   right under the header (`#amenu`, `adultMenuDraw()`; rest dimmed, ≤ 0.22 s, no motion with `prefers-reduced-motion`).
   ⚙ again, a tap outside or back (first, before anything else: `backTarget()`) closes it; `go()` closes it too. It marks
-  the page open (`adultArea()`) and shows the 🔔 count on Helpers. Choosing another page (`adultPick()`) ends helper mode
+  the page open (`adultArea()`) and shows the same dot (no number) on Helpers. Choosing another page (`adultPick()`) ends helper mode
   and `learnOK` first, as the old menu page did. Three pages:
   ✎ **Helpers** (`VIEWS.helper`, `helperGate()`: sum or PIN, turns helper mode on; everything for helpers, then
   “Settings”: voices, all lessons open, voice test, install, Erokamano, “Leave helper mode”),
@@ -415,7 +415,10 @@ See “Community data – send and review” in section 3, README.md and worker/
 - **No AI judge and no home server**: decisions about Dholuo and voices are made by people; plausibility rules are
   deterministic. A Claude GitHub Action could later summarise or flag, but must not decide (prompt injection risk from
   untrusted submissions). The receiving point is a stateless Worker, not a polling agent.
-- **Notification = “🔔 N to check”** in the super-helper's app when online (no push service).
+- **Notification = a dot outside the helper area, “🔔 N to check” inside it** in the super-helper's app when online
+  (no push service). Philipp's decision of 6 Dec 2026 (#147, from #143 A2a, protection of super-helpers): the device is
+  shared with children, so ⚙ (on every screen) and the ⚙ menu show only a small dot; the number appears only behind the
+  sum/PIN (Helpers page, review screen). A big number on children's screens puts pressure on the reviewer.
 - **Admin feedback as GitHub issues** (v5.6, Philipp's decision): can be read, translated and discussed from
   anywhere and handed to a coding agent; public like the repo (text and helper name), accepted for that.
   Dholuo/English super-helpers only get what they can answer with yes/no; nothing about app design lands on them.

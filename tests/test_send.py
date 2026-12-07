@@ -87,7 +87,7 @@ def test_send_review_and_publish(browser, tmp_path):
         pg.fill('#pin', '2580'); pg.wait_for_timeout(200); assert pg.evaluate("()=>[view, helper]") == ['helper', True]
         pg.evaluate("()=>{helperTouch=Date.now()-11*60000;helperIdle()}"); assert pg.evaluate("()=>[view, helper]") == ['who', False]   # left lying around
         pg.evaluate("()=>{helperGate()}"); pg.fill('#pin', '2580'); pg.wait_for_timeout(200)
-        pg.evaluate("()=>go('who')"); pg.wait_for_timeout(300); assert pg.inner_text('#hstat .gbadge') == '3'; shot(pg, '0-start-bell')
+        pg.evaluate("()=>go('who')"); pg.wait_for_timeout(300); assert pg.inner_text('#hstat .gbadge') == '' and not any(ch.isdigit() for ch in pg.inner_text('#hstat')); shot(pg, '0-start-bell')
         assert pg.evaluate("()=>helper") is False                                  # back on the start screen: helper mode is closed
         pg.evaluate("()=>go('rev',{})"); pg.wait_for_timeout(300); shot(pg, '3-review-text')
         assert 'kich mathindo' in pg.inner_text('#app') and 'small black ant' in pg.inner_text('#app')
