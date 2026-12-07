@@ -128,13 +128,15 @@ VIEWS.res = app => {
   const r = ses.res, p = P(), pl = plantOf(p.seeds), u = ses.u && ses.u.id && PATH.find(x => x.id === ses.u.id), again = u && gated(u) && !passed(p, u);
   const redo = `${ses.u && ses.u.id ? `openUnit('${ses.u.id}')` : 'startReview()'}`;
   const nx = u && !again && PATH[u.idx + 1], more = nx && unlocked(p, nx);      // ▶ = go on: the next lesson, as in every exercise
-  app.innerHTML = `<div class="card res"><div class="stars">${'⭐'.repeat(r.stars)}<span class="off">${'⭐'.repeat(3 - r.stars)}</span></div>
+  app.innerHTML = `<div class="card res">${r.firstBook ? '<div class="bookgoal" role="img" aria-label="Your first little book!"><span class="bk">📖</span><span>🎉</span></div>' : ''}<div class="stars">${'⭐'.repeat(r.stars)}<span class="off">${'⭐'.repeat(3 - r.stars)}</span></div>
     ${r.goal ? '<div class="sungoal"><span class="sun">☀️</span><span>🎉 3/3</span></div>' : ''}
     <div class="tt">${again ? 'Tem kendo! ' + tone('💪') : dir() === 'en' ? 'Ber ahinya!' : 'Well done!'}</div>${again ? '<div class="nt">Once more – you are getting it!</div>' : ''}<div class="gain">+${r.gain} 🌱</div>${r.kept ? `<div class="kept" onclick="tip('kept')">💧 +${r.kept} 🌱</div>` : ''}<div class="plant">${pl[1]}</div>
     <div class="nt">${p.seeds} 🌱</div></div>
     ${again ? `<div class="row2"><button class="go alt" onclick="go('home')">✕</button><button class="go pulse" onclick="${redo}">↻</button></div>`
       : `<div class="row2"><button class="go alt" onclick="${redo}">↻</button><button class="go" onclick="${more ? `openUnit('${nx.id}')` : "go('home')"}">▶</button></div>
         ${more ? `<button class="topath" onclick="go('home')"><span>🛤️</span>${TT('Path', 'Yo')}</button>` : ''}`}`;
+  /* the first booklet (#162): its line once, in the home language (dir 'en': only the Dholuo recording; none → silent) */
+  if (r.firstBook && !r.said) { r.said = 1; insPlay([[I('ins_book_done'), insHome()]]); }
 };
 
 /* ---------- dialogue + story ---------- */
@@ -394,6 +396,7 @@ VIEWS.legend = app => {
      <p><b>🪴</b><span>Seeds grow the child's plant: the first 🌱 sprout after ${SEEDS.sprout} seeds (about 9 lessons), then one step every ${SEEDS.stage} seeds (about 40 lessons): 🌿 → 🪴 → 🌳 → 🌳🍊 → forest.</span></p>
      <p><b>🌳</b><span>On the first screen, “Pamoja” adds up the seeds of all children on this device.</span></p>
      <p><b>☀️</b><span>Today's goal: 3 lessons. Each dot is one lesson done today. Nothing else counts across days: a missed day costs nothing.</span></p>
+     <p><b>📖</b><span>The first little book: when a child passes its first booklet, the result screen shows a big 📖 🎉 and says “You read your first little book!” (once a helper has recorded it in Dholuo).</span></p>
      <p><b>🔁</b><span>Review: words and letters that are due to be practised again today (spaced repetition: what a child knows well comes back after longer breaks, what was hard comes back sooner). Only tasks the child can already do: before stage C pictures and sound, and Dholuo words made of letters it has learnt.</span></p>
      <p><b>⭐</b><span>Stars: 1–3 per lesson, depending on right answers. In reading and writing, 2 stars are needed to move on.</span></p>
      <p><b>📚</b><span>Known well: words and letters the child answered right on several different days.</span></p>

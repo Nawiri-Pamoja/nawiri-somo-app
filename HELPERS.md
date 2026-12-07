@@ -61,8 +61,9 @@ Tap **Record Dholuo** or **Record English**.
   example “Tap the picture you hear.” Children who cannot read yet hear them before a new kind of task and when they
   tap the small symbol above it. The app has them only in English. In **Record Dholuo → Instructions**, tap
   **✎ Write the Dholuo** and write the sentence the way you would say it to a child (short and kind), **Save**, then
-  record it. Until a sentence is recorded, the app stays silent there. The helper area shows how many are done
-  (“Instructions: 3 of 29 in Dholuo”). English helpers record the English sentences in **Record English → Instructions**.
+  record it. Until a sentence is recorded, the app stays silent there. One sentence is praise, not a task: “You read
+  your first little book!” plays once when a child passes its first little book. The helper area shows how many are done
+  (“Instructions: 3 of 30 in Dholuo”). English helpers record the English sentences in **Record English → Instructions**.
 
 ### Recording week (Dholuo super-helper)
 Many recordings in a few days, one block at a time. **Record Dholuo → 📋 Plan** shows the blocks:

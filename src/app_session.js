@@ -141,9 +141,12 @@ function finishSession() {
   const old = ses.u && ses.u.id ? (p.stars[ses.u.id] || 0) : 0, guess = ses.fast * 2 > ses.graded;
   const gain = SEEDS.lesson + (ses.u && ses.u.id && !old ? SEEDS.first : 0), kept = guess ? 0 : ses.kept * SEEDS.kept;
   p.seeds = (p.seeds || 0) + gain + kept;
+  /* the first booklet passed is its own moment (#162): passed by this finish, and no other booklet passed before */
+  const bk = ses.u && ses.u.kind === 'BK' && dir() === 'en' && PATH.find(x => x.id === ses.u.id), bkWas = bk && passed(p, bk);
   if (ses.u && ses.u.id) { p.stars[ses.u.id] = Math.max(old, stars); p.tries = p.tries || {}; p.tries[ses.u.id] = (p.tries[ses.u.id] || 0) + 1; }
+  const firstBook = !!bk && !bkWas && passed(p, bk) && !PATH.some(x => x.kind === 'BK' && x !== bk && passed(p, x));
   touchDay(p); save();
-  ses.res = {stars, gain, kept, first: !old, goal: p.today === 3}; beep(true); go('res');
+  ses.res = {stars, gain, kept, first: !old, goal: p.today === 3, firstBook}; beep(true); go('res');
 }
 function quitSession() { stopSound(); cancelSayRec(); ses = null; go('home'); }
 

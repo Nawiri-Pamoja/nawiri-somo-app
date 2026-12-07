@@ -32,9 +32,9 @@ def test_every_instruction_exists_in_english_without_invented_dholuo(page):
     assert len({f[0] for f in lines}) == len(lines)
     r = page.evaluate("""()=>(KIND.ins||[]).map(it=>[it.id, it.en, it.luo])""")
     assert sorted(x[0] for x in r) == sorted('ins_' + f[0] for f in lines)
-    assert all(x[1] and x[1][-1] in '.?' for x in r) and all(x[2] == '' for x in r), r
+    assert all(x[1] and x[1][-1] in '.?!' for x in r) and all(x[2] == '' for x in r), r
     # the start screens and every kind of exercise the course builds have a line
-    for k in ['animal', 'name', 'way_new', 'way_read', 'way_luo', 'check']:
+    for k in ['animal', 'name', 'way_new', 'way_read', 'way_luo', 'check', 'book_done']:
         assert page.evaluate("(k)=>!!I('ins_'+k)", k), k
     for d in ['en', 'luo']:
         page.evaluate(KID, d)
