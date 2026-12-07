@@ -143,7 +143,7 @@ MD/                  Philipp's private notes, git-ignored
   marks the card; the cards have no 🔊 of their own. `insPlay()` (app_core.js):
   while a line plays, the screen's own sounds wait (`insHeld()` in `sayEn`/`sayLuo`); any tap or key stops it (capture
   listener), `stopSound()` too. Since #135 a recording whose file arrives after a newer sound started (or the screen
-  changed) is not played (`playAudio` compares `spk`). The helper area shows “Instructions: N of 29 in Dholuo”.
+  changed) is not played (`playAudio` compares `spk`). The helper area shows “Instructions: N of 30 in Dholuo”.
 - **Storage.** `localStorage['np2']`: profiles, settings, local edits, added words, helper name/consent, device id,
   last export/send, super-helper key (`S.sup`), review answers (`S.rev`). IndexedDB `np_audio` / store `a`: recordings
   keyed `id|lang`. Nothing leaves the device except an explicit send or export by a helper. No accounts, no analytics,
@@ -414,6 +414,7 @@ MD/                  Philipp's private notes, git-ignored
 | 🌱 seeds | effort, not accuracy (#63, decided in #39): every finished lesson (also 🔁 review) 10, +5 the first time a lesson is finished; independent of right answers. Memory game +5, two-player win +5. The reading check pays nothing. All numbers in `SEEDS` (app_core.js). Plant (`PLANT`): the first sprout early, after about 9 lessons (`SEEDS.sprout` = 135), then one stage every `SEEDS.stage` = 600 🌱 (about 40 lessons; tuned for the 256 lessons the path had before #34, now 335 – re-tuned later, #39): 135 🌱, 735 🌿, 1335 🪴, 1935 🌳, 2535 🌳🍊, 3135 forest – temporary until the garden replaces it. “Pamoja” on the first screen adds up all children on the device (cooperation, not ranking). |
 | 💧 | “you kept going”: +1 🌱 per item answered wrong and then right on its re-ask in the same lesson, shown small on the result screen (tap = bubble). No bonus when more than half of the lesson's answers were wrong taps on a choice less than 1 s after it appeared (guessing); never a penalty. |
 | ☀️ ●●● | today's goal: 3 lessons, in the header (tap = bubble). When the third is done, the result screen shows a rising ☀️ 🎉 3/3 (▶ still goes on). Nothing else counts across days: no streaks (removed in #63, so a missed day never costs anything). |
+| 📖 🎉 (result screen) | the first little book (#162): when a booklet (`BK`) is passed for the first time and no other booklet was passed before (`finishSession()` → `ses.res.firstBook`, learners of English only), a big rising 📖 🎉 above the stars, and `ins_book_done` (“You read your first little book!”) plays once in the home language (Dholuo recording only, none → silent; a tap stops it). Every other result as before. |
 | ▶ / 🛤️ (result screen) | ▶ starts the next unlocked lesson (B/B2: only once passed, otherwise ↻ pulses). The white pill “🛤️ Yo / Path” below, with the same word as the bottom bar, goes back to the path. |
 | 🔁 N | words and letters due for review today that this child can solve (#20: before stage C only pictures, sound and the Dholuo it can read); tap = review session (max 12, up to 4 letters). |
 | ⭐ | stars, 1–3 per lesson (best result counts). |
