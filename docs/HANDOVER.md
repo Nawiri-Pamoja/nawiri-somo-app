@@ -65,8 +65,23 @@ MD/                  Philipp's private notes, git-ignored
 
 ## 3. Architecture in short
 - **One self-contained page.** No framework, no external requests. Everything (code, content, logo, font) is inlined,
-  except recordings and learning pictures (files). Offline after the first visit via `sw.js` (precaches the page, every
-  published recording and every picture of `pics/manifest.json`).
+  except recordings and learning pictures (files). Offline after the first visit via `sw.js` (#150, see “Offline”
+  below: installs only the page, then fills every published recording and every picture of `pics/manifest.json`).
+- **Offline** (#150, decided by Philipp, 6 Dec 2026; measured in #143 A3: on a slow connection one install event with
+  all media ran into Chrome's ~5-minute limit and no service worker was registered; an update on a full device deleted
+  the voices). `install` caches only `SHELL` (+ `pics/manifest.json`, so the page can count offline), then
+  `skipWaiting()`. The media go into the `AUDIO` cache afterwards: the page (`offStart()`/`offFill()` in app_views.js),
+  when controlled, sends `{fill: true}`; `fill()` in sw.js works for at most 60 s (`FILL_MS`, inside `waitUntil`), in
+  batches of 8, pictures first, skips what is there, copies unchanged files (same `?v=`) from an older media cache and
+  downloads only the rest; it reports `{fill: {done, total, pics, voices, ok, full, more, end}}` to every open page (at
+  once, then about every second). The page asks again while something is missing and it is online: soon after a step
+  that ran out of time, otherwise every 20 s, on `online`, on `controllerchange` and on each visit to the Helpers page.
+  A network error stops a step (resumes later, nothing downloaded twice); `QuotaExceededError` stops it with `full`.
+  `activate` deletes old app caches only; old media caches (`np-audio-*`) are deleted by `fill()` once the current
+  `AUDIO` cache has every URL of both manifests – until then the fetch handler finds unchanged files there. The fetch
+  handler is unchanged. The sign under the profiles in the main menu (`offH()`, `#offs`; hidden from `file://`):
+  “⏳ 63 %” (not controlled yet = 0 %), “⏳ 63 % · 📶” offline, “✓ 📴” (aria-label “Ready offline”), “⚠ 63 %” storage
+  full. The Helpers page: “Ready offline: page ✓ · pictures 433 / 433 · voices 3,782 / 3,782” (`offLine()`, `#offst`).
 - **Items** (`ITEMS`): every word, phrase, sentence, syllable, letter, built sentence, booklet line has a stable `id`
   (e.g. `ani_dog`, `syl_ma`, `bk_b03_0`, `pat_this_ani_dog`). Kinds: `w` word, `p` phrase, `s` sentence, `syl` syllable,
   `abc` English letter, `sw` sight word, `lt` Dholuo letter (for review), `g` built sentence/name/question.
@@ -149,7 +164,7 @@ MD/                  Philipp's private notes, git-ignored
   browsers) the emoji text stays. Used wherever a learning picture is shown: `picH()`, memory, two players, meet cards,
   key words, booklets, dictionary, “Me”, profile animals (`avH()`), and the helper screens. **Not** the control icons
   (⚙ ▶ 🔊 …, #58) nor `tone()` in UI strings. `.emo` is sized like the emoji it replaces (1.15em, negative margins), so no
-  line or card grows. The service worker precaches the files into the `AUDIO` media cache (unchanged files are copied
+  line or card grows. The service worker fills the files into the `AUDIO` media cache (#150; unchanged files are copied
   from the old cache) and serves `/pics/` cache first; the deploy fingerprints `audio/` and `pics/` together.
 - **Community data – send and review (v5).** App “Send” → `worker/somo-inbox.js` (checks size/consent, verifies the
   super-helper key, writes `role` into the file, strips any role/decisions sent by normal helpers) → one pull request

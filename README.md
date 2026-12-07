@@ -1,6 +1,6 @@
 # Nawiri Pamoja – Dholuo ↔ English learning app
 
-**Use it now: [somo.nawiri-pamoja.org](https://somo.nawiri-pamoja.org)** (open once with internet, install, then it works offline)
+**Use it now: [somo.nawiri-pamoja.org](https://somo.nawiri-pamoja.org)** (open once with internet, install, wait for “✓ 📴” on the first screen, then it works offline)
 
 A free, offline learning app for Luo children in rural Kenya, made by the grassroots NGO
 [Nawiri Pamoja](https://nawiri-pamoja.org). It takes a child who speaks only Dholuo from the very first sounds
@@ -210,7 +210,8 @@ docs/HANDOVER.md                       for developers and coding agents
 - Change content or code in `src/` and push. The deploy workflow builds `index.html` (it is not kept in git).
   To try changes locally: `pip install fonttools`, `python3 build.py`, then open `index.html` in a browser.
 - The workflow sets the cache versions in `sw.js` automatically. Devices pick up a new version the next time
-  they open the app with internet.
+  they open the app with internet: the page at once, changed pictures and recordings while the app stays open
+  (the old ones are kept until the new set is complete).
 - Letter shapes: edit `src/data_hand.js`. The font and the tracing both follow automatically.
 
 ## Licences
