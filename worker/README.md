@@ -29,7 +29,9 @@ Cloudflare's free plan is enough. No server to look after.
 4. Copy the Worker's address (e.g. `https://somo-inbox.<your-name>.workers.dev`), put it into `config.json` as
    `"sendUrl"` and commit. After the deploy the app shows **📤 Send** instead of only “Save as a file”.
 5. Test: open `https://somo-inbox.<your-name>.workers.dev/` – it answers `{"ok":true,"service":"somo-inbox"}`.
-   Then send one correction from the app: a pull request “From the app: …” appears and is merged a few minutes later.
+   Then send one correction from the app: a pull request “From the app: a helper” (or
+   “… a super-helper (luo)”) appears and is merged a few minutes later. Pull requests and commits name a role, never the
+   name typed in the app (#170); the file in `contributions/inbox/` keeps it.
 
 ## Super-helpers
 

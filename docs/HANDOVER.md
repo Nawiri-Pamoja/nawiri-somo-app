@@ -186,7 +186,7 @@ MD/                  Philipp's private notes, git-ignored
   from the old cache) and serves `/pics/` cache first; the deploy fingerprints `audio/` and `pics/` together.
 - **Community data – send and review (v5).** App “Send” → `worker/somo-inbox.js` (checks size/consent, verifies the
   super-helper key, writes `role` into the file, strips any role/decisions sent by normal helpers) → one pull request
-  per send into `contributions/inbox/` → `inbox.yml` (validate, build, all tests, squash-merge, start deploy).
+  per send into `contributions/inbox/` (title and commit “From the app: a helper” / “… a super-helper (luo)”, #170) → `inbox.yml` (validate, build, all tests, squash-merge, start deploy).
   `merge_contributions.py` applies **always review**: live are only (a) work of a super-helper for that language
   (Dholuo = text, new words, Dholuo audio; English = English audio), (b) suggestions a super-helper of that language
   approved or corrected (`decisions` in their files: `{c, a: ok|no|fix, v, at}`), (c) maintainer uploads outside
@@ -535,6 +535,8 @@ See “Community data – send and review” in section 3, README.md and worker/
   that several sends come from the same device (repeated nonsense, a hard-working helper); super-helpers are a role,
   never a pseudonym. Kept: the thank-you list (`COMMUNITY.by`, the report's “Erokamano” table: names the helpers chose
   and agreed to), and `by`/`role` in what the app sends and in `contributions/` (a self-chosen nickname covers it).
+  The Worker's pull requests and commits name only the role (“From the app: a helper” / “a super-helper (luo)”,
+  Philipp's decision of 7 Dec 2026, #170): they are more visible than the file. Older pull requests keep their names.
   Dholuo/English super-helpers only get what they can answer with yes/no; nothing about app design lands on them.
 - **No autoplay, folded notes, 🚩 on every item** (Philipp's decision of 6 Dec 2026, #148, from #143 A2a, protection
   of super-helpers): there is no filter for rude content (no word lists: people decide), and the device is shared with
