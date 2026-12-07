@@ -329,7 +329,7 @@ VIEWS.rev = app => {
     const own = it.opts.map(o => revOwn(it, o));
     body = `<p class="note">${gone ? 'Passed on as not OK.' : many ? 'Several recordings – which one sounds right and clear?' : own[0] ? 'Your own recording was marked. Listen: keep it (✓ Good) or record it again.' : 'Is this recording right and clear?'}</p>
       <div class="card"><div class="pic lg">${pic}</div><div class="tt">${esc(text)}</div>${it.now ? `<button class="chip" onclick="playAudio('${it.id}','${al}')">▶ the one in the app now</button>` : ''}</div>
-      ${it.opts.map((o, n) => `<div class="ropt"><button class="bigspk sm" onclick="playUrl('${o.url}')">▶</button><span class="rby">${many ? '<b>' + 'ABCDEFGH'[n] + '</b> · ' : ''}${own[n] ? 'Your recording' : esc(o.by || '?')} · ${when(o.at)}${revWarn(o)}</span>
+      ${it.opts.map((o, n) => `<div class="ropt${own[n] ? ' own' : ''}"><button class="bigspk sm" onclick="playUrl('${o.url}')">▶</button><span class="rby">${many ? '<b>' + 'ABCDEFGH'[n] + '</b> · ' : ''}${own[n] ? 'Your recording' : esc(o.by || '?')} · ${when(o.at)}${revWarn(o)}</span>
         ${gone ? '' : `<span class="rown"><button class="btn" onclick="revAnswer('pick','${o.c}')">✓ ${many ? 'This one' : 'Good'}</button>${own[n] ? `<button class="btn alt" onclick="revRedo()">↻ Record again</button>` : ''}</span>`}</div>`).join('')}
       ${btns || `<div class="row3"><button class="btn warn" onclick="revAnswer('none')">✗ ${many ? 'None of them' : 'Not good'}</button>${flag}${later}</div>`}`;
   } else {

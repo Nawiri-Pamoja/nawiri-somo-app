@@ -72,3 +72,17 @@ def test_a_newer_take_on_the_device_stays(page):
     page.click('text=✗ Not good'); page.wait_for_timeout(300)
     assert page.evaluate("()=>S.rev.ans.eeeeeeeeeee1.a") == 'no'
     assert page.evaluate(STORED) is not None and page.evaluate("()=>haveLocal.has('syl_ma|luo')") is True
+
+
+def test_her_own_row_is_readable_on_small_screens(page):
+    """Two buttons beside the text left it 29 px at 360 px and nothing at 320 px (the date and the hint were cut off):
+    on her own row the text stands beside ▶ and the two buttons below it."""
+    for w, h in ((360, 740), (320, 568)):
+        page.set_viewport_size({'width': w, 'height': h}); own(page)
+        r = page.evaluate("""()=>{const R=e=>e.getBoundingClientRect(), row=document.querySelector('#app .ropt'), t=R(row.querySelector('.rby')),
+          bs=[...row.querySelectorAll('.rown .btn')].map(R), hit=(a,b)=>a.left<b.right-1&&b.left<a.right-1&&a.top<b.bottom-1&&b.top<a.bottom-1;
+          return {w:Math.round(t.width), cut:row.querySelector('.rby').scrollWidth>row.querySelector('.rby').clientWidth+1,
+            over:bs.some(b=>hit(t,b)), n:bs.length, low:Math.min(...bs.map(b=>b.height)), fits:document.documentElement.scrollWidth<=innerWidth,
+            inside:bs.every(b=>b.left>=R(row).left&&b.right<=R(row).right+1)}}""")
+        assert r['n'] == 2 and r['w'] >= 150 and not r['cut'] and not r['over'] and r['inside'] and r['fits'], (w, r)
+        assert r['low'] >= 40, (w, r)
