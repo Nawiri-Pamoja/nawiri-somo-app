@@ -215,10 +215,12 @@ function findEx(l, known) {
   const others = []; for (let i = 0; others.length < 8; i++) others.push(pool.length ? pool[i % pool.length] : 'o');
   return {t: 'find', l, cells: shuffle([l, l, l, l].concat(others))};
 }
+/* #161: each word is read first (n>p: the word alone, silent until the answer), then shown and heard (meet), then built
+   (arr). The first reading is marked `first`: a wrong answer there costs no star (exDone), it is still re-asked and missed */
 function wordDrills(words, q, n, pics) {   // pics: the pictures to choose from (default: the words themselves)
   shuffle(words).slice(0, n).forEach((it, i) => {
+    q.push(Object.assign(pk(it, 'n>p', pics || words, 3, 1), {first: true}));
     q.push({t: 'meet', it, read: true});
-    q.push(pk(it, 'n>p', pics || words, 3, 1));
     const sy = sylTiles(luoOf(it));
     if (sy && i % 2 === 0) q.push({t: 'arr', it, lang: 'luo', spell: true, parts: sy, extra: 'syl', known: words.known});
     else if (LG(luoOf(it)).length >= 2) q.push(Object.assign(arrSpell(it, 'luo'), {known: words.known}));

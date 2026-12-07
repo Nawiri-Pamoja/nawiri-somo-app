@@ -275,6 +275,10 @@ MD/                  Philipp's private notes, git-ignored
   syllables made of the letters the child knows (`min(4, their number)`, never filled up from other syllables: the
   task's `only` flag in `pickSt()`); fewer than 2 such syllables → no such task (lesson m keeps its blend task, lesson o
   gets *ma* / *mo*).
+  In a letter lesson a new picture word is **read first, then shown and heard** (`wordDrills()`, issue #161, decided by
+  Philipp): `pick` `n>p` (the word alone, silent until the answer, 3 pictures), then `meet`, then `arr`, so the child
+  decodes instead of remembering. A wrong answer on this first reading (task flag `first`) costs no star: `exDone()` does
+  not count it in `ses.graded`; it is still re-asked later in the lesson (the re-ask counts) and noted in `ses.miss`.
 - **Picture-based checks work without audio.** Children know the Dholuo names of pictures, so first-sound and
   read-and-choose-the-picture tasks work even before recordings exist.
 - **Only clear pictures where a child reads or hears a first sound and taps a picture** (issue #25). `kidPic(it)` in

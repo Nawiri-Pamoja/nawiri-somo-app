@@ -128,7 +128,8 @@ function exDone(ok, graded) {
   if (ex.lt && I(ex.lt)) { ses.seen[ex.lt] = I(ex.lt); if (graded !== false && !ok) ses.miss[ex.lt] = 1; }
   if (graded !== false) countSkill(ex, ok);
   if (ses.chk && ex.part && graded !== false) chkCount(ex, ok);
-  if (graded !== false) { ses.graded++; if (ok) { ses.right++; if (ex.re) ses.kept++; } else { if (ex.it) ses.miss[ex.it.id] = 1; if (!ex.re && !ses.chk) ses.q.push(Object.assign({}, ex, {re: true, st: null})); } }
+  if (graded !== false) { if (ok || !ex.first || ex.re) ses.graded++;   // #161: a wrong first reading of a new word costs no star
+    if (ok) { ses.right++; if (ex.re) ses.kept++; } else { if (ex.it) ses.miss[ex.it.id] = 1; if (!ex.re && !ses.chk) ses.q.push(Object.assign({}, ex, {re: true, st: null})); } }
   ses.i++; stopSound();
   if (ses.chk) chkNext(ex);                // time up or the stop rule (reading check, app_write.js)
   if (ses.i >= ses.q.length) (ses.chk ? finishCheck() : finishSession()); else render();
