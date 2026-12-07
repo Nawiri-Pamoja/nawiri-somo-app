@@ -224,6 +224,14 @@ function wordDrills(words, q, n, pics) {   // pics: the pictures to choose from 
     else if (LG(luoOf(it)).length >= 2) q.push(Object.assign(arrSpell(it, 'luo'), {known: words.known}));
   });
 }
+/* hear a syllable, tap it (#160): the choices are only syllables made of letters the child knows, never filled up from
+   other syllables (min(4, their number)); fewer than 2 → no such task (lesson m keeps only its blend task) */
+function sylPicks(l, cons, vow, n, q) {
+  if (!canSyl() || !cons.length || !vow.length) return;
+  const sy = [].concat(...cons.map(c => vow.map(v => sylItem(c + v)))).filter(Boolean);
+  if (sy.length < 2) return;
+  shuffle(sy.filter(s => LG(s.luo).includes(l))).slice(0, n).forEach(s => q.push(Object.assign(pk(s, 'la>n', sy, Math.min(4, sy.length)), {only: true})));
+}
 function letterSession(u) {
   const l = u.l, known = u.known, q = [], vow = known.filter(isV), cons = known.filter(k => !isV(k));
   q.push({t: 'lintro', l, u});
@@ -233,8 +241,7 @@ function letterSession(u) {
   q.push(W(l, 2));
   if (!isV(l) && vow.length) q.push({t: 'blend', c: l, vs: vow});
   else if (isV(l) && cons.length) q.push({t: 'blend', c: cons[cons.length - 1], vs: vow});
-  if (canSyl() && cons.length && vow.length) { const sy = [].concat(...cons.map(c => vow.map(v => sylItem(c + v)))).filter(Boolean);
-    shuffle(sy.filter(s => LG(s.luo).includes(l))).slice(0, 3).forEach(s => q.push(pk(s, 'la>n', sy))); }
+  sylPicks(l, cons, vow, 3, q);
   q.push(W(l, 3, {lt: ltId(l)}));
   const words = decWords(known, true).filter(it => LG(luoOf(it)).includes(l)); words.known = known;
   words.sort((a, b) => luoOf(a).length - luoOf(b).length);
@@ -244,8 +251,7 @@ function letterSession(u) {
     const sh = sharedPics(), clear = shuffle(KIND.w.filter(it => kidPic(it, sh) && it.topic !== 'pl' && luoOf(it))).filter((x, i, a) => a.findIndex(y => y.pic === x.pic) === i);
     if (words.length) wordDrills(words, q, 4, words.concat(clear.slice(0, 6)));
     q.push(Object.assign(findEx(l, known), {lt: ltId(l)}));
-    if (canSyl() && cons.length && vow.length) { const sy = [].concat(...cons.map(c => vow.map(v => sylItem(c + v)))).filter(Boolean);
-      shuffle(sy.filter(s => LG(s.luo).includes(l))).slice(0, 2).forEach(s => q.push(pk(s, 'la>n', sy))); }
+    sylPicks(l, cons, vow, 2, q);
   }
   const syl = isV(l) ? (cons.length ? cons[cons.length - 1] + l : null) : (vow.length ? l + vow[vow.length - 1] : null);
   if (syl) q.push(W(syl, 2));
@@ -350,7 +356,7 @@ Object.assign(EX, {
       <div class="syls">${[l].concat(syl).map(s => `<button class="syl" onclick="X.syl('${slug(s)}')">${H(s)}</button>`).join('')}</div>
       ${l.length > 1 ? `<div class="note c">${H(l.split('').join(' + '))} → ${H(l)}</div>` : ''}${canSyl() ? '' : '<div class="novoice">🎙️ ?</div>'}</div>${nextBtn('exDone(true,false)')}`;
     ex.wst = ex.wst || {}; WR = writer(el.querySelector('.wbox'), Object.assign(ex.wst, {text: l, lvl: 1, small: true}), introDone);
-    if (kw) setTimeout(() => { if (cur() === ex && view === 'ses') { ++spk; sayLuo(kw); } }, 1800);
+    if (kw) setTimeout(() => { if (view === 'ses' && cur() === ex) { ++spk; sayLuo(kw); } }, 1800);
     if (canLuo(lsound(l))) { ++spk; sayLuo(lsound(l)); }
   },
   eintro(ex, el) {

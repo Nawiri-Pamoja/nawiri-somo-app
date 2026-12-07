@@ -260,6 +260,10 @@ MD/                  Philipp's private notes, git-ignored
   Helpers' corrections and new words automatically become reading material. This includes the true/false sentences in
   the reviews (`tfLuo(n, lower, known)`, issue #24). Syllable tiles (`sylTiles()`) only start with two consonants if
   they are mb, nd, nj or consonant + w/y. Other words (*mtoka*, *kudni*) get letter tiles instead.
+  “Hear a syllable, tap it” in a letter lesson (`pick` `la>n`, `sylPicks()` in app_write.js, issue #160) offers only
+  syllables made of the letters the child knows (`min(4, their number)`, never filled up from other syllables: the
+  task's `only` flag in `pickSt()`); fewer than 2 such syllables → no such task (lesson m keeps its blend task, lesson o
+  gets *ma* / *mo*).
 - **Picture-based checks work without audio.** Children know the Dholuo names of pictures, so first-sound and
   read-and-choose-the-picture tasks work even before recordings exist.
 - **Only clear pictures where a child reads or hears a first sound and taps a picture** (issue #25). `kidPic(it)` in

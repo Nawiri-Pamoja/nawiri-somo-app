@@ -225,7 +225,7 @@ function options(it, a, b, pool, n, keep) {
    (words the child can read) */
 function pickSt(ex) {
   if (ex.st) return ex.st;
-  const [a, b] = resolveMode(ex), sh = ex.la && ex.it.kind === 'w' && sharedPics(), keep = sh ? (b === 'p' ? x => kidPic(x, sh) : () => false) : null;
+  const [a, b] = resolveMode(ex), sh = ex.la && ex.it.kind === 'w' && sharedPics(), keep = ex.only ? () => false : sh ? (b === 'p' ? x => kidPic(x, sh) : () => false) : null;   // only: choices only from the pool (#160)
   return ex.st = {a, b, opts: options(ex.it, a, b, ex.pool, ex.n, keep), sel: -1};
 }
 function sayPrompt(ex) {
