@@ -111,8 +111,18 @@ MD/                  Philipp's private notes, git-ignored
   (precision ≥ 0.8). The direction of each stroke is judged on its own part of the ink (#84: from where the ink is at the
   stroke's start to where it is at its end), so “m”, “r”, “M” in one movement pass; a later stroke drawn backwards
   is not counted yet. After a wrong stroke the board replays it; a touch during any replay stops it and draws (#89).
+  **Ends in millimetres** (#180, decided by Philipp, 7 Dec 2026): a stroke counts only if the ink comes near both of
+  its end points. The tolerances are model units (17.25 guided, 15 dots, 18.75 free), but a finger is off in
+  millimetres, and on a small board (a word, a 320 px screen) 15 units are under 2 mm: a correct stroke got no reaction
+  at all. So the end rule allows at least 5 mm on the screen (`endTol()`: `max(tol, END_PX / sc)`, `END_PX` = 31.5 CSS
+  px, Android has 160 px per inch; `sc` = px per model unit). Only the end rule (coverage, precision and direction keep
+  their tolerances), while tracing only for the stroke that is due (a further stroke counted in the same movement keeps
+  the old tolerance: otherwise the stem of a “t” drawn a little too long is also its crossbar), and at the free level
+  through `allEnds()`. `tests/test_writing_mm.py` disturbs in millimetres at 360×740 and 320×568.
   ↺ starts the whole letter again; 👀 shows the whole letter on a clean board; after 3 misses
-  ▶ appears, so nobody gets stuck. The first guided “a” of a letter lesson has no automatic demo on purpose (the
+  ▶ appears, so nobody gets stuck – and, while tracing, also after 3 pen-downs after which nothing happened (no stroke
+  counted, no ✗; `st.idle`, #180): an accepted stroke sets that count back to 0, a ✗ does not; no new symbol, no sound.
+  The first guided “a” of a letter lesson has no automatic demo on purpose (the
   intro screen before it shows it). Known weaknesses of the check (free level accepts an “o” for “a” and other
   letters, colouring in counts) and the concept for a better one: issue #81;
   `tests/test_writing_check.py` documents them as strict `xfail` tests.
