@@ -1,5 +1,6 @@
 """Issue #160: in a letter lesson, "hear a syllable, tap it" (pick, mode la>n) offers only syllables made of letters the
 child already knows – never filled up with other syllables (lesson m: only *ma* → no such task; lesson o: *ma* / *mo*).
+Issue #169: lesson o, whose letter has one syllable only, asks *mo* and then *ma*, not *mo* twice.
 And leaving a letter introduction before its key word is said (1.8 s) leaves no error in the console."""
 
 KID = """()=>{S.profiles=[{id:'p1',av:'🦁',name:'Kid',dir:'en',start:'A',seeds:0,stars:{},prog:{}}];S.cur='p1';save()}"""
@@ -33,7 +34,23 @@ def test_lesson_m_has_no_syllable_choice_and_lesson_o_has_ma_mo(page):
         # the blend task (m ? a) stays
         assert page.evaluate("()=>letterSession(PATH.find(x=>x.id==='B_l_m')).some(ex=>ex.t==='blend')")
         o = page.evaluate(TASKS, 'B_l_o')
-        assert o and all(t['it'] == 'mo' and sorted(t['opts']) == ['ma', 'mo'] for t in o), o
+        # #169: first the syllable with the new letter, then the other one – never *mo* twice with the same two cards
+        assert [t['it'] for t in o] == ['mo', 'ma'] and all(sorted(t['opts']) == ['ma', 'mo'] for t in o), o
+
+
+def test_every_other_lesson_asks_syllables_with_its_own_letter(page):
+    """#169 changes lesson o only: everywhere else each "hear a syllable" task asks a syllable with the lesson's letter."""
+    page.evaluate(KID); page.evaluate(SYL)
+    units = page.evaluate("()=>PATH.filter(u=>u.kind==='LT'&&u.stage==='B'&&u.id!=='B_l_o').map(u=>[u.id,u.l])")
+    assert len(units) > 20, units
+    bad, seen = [], 0
+    for uid, l in units:
+        for _ in range(5):
+            for t in page.evaluate(TASKS, uid):
+                seen += 1
+                if l not in t['it']: bad.append((uid, l, t['it']))
+    assert seen > 100, seen
+    assert bad == [], bad[:10]
 
 
 def test_leaving_a_letter_introduction_early_leaves_no_error(page):
