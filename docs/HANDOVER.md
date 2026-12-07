@@ -308,14 +308,15 @@ MD/                  Philipp's private notes, git-ignored
   other recordings and maintainer uploads stay live. Flags are hints, never decisions.
 - **Recording week** (issue #136). *Plan:* Helpers → Record Dholuo opens on “📋 Plan” (Dholuo only; English keeps “In
   lesson order”). The blocks are one table, `RPLAN` in app_views.js (icon, name, `items()` in order): Sounds (`KIND.syl`),
-  Instructions (the 5 start-screen lines first, shown only when `ins_*` items exist), First words (stage A), Reading words
+  Instructions (the 5 start-screen lines first, shown only when `ins_*` items exist), Listening words (stage A; called “First words” until #179), Reading words
   (key word + the picture words of each stage-B letter lesson, as `letterSession()` picks them), Booklets (stage B), then
   **one block per stage** (#179, decided by Philipp, 7 Dec 2026: one block “Everything else” of 1,261 entries had no visible
   end): made from `PATH` (its stages in path order) and `ALL_STAGES` (sign and English name, e.g. “🔤 English letters”), not
   written by hand, so a new stage gets its block by itself; an entry goes to the stage of the first unit that uses it in
-  `lessonOrder('luo', at)` (`at`: id → stage; today ✏️ Read and write has only `num_zero`, from the digits lesson). Entries
+  `lessonOrder('luo', at)` (`at`: id → stage). What is left of stages A and B joins their own blocks instead of making a
+  block of its own (`PLAN_INTO`: A → Listening words, B → Reading words; today one word, `num_zero` from the digits lesson). Entries
   in no unit would go to a last block “Everything else” (none today). `planBlocks()` computes `lessonOrder` once and
-  passes it to `items(o)`. Two blocks are called “First words” (👂 stage A, 🖼️ stage C). An entry belongs to the first
+  passes it to `items(o)`. No two blocks share a name (🖼️ “First words” is stage C). An entry belongs to the first
   block that lists it; entries without Dholuo text are left out (except instructions: ✎ first). Reorder, add or split
   blocks in the table only. `planBlocks()` is memoised (key: number of
   items, edits, added words); `planDone()` counts recorded entries per block in one pass over `haveLocal` and `hosted.luo`
