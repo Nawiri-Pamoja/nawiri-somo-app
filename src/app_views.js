@@ -48,33 +48,45 @@ VIEWS.who = app => {
 };
 function pickP(id) { lockHelper(); S.cur = id; save(); go('home'); }
 /* a new profile: 1 the animal, 2 the name (required, #132), 3 the way in.
-   🔊 plays the spoken instruction of the step or card (issue #135): the Dholuo recording, then the English (recording or
-   device voice); shown only when one of them can be played. On a way-in card it is a span (no button inside a button)
-   and does not choose the card. */
-const insStartBtn = (k, card) => { const it = I('ins_' + k); if (!insCan(it, 'luo') && !insCan(it, 'en')) return '';
-  const a = `onclick="insStart(event,'${k}')" aria-label="Listen"`; return card ? `<span class="insb" role="button" ${a}>🔊</span>` : `<button class="spk insb" ${a}>🔊</button>`; };
+   🔊 on the animal and name steps plays the spoken instruction of the step (issue #135): the Dholuo recording, then the
+   English (recording or device voice); shown only when one of them can be played.
+   Each step also plays its line once by itself when it appears (#22): only the Dholuo recording (the child's language is not
+   known yet, so never the device voice), else silent; once per step and visit (ctx.said), not again on a re-render; a tap
+   stops it (insPlay). The way-in step has no line of its own: it plays the three cards' lines in order.
+   Way in (#22): a tap on a card plays its line (Dholuo recording, then English) and marks it; 🐣 Achako is marked first;
+   ▶ makes the profile with the marked way (mkP). The Learners page shows the same icon and name (WAYS below). */
+const insStartBtn = k => { const it = I('ins_' + k); if (!insCan(it, 'luo') && !insCan(it, 'en')) return '';
+  return `<button class="spk insb" onclick="insStart(event,'${k}')" aria-label="Listen">🔊</button>`; };
 function insStart(e, k) { if (e) e.stopPropagation(); stopSound(); insPlay([[I('ins_' + k), ['luo', 'en']]]); }
+function insAuto(step, ks) { const s = ctx.said = ctx.said || {}; if (s[step]) return; s[step] = 1; insPlay(ks.map(k => [I('ins_' + k), ['luo']])); }
+const WAY_CARDS = [['way_new', '🐣', 'Achako', 'I am new. Listen, then learn to read.', 'en', 'A'],
+  ['way_read', '📖', 'Anyalo somo', 'I can read. Start with words.', 'en', 'C'],
+  ['way_luo', '🔁', 'I speak English', 'I want to learn Dholuo.', 'luo', 'C']];
+function wayTap(i) { ctx.way = i; document.querySelectorAll('.starts button').forEach((b, j) => { b.classList.toggle('on', j === i); b.setAttribute('aria-pressed', j === i); });
+  stopSound(); insPlay([[I('ins_' + WAY_CARDS[i][0]), ['luo', 'en']]]); }
+function wayGo() { const w = WAY_CARDS[ctx.way || 0]; mkP(w[4], w[5]); }
 VIEWS.newp = app => {
   if (ctx.step === 1) { app.innerHTML = `<h2 class="c">${tone('👋')} ${insStartBtn('animal')}</h2><div class="avs">${freeAvs().map(c => `<button class="av" onclick="ctx.av='${c.av}';ctx.ring=${c.ring};ctx.step=2;render()"><span>${avH(c)}</span></button>`).join('')}</div>
-    <button class="small-link" onclick="go('who')">‹</button>`; return; }
+    <button class="small-link" onclick="go('who')">‹</button>`; insAuto(1, ['animal']); return; }
   if (ctx.step === 2 || !(ctx.name || '').trim()) { ctx.step = 2;
     app.innerHTML = `<h2 class="c"><span style="font-size:64px">${avH(ctx)}</span> ${insStartBtn('name')}</h2>
     <input id="pname" maxlength="16" placeholder="Nyingi / name" autocomplete="off" value="${esc(ctx.name || '')}" oninput="ctx.name=this.value;nameHint(0)" onkeydown="if(event.key==='Enter')nameNext()">
     ${nameHintH(ctx.hint)}${nextBtn('nameNext()').replace('aria-label="Next"', 'aria-label="Continue"')}
     <button class="small-link" onclick="ctx.step=1;ctx.hint=0;render()">‹</button>`;
-    setTimeout(() => { try { $('pname').focus(); } catch (e) {} }, 50); return; }
+    setTimeout(() => { try { $('pname').focus(); } catch (e) {} }, 50); insAuto(2, ['name']); return; }
+  const w = ctx.way || 0;
   app.innerHTML = `<h2 class="c"><span style="font-size:64px">${avH(ctx)}</span><small class="pnm">${esc(ctx.name.trim())}</small></h2>
-    <div class="starts">
-      <button onclick="mkP('en','A')"><span>🐣</span><b>Achako</b><small>I am new. Listen, then learn to read.</small>${insStartBtn('way_new', 1)}</button>
-      <button onclick="mkP('en','C')"><span>📖</span><b>Anyalo somo</b><small>I can read. Start with words.</small>${insStartBtn('way_read', 1)}</button>
-      <button onclick="mkP('luo','C')"><span>🔁</span><b>I speak English</b><small>I want to learn Dholuo.</small>${insStartBtn('way_luo', 1)}</button>
-    </div><button class="small-link" onclick="ctx.step=2;ctx.hint=0;render()">‹</button>`;
+    <div class="starts">${WAY_CARDS.map((c, i) => `<button class="${i === w ? 'on' : ''}" aria-pressed="${i === w}" onclick="wayTap(${i})"><span>${c[1]}</span><b>${c[2]}</b><small>${c[3]}</small></button>`).join('')}</div>
+    ${nextBtn('wayGo()').replace('aria-label="Next"', 'aria-label="Continue"')}
+    <button class="small-link" onclick="ctx.step=2;ctx.hint=0;render()">‹</button>`;
+  insAuto(3, WAY_CARDS.map(c => c[0]));   // the way-in step has no line of its own: the three cards' lines
 };
-/* the name is required (#132): an empty or blank name does not go on; a friendly bubble (not red, no sound) asks for one
-   and goes away when the child types. Its space is kept from the start, so ▶ does not move. Also used by ✎ Rename. */
+/* the name is required (#132): an empty or blank name does not go on; a friendly bubble (not red) asks for one and goes
+   away when the child types; on the profile screen ▶ also plays the Dholuo recording of ins_name (#22), else nothing.
+   Its space is kept from the start, so ▶ does not move. Also used by ✎ Rename. */
 const nameHintH = on => `<div id="namehint" class="namehint${on ? ' on' : ''}" aria-live="polite"><span class="ti">✏️</span><span class="tx">Write a name, please (a nickname is fine)</span></div>`;
 function nameHint(on) { const h = $('namehint'); if (h) h.classList.toggle('on', !!on); if (view === 'newp' && !$('modal')) ctx.hint = !!on; }   // in ctx: a later render() keeps it
-function nameNext() { if (!(ctx.name || '').trim()) return nameHint(1); ctx.step = 3; render(); }
+function nameNext() { if (!(ctx.name || '').trim()) { stopSound(); insPlay([[I('ins_name'), ['luo']]]); return nameHint(1); } ctx.step = 3; render(); }   // + the Dholuo line (#22), else silent
 /* one profile = one learning path: dir and start are set here only and never change (issue #21).
    A wrong pick → delete the profile in the helper area (🗑) and make a new one. */
 function mkP(d, start) {

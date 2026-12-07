@@ -12,7 +12,7 @@ def new_child(page, av):
     page.evaluate("()=>go('who')"); page.click('.av.new'); page.wait_for_timeout(100)
     page.locator(AV % ('app', av)).first.click(); page.wait_for_timeout(100)
     page.fill('#pname', 'Kid'); page.click('.go'); page.wait_for_timeout(100)     # the name is required (#132)
-    page.click('.starts button >> nth=0'); page.wait_for_timeout(200)
+    page.click('#app .go'); page.wait_for_timeout(200)                          # ▶ with 🐣 Achako marked (#22)
     return page.evaluate("()=>[P().av, P().ring || 0]")
 
 

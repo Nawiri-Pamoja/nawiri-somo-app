@@ -134,8 +134,13 @@ MD/                  Philipp's private notes, git-ignored
   learners of Dholuo the English recording or device voice. Nothing playable → silent, and the hint symbol stays a plain
   symbol; otherwise the hint symbol is a button that plays it again (`insSay()`). The reading check plays only on its part
   screens (the line of the part's tasks, then `check` “Tap as many as you can.” for timed parts), so no timed task is
-  slowed down. Start screens: a 🔊 on the animal step, the name step and each way-in card (a span inside the card,
-  `insStart()` stops the tap from choosing it) plays the Dholuo recording, then the English. `insPlay()` (app_core.js):
+  slowed down. Start screens: a 🔊 on the animal step and the name step plays the Dholuo recording, then the English
+  (`insStart()`). Since #22 (decided by Philipp, 7 Dec 2026) the three profile steps also play their line **once by
+  themselves** when they appear (`insAuto()`, flag `ctx.said`: once per step and visit of the profile screen, not on a
+  re-render or after ‹): only the **Dholuo recording**, never the device voice (the child's language is not known yet);
+  no recording → silent. The way-in step has no line of its own: it plays the three cards' lines in order. ▶ with an
+  empty name plays `ins_name` the same way. A tap on a way-in card plays its line (Dholuo recording, then English) and
+  marks the card; the cards have no 🔊 of their own. `insPlay()` (app_core.js):
   while a line plays, the screen's own sounds wait (`insHeld()` in `sayEn`/`sayLuo`); any tap or key stops it (capture
   listener), `stopSound()` too. Since #135 a recording whose file arrives after a newer sound started (or the screen
   changed) is not played (`playAudio` compares `spk`). The helper area shows “Instructions: N of 29 in Dholuo”.
@@ -322,7 +327,11 @@ MD/                  Philipp's private notes, git-ignored
 - **One profile = one learning path** (issue #21, decided in #19). Direction (`p.dir`) and start stage (`p.start`) are
   set only in `mkP()` when the profile is made and never change. Making a profile has three steps (`VIEWS.newp`, #132):
   the animal, the name (required: on shared devices adults must tell profiles apart; ▶ or Enter with an empty or blank
-  name stays and shows a friendly ✏️ bubble, not red, no sound, `nameHint()`), then the three ways in. ✎ Rename
+  name stays and shows a friendly ✏️ bubble, not red, `nameHint()`, and plays the Dholuo recording of `ins_name`, #22),
+  then the three ways in (`WAY_CARDS`). **Way in: tap marks, ▶ chooses** (#22, decided by Philipp, 7 Dec 2026, from
+  #143 A1b: a non-reader tapping 📖 landed in stage C at once): a tap on a card speaks it and marks it (orange border,
+  only the last tapped card); 🐣 *Achako* is marked from the start; the big orange ▶ below the cards makes the profile with
+  the marked way (`wayGo()` → `mkP()`). The steps speak by themselves (section 3, “Spoken instructions”). ✎ Rename
   (`pNameSave()`) refuses an empty name the same way. There is no direction switch anywhere (not on “Me”,
   not in the helper area or settings). A wrong pick → delete the profile in the adults' area (⚙ → Learners → ⋯ → Delete, `delP()`) and make a new one.
   The path shows only this child's stages (`stagesFor(p)`, also the stage badges on “Me”; #133/#27): learners of Dholuo
