@@ -75,9 +75,10 @@ Many recordings in a few days, one block at a time. **Record Dholuo → 📋 Pla
 6. **Everything else**, in lesson order.
 
 Each block shows “40 / 115” and a bar; ✓ = done. **▶ Continue** always starts at the next sound or word not recorded
-yet, also after a break. **Skip ›** leaves one out for later. At the end of a block: “✓ Block done – Erokamano!”.
-Then send (📤 Send now) or, without internet, **💾 Save as a file**, so nothing is lost. A short break, then the next
-block. Every clip is checked right away on the phone (no internet needed); the final check happens after sending.
+yet, also after a break. **Skip ›** leaves one out for later. At the end of a block: “✓ Block done – Erokamano!” and
+what is not sent yet (“📤 115 not sent yet”). With internet: **📤 Send now**, then it says “✓ Sent”. Without internet
+your recordings are safe on the phone: send them when you have internet. **💾 Save a backup file** keeps an extra copy,
+but it is not a send. A short break, then the next block. Every clip is checked right away on the phone (no internet needed); the final check happens after sending.
 
 ## 4. Add your own words
 **Add our own word** – a word from your village, a food, a game, a place. It appears as “Our own words”.
@@ -106,6 +107,9 @@ another day – nothing is lost. **📤 Send all** sends it straight to Nawiri P
 - Recording many voices? Send after each block, on Wi-Fi if possible: until they are sent, recordings live only on this phone, and a nearly full phone may delete them. The app reminds you (“⚠ Send soon” under the send button, “📤 Send now” in the recorder from 30 unsent recordings).
 - No internet for a long time? **Save as a file** and send the file by WhatsApp or e-mail. Another device can open
   such a file with **Import**.
+- **A file is a backup, not a send.** Only a send that arrived counts as sent: after a file the app still says
+  “N new” and sends it all with the next 📤 Send (twice is no problem). A file always holds everything since the last
+  file, also what was sent already; “💾 Last file: …” under the button tells you when that was.
 
 A super-helper checks everything before it goes into the app for all children. This protects the children
 from mistakes and from jokes. You see your own work on your device at once.
