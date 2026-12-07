@@ -127,6 +127,10 @@ const LS = {
 let S = LS.get('np2', null) || {profiles: [], cur: null, set: {openAll: false, sw: true}, edits: {}, added: []};
 S.set = S.set || {openAll: false, sw: true}; S.edits = S.edits || {}; S.added = S.added || [];
 S.helper = S.helper || {name: '', ok: false}; S.dev = S.dev || Math.random().toString(36).slice(2, 7);
+/* Two marks (#174): S.lastSend = the last send the Worker confirmed (all of it arrived); “new” and “not sent yet” are measured
+   against it only. S.lastFile = the last “💾 Save as a file” (a backup, not a send). Old np2 had one mark, lastExport, for both:
+   it becomes the file mark; a missing lastSend is 0 (never confirmed), so work that was only saved in a file is sent once more. */
+if (S.lastFile == null && S.lastExport) S.lastFile = S.lastExport;
 (function migrate() {                       // keep corrections made in the first prototype
   const oe = LS.get('np_edits', null), oa = LS.get('np_added', null);
   if (oe && !S.migrated) { Object.keys(oe).forEach(k => { if (ITEMS[k] && !S.edits[k]) S.edits[k] = oe[k]; }); }
@@ -138,8 +142,8 @@ function loadAdded() { (COMMUNITY.added || []).concat(S.added).forEach(w => { co
 loadAdded();
 const save = () => LS.set('np2', S);
 /* The stamp of helpers' work and sends (#151): only counts up, so a wrong device clock (empty battery: 2010) never makes
-   new work look older than the last send. Never below the last send (old np2 has no lastStamp). Saved with the next save(). */
-function stamp() { const t = Math.max(Date.now(), (+S.lastStamp || 0) + 1, (+S.lastExport || 0) + 1); S.lastStamp = t; return t; }
+   new work look older than the last send or file. Never below either mark (old np2 has no lastStamp). Saved with the next save(). */
+function stamp() { const t = Math.max(Date.now(), (+S.lastStamp || 0) + 1, (+S.lastSend || 0) + 1, (+S.lastFile || 0) + 1); S.lastStamp = t; return t; }
 let helper = false;
 const P = () => S.profiles.find(p => p.id === S.cur) || null;
 const dir = () => (P() && P().dir) || 'en';

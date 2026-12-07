@@ -155,7 +155,7 @@ MD/                  Philipp's private notes, git-ignored
   listener), `stopSound()` too. Since #135 a recording whose file arrives after a newer sound started (or the screen
   changed) is not played (`playAudio` compares `spk`). The helper area shows “Instructions: N of 30 in Dholuo”.
 - **Storage.** `localStorage['np2']`: profiles, settings, local edits, added words, helper name/consent, device id,
-  last export/send, super-helper key (`S.sup`), review answers (`S.rev`). IndexedDB `np_audio` / store `a`: recordings
+  last send and last file (`S.lastSend`, `S.lastFile`, see below), super-helper key (`S.sup`), review answers (`S.rev`). IndexedDB `np_audio` / store `a`: recordings
   keyed `id|lang`. Nothing leaves the device except an explicit send or export by a helper. No accounts, no analytics,
   no tracking – keep it that way.
   **Unsent recordings stay safe** (#100, app_send.js): when the helper area opens and after “✓ Keep”, `keepStorage()` asks
@@ -190,11 +190,25 @@ MD/                  Philipp's private notes, git-ignored
   `inbox/`/`unreviewed/`. Everything else goes to `review/queue.json` (+ polished audio in `review/audio/`), published
   with the site; the SW never caches `/review/`. Change ids `c` = sha1(kind|key|device|ts|value)[:12], so re-sends dedupe.
   Newest accepted version wins; pending suggestions older than or equal to the live one are dropped as superseded.
-  **The app's stamps only count up** (#151, `stamp()` in app_core.js: `max(Date.now(), S.lastStamp + 1, S.lastExport + 1)`):
-  `ts` of recordings, `at` of corrections, new words, notes and review answers, and the `now` of a send or export
-  (→ `S.lastExport`). So a wrong device clock (empty battery: 2010, or a year ahead) never hides unsent work or makes a
-  new clip lose against an older one; after a send or export only the notes that were in it leave `S.notes` (`dropSent()`,
-  by `at`). Imported files keep their own stamps and lift `S.lastStamp`. Learners' dates (checks, ☀️, review) stay on `Date.now()`.
+  **The app's stamps only count up** (#151, `stamp()` in app_core.js: `max(Date.now(), S.lastStamp + 1, S.lastSend + 1, S.lastFile + 1)`):
+  `ts` of recordings, `at` of corrections, new words, notes and review answers, and the `now` of a send or file
+  (→ `S.lastSend` / `S.lastFile`). So a wrong device clock (empty battery: 2010, or a year ahead) never hides unsent work or makes a
+  new clip lose against an older one; after a send only the notes that were in it leave `S.notes` (`dropSent()`,
+  by `at`).
+  **A file is a backup, not a send** (#174, decided by Philipp, 7 Dec 2026; before, one mark `S.lastExport` let a saved
+  file count as sent, and 111 recordings that existed only on the device showed “all sent ✓”). Two marks:
+  `S.lastSend` moves only after the Worker confirmed every part (`doSend()`); only then are review answers marked sent
+  (`S.rev.sent`) and notes handled (`keepSent()`, `dropSent()`). Everything “new” or “not sent yet” is measured against
+  it: `sendAll()`, the count on the Helpers page, the outbox, `recsUnsent()`, the 📤 pill, the #100 lines, ✎ Jokony's count.
+  `S.lastFile`: “💾 Save as a file” (`exportAll(false)`) holds everything newer than the last file, also what was sent
+  already (review answers by their `at`), and moves only `S.lastFile` (“💾 File saved ✓”; nothing newer: “Nothing new
+  since the last file”; the Helpers page shows “💾 Last file: …”). “📦 Everything again” sets it too. Without the
+  agreement a file opens the same “One question first” sheet as a send (`agreeSheet()`). Old `np2`: a missing `lastFile`
+  starts with `lastExport` (no longer written); a missing `lastSend` is 0, so work that was only saved in a file is sent
+  once more – harmless, the build takes each change id once. File and send formats are unchanged.
+  `sendCount()` and ✎ Jokony's count use `RECS` when it is filled (kept current by `keepRec()`, `delAudio()`; set to `null`
+  by `importAny()` and when another copy's state is adopted) and read IndexedDB only when it is `null` (1,738 recordings
+  took 3 s at 4× CPU). Imported files keep their own stamps and lift `S.lastStamp`. Learners' dates (checks, ☀️, review) stay on `Date.now()`.
   Super-helpers' apps fetch the queue when online, show a dot on ⚙ and “🔔 N to check” in the helper area (#147), and send answers with the next “Send”
   (normal helpers' apps fetch it only for their notes, see below).
   **Contribution menu** (v5.6, `kmSheet()`): “✎ Jokony” top right of every exercise (behind the helper sum / PIN).
@@ -230,7 +244,7 @@ MD/                  Philipp's private notes, git-ignored
   Entry · Suggestion · Rejected by (“a super-helper”, or “the admin” for a removed passed-on item), “Feedback notes dealt
   with” Entry · Note · Result (done / dismissed / → GitHub issue / seen (own note)). Issues: “- From: Helper N” or
   “- From: a super-helper”, the admin's comment as “**Admin:** …”. The files in `contributions/` keep `by` and `role`.
-  **Helpers see what became of their notes** (issue #79). After a send (or export) the app keeps a short copy of
+  **Helpers see what became of their notes** (issue #79). After a send (not a file, #174) the app keeps a short copy of
   each note in `S.sentNotes` (last 50: `{at, text: first 80 characters, lang, id, c}`; `c` = the change id above,
   computed with `crypto.subtle`, `noteC()` in app_send.js). `review/queue.json` has `done: {c: "done" | "seen"}`,
   only ids and states, never texts or names: a super-helper's ✓ Done → `done`, ✗ Dismiss → `seen` (🚩 is not
@@ -271,8 +285,10 @@ MD/                  Philipp's private notes, git-ignored
   (except instructions: ✎ first). Reorder, add or split blocks in the table only. `planBlocks()` is memoised (key: number of
   items, edits, added words); `planDone()` counts recorded entries per block in one pass over `haveLocal` and `hosted.luo`
   (not `hasAudio()` per entry). ▶ Continue = the first unrecorded entry of the first unfinished block; inside a block the
-  recorder works as before (`ctx.sc 'plan'`, `ctx.blk`; back → the plan); at its end “✓ Block done – Erokamano!” with
-  📤 Send now (online) or 💾 Save as a file. *Quick check:* after ■ Stop, `recCheck()` decodes the clip with an
+  recorder works as before (`ctx.sc 'plan'`, `ctx.blk`; back → the plan); at its end “✓ Block done – Erokamano!” and the
+  state (`planEnd()`, #174, N = `recsUnsent()`): N > 0 online “📤 N not sent yet” with 📤 Send now as the main button (the
+  next block `alt`); N > 0 offline “📤 N not sent yet. They are safe on this phone – send when you have internet.” with
+  “💾 Save a backup file” (`alt`); N = 0 “✓ Sent”. *Quick check:* after ■ Stop, `recCheck()` decodes the clip with an
   `OfflineAudioContext` at 48 kHz (one at a time, nothing kept) and `clipMeasure()` applies the server's measures: loudest
   sample, share of full-scale samples, seconds of voice after the same gain and a −40 dB trim (high-pass 70 Hz, rms over
   20 ms, 40 ms of voice to start; close to ffmpeg's `silenceremove`, not identical). `clipFlags()` = `audio_flags()`.

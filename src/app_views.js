@@ -345,9 +345,9 @@ VIEWS.helper = app => {
    <button class="chip agree ${S.helper.ok ? 'on' : ''}" onclick="S.helper.ok=!S.helper.ok;save();render()">${S.helper.ok ? '☑' : '☐'} We agree that our corrections, words and voices are published freely in the Nawiri Pamoja app (licence CC BY-SA 4.0), with our names in the thank-you list.</button>
    <h3>Send to Nawiri Pamoja</h3>
    ${CONFIG.sendUrl ? `<button class="btn wide" onclick="go('outbox')">📤 Review and send <span id="sendn"></span></button><p class="note keepw" id="keepw"></p>
-   <p class="note">Everything new from this device goes straight to Nawiri Pamoja${S.lastExport ? ' (last time: ' + new Date(S.lastExport).toLocaleString() + ')' : ''}. ${S.sup ? 'You are a super-helper: your ' + S.sup.langs.map(langName).join(' and ') + ' work goes into the app directly.' : 'A super-helper checks it, then it goes into the app for everyone.'}</p>` : ''}
+   <p class="note">Everything new from this device goes straight to Nawiri Pamoja${S.lastSend ? ' (last time: ' + new Date(S.lastSend).toLocaleString() + ')' : ''}. ${S.sup ? 'You are a super-helper: your ' + S.sup.langs.map(langName).join(' and ') + ' work goes into the app directly.' : 'A super-helper checks it, then it goes into the app for everyone.'}</p>` : ''}
    <p class="note">${CONFIG.sendUrl ? 'No internet for a long time? Save a file and send it by WhatsApp or e-mail, or bring it to another device with “Import”.' : 'Save one file with everything new and send it by WhatsApp or e-mail to Nawiri Pamoja, or open it on another device with “Import”.'}</p>
-   <div class="hl"><button class="btn ${CONFIG.sendUrl ? 'alt' : ''}" onclick="exportAll(false)">💾 Save as a file</button><label class="btn alt">📥 Import<input type="file" hidden onchange="importAny(this.files[0])"></label></div>
+   <div class="hl"><button class="btn ${CONFIG.sendUrl ? 'alt' : ''}" onclick="exportAll(false)">💾 Save as a file</button><label class="btn alt">📥 Import<input type="file" hidden onchange="importAny(this.files[0])"></label></div>${S.lastFile ? `<p class="note lastfile">💾 Last file: ${new Date(S.lastFile).toLocaleString()}</p>` : ''}
    <p class="note"><button class="chip" onclick="exportAll(true)">📦 Everything again as a file</button> (only if a file got lost)</p>
    <h3>Feedback and ideas</h3>
    <p class="note">A mistake, an idea, something hard to understand, a technical problem – tell us. Dholuo or English.</p>
@@ -523,7 +523,7 @@ function saveAdd() { const en = $('aen').value.trim(), luo = $('aluo').value.tri
   S.added.push({en, luo, pic, at: stamp(), by: helperBy()}); save(); loadAdded(); closeModal(); toast('Added ⭐'); render(); }
 function dl(name, text) { const file = new File([text], name, {type: 'text/plain'});
   if (navigator.canShare && navigator.canShare({files: [file]})) return navigator.share({files: [file], title: name}).then(() => true, () => false);
-  const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = name; document.body.appendChild(a); a.click(); a.remove(); toast('Saved in Downloads: ' + name); return Promise.resolve(true); }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = name; document.body.appendChild(a); a.click(); a.remove(); return Promise.resolve('Downloads'); }
 const helperBy = () => String(S.helper.name || '').trim().slice(0, 40);
 
 /* ---------- recording (helpers) ---------- */
@@ -675,12 +675,16 @@ function planView(app, chips) {
     ${open ? `<button class="btn wide pgo" onclick="planGo()">▶ Continue</button>` : `<div class="card"><div class="pic lg">🎉</div><div class="tt">All recorded!</div></div>`}
     <div class="revtop"><button class="small-link" onclick="go('helper')">‹ Helpers</button>${sendNowPill()}</div>`;
 }
-function planEnd(app, top, blk, left) {       // the end of a block: done, or what is still left (skipped)
-  const P = planBlocks(), more = P.B.findIndex((b, j) => j > blk && planDone(P)[j] < b.items.length), online = CONFIG.sendUrl && navigator.onLine;
+/* The end of a block: done, or what is still left (skipped). Done shows what is not sent yet (#174): only a confirmed send
+   counts, a file is a backup. N = recsUnsent() (RECS, read once); online with N > 0 sending is the main button. */
+function planEnd(app, top, blk, left) {
+  if (!left && !RECS) { app.innerHTML = top + '<div class="card pdone"><div class="pic lg">⏳</div></div>'; recScan().then(() => { if (view === 'recorder' && !$('modal')) render(); }); return; }
+  const P = planBlocks(), more = P.B.findIndex((b, j) => j > blk && planDone(P)[j] < b.items.length), online = CONFIG.sendUrl && navigator.onLine, n = left ? 0 : recsUnsent();
+  const state = !n ? `<p class="psent">✓ Sent</p>` : online ? `<p class="note punsent">📤 ${n} not sent yet</p><button class="btn wide" onclick="sendAll()">📤 Send now</button>`
+    : `<p class="note punsent">📤 ${n} not sent yet. They are safe on this phone – send when you have internet.</p><button class="btn alt" onclick="exportAll(false)">💾 Save a backup file</button>`;
   app.innerHTML = top + (left ? `<div class="card"><div class="tt">${left} still to record here</div><button class="btn" onclick="go('recorder',{lang:'luo',sc:'plan',blk:${blk}})">↻ Once more</button></div>`
-    : `<div class="card pdone"><div class="pic lg">✓</div><div class="tt">Block done – Erokamano!</div>
-      ${online ? `<button class="btn" onclick="sendAll()">📤 Send now</button>` : `<p class="note">No internet? Save a file and send it later (WhatsApp, e-mail), so nothing is lost.</p><button class="btn alt" onclick="exportAll(false)">💾 Save as a file</button>`}</div>`)
-    + (more >= 0 ? `<button class="btn wide pgo" onclick="go('recorder',{lang:'luo',sc:'plan',blk:${more}})">▶ Block ${more + 1} · ${esc(P.B[more].en)}</button>` : '')
+    : `<div class="card pdone"><div class="pic lg">✓</div><div class="tt">Block done – Erokamano!</div>${state}</div>`)
+    + (more >= 0 ? `<button class="btn wide pgo ${n && online ? 'alt' : ''}" onclick="go('recorder',{lang:'luo',sc:'plan',blk:${more}})">▶ Block ${more + 1} · ${esc(P.B[more].en)}</button>` : '')
     + `<div class="revtop"><button class="small-link" onclick="go('recorder',{lang:'luo',sc:'plan'})">‹ Plan</button></div>`;
 }
 const sayText = (it, lang) => lang === 'en' ? (it.letter ? it.letter.toUpperCase() + ' … ' + it.en : it.en) : luoOf(it);
@@ -709,18 +713,19 @@ VIEWS.recorder = app => {
     <div class="recline c">${write ? `<button class="btn sm" onclick="openEdit('${it.id}')">✎ Write the Dholuo</button>` : recRow(it.id, lang)}<button class="btn sm alt" onclick="cancelRec();ctx.i++;render()">Skip ›</button></div><div class="revtop">${P ? `<button class="small-link" onclick="go('recorder',{lang:'luo',sc:'plan'})">‹ Plan</button>` : `<button class="small-link" onclick="go('helper')">‹ Helpers</button>`}${sendNowPill()}</div>`;
 };
 const b64 = blob => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.onerror = rej; r.readAsDataURL(blob); });
-/* One file with everything from this device. tools/merge_contributions.py turns these files into the published app. */
+/* One file with everything from this device. tools/merge_contributions.py turns these files into the published app.
+   A file is a backup, not a send (#174): it holds everything newer than the last file (also what was sent already) and
+   moves only S.lastFile. Nothing counts as sent: only a send the Worker confirmed does (doSend → S.lastSend). */
 async function exportAll(all) {
-  if (!S.helper.ok) { toast('Please tick the agreement first'); return; }
-  const since = all ? 0 : (S.lastExport || 0), now = stamp();
-  try { const {edits, added, audio, notes} = await collect(since), decisions = unsentAnswers();
+  if (!S.helper.ok) return agreeSheet('exportAll(' + !!all + ')', 'save the file');
+  const since = all ? 0 : (+S.lastFile || 0), now = stamp();
+  try { const {edits, added, audio, notes} = await collect(since), decisions = answersSince(since);
     const n = Object.keys(edits).length + added.length + Object.keys(audio).length + notes.length + decisions.length;
-    if (!n) { toast(all ? 'Nothing to send yet' : 'Nothing new since the last export'); return; }
+    if (!n) { toast(all ? 'Nothing to save yet' : 'Nothing new since the last file'); return; }
     const by = helperBy(), day = new Date().toISOString().slice(0, 16).replace(':', '').replace('T', '-'),
       name = 'nawiri-contrib-' + (slug(by) || 'helper') + '-' + day + '-' + S.dev + (all ? '-all' : '') + '.txt';
     const ok = await dl(name, JSON.stringify({...contribHead(since), edits, added, notes, audio, decisions}));
-    const kept = ok ? await sentCopies(notes) : [];
-    if (ok) { S.lastExport = now; decisions.forEach(d => S.rev.sent[d.c] = 1); keepSent(kept); dropSent(notes); save(); render(); }
+    if (ok) { S.lastFile = now; save(); toast('💾 File saved ✓' + (ok === 'Downloads' ? ' · in Downloads: ' + name : '')); render(); }
   } catch (e) { toast('Export failed'); }
 }
 async function importAny(f) {

@@ -172,6 +172,8 @@ helper taps “Send” ─▶ receiving Worker ─▶ pull request in contributi
    **📤 Review and send** first shows everything that would go out.
 6. Without internet for a long time, helpers can still **Save as a file** and send it by WhatsApp. Put such files into
    `contributions/unreviewed/` (they then wait for review) – or anywhere else in `contributions/` if you trust them.
+   A file is a backup, not a send (#174): the app still counts its contents as “not sent yet” until a send arrives,
+   so the same work may come twice – harmless, every change id is taken once.
 
 `review/community-report.md` (also in the workflow summary) thanks who helped and lists what waits and what was rejected –
 without names outside the thank-you table: a helper is “Helper N” (one number per device), a super-helper a role (#149).

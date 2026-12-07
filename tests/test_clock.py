@@ -80,16 +80,16 @@ def test_note_not_in_a_send_stays(browser, served):
     assert [n['text'] for n in sent[-1]['notes']] == ['in the send']
     assert pg.evaluate("()=>S.notes.map(n=>n.text)") == ['written while sending']
     assert '(1 new)' in new_count(pg)
-    # an export takes out only the notes that were in the file, too
+    # a file is a backup, not a send (#174): it takes no note out
     pg.evaluate("()=>{window.files=[];dl=(n,t)=>{files.push(JSON.parse(t));S.notes.push({id:'',lang:'admin',text:'during the export',ctx:'',at:stamp(),by:'Mary'});return Promise.resolve(true)}}")
     pg.evaluate("()=>exportAll(false)"); pg.wait_for_timeout(300)
     assert [n['text'] for n in pg.evaluate("()=>files[0].notes")] == ['written while sending']
-    assert pg.evaluate("()=>S.notes.map(n=>n.text)") == ['during the export']
+    assert pg.evaluate("()=>S.notes.map(n=>n.text)") == ['written while sending', 'during the export']
     assert pg.errors == [], pg.errors; c.close()
 
 def test_old_data_without_last_stamp(browser, served):
     c, pg, sent = start(browser, served)
-    t = pg.evaluate("""async ()=>{const T=Date.now()-864e5, o=JSON.parse(localStorage.np2); delete o.lastStamp; o.lastExport=T;
+    t = pg.evaluate("""async ()=>{const T=Date.now()-864e5, o=JSON.parse(localStorage.np2); delete o.lastStamp; o.lastExport=T; o.lastSend=T;   // a device that sent before
       localStorage.np2=JSON.stringify(o); const b=new Blob(['x'],{type:'audio/webm'});
       await DB.put('syl_ma|luo',{blob:b,mime:'audio/webm',ts:T-1000,by:'Mary'});      // sent before
       await DB.put('syl_mo|luo',{blob:b,mime:'audio/webm',ts:T+1000,by:'Mary'});      // not sent yet

@@ -22,6 +22,7 @@ async function collect(since) {
   return {edits, added, audio, notes: (S.notes || []).filter(n => n.at > since)};
 }
 function contribHead(since) { return {app: 'nawiri-pamoja-contrib', v: 1, at: new Date().toISOString(), by: helperBy(), device: S.dev, consent: true, licence: 'CC BY-SA 4.0', since}; }
+function answersSince(since) { return Object.keys(S.rev.ans).filter(c => (S.rev.ans[c].at || 1) > since).map(c => ({c, a: S.rev.ans[c].a, v: S.rev.ans[c].v || '', at: S.rev.ans[c].at})); }   // for a file (#174)
 function unsentAnswers() { return Object.keys(S.rev.ans).filter(c => !S.rev.sent[c]).map(c => ({c, a: S.rev.ans[c].a, v: S.rev.ans[c].v || '', at: S.rev.ans[c].at})); }
 /* ---------- what became of the helper's notes (issue #79) ----------
    A sent note keeps a short copy here. The build publishes only ids and states (review/queue.json "done":
@@ -38,7 +39,7 @@ async function sentCopies(notes) { const out = []; for (const n of notes || []) 
 function keepSent(copies) {
   S.sentNotes = (S.sentNotes || []).concat(copies.filter(x => !(S.sentNotes || []).some(y => y.at === x.at))).sort((a, b) => a.at - b.at).slice(-50);
 }
-function dropSent(notes) {            // after a send or export: only the notes that were in it leave S.notes (at is unique: stamp(), #151)
+function dropSent(notes) {            // after a confirmed send (not after a file, #174): only the notes that were in it leave S.notes (at is unique: stamp(), #151)
   const out = new Set((notes || []).map(n => n.at)); S.notes = (S.notes || []).filter(n => !out.has(n.at));
 }
 function notesWaiting() { return (S.sentNotes || []).some(n => n.c && !n.st); }
@@ -77,16 +78,19 @@ function sheet(html, btns) {
   d.innerHTML = `<div class="sheet c sendsh">${html}<div class="sendb">${btns.map(b => `<button class="btn ${b[2] || ''}" onclick="${b[1]}">${b[0]}</button>`).join('')}</div></div>`;
   document.body.appendChild(d);
 }
+function agreeSheet(then, what) {      // before the first send or file: the agreement (then = what goes on after “Yes, I agree”)
+  sheet(`<div class="pic lg">🤝</div><div class="tt">One question first</div><p>Do you agree that your corrections, words and voices are published freely in the Nawiri Pamoja app (licence CC BY-SA 4.0), with your name in the thank-you list?</p>
+    <input id="aname" placeholder="Your name or a nickname" maxlength="40" value="${esc(S.helper.name)}">`,
+    [['☑ Yes, I agree – ' + what, "S.helper.name=$('aname').value.trim().slice(0,40);S.helper.ok=true;save();closeModal();" + then], ['Not now', 'closeModal()', 'alt']]);
+}
 async function sendAll(pinned) {
   if (!CONFIG.sendUrl) return exportAll(false);
-  if (!S.helper.ok) return sheet(`<div class="pic lg">🤝</div><div class="tt">One question first</div><p>Do you agree that your corrections, words and voices are published freely in the Nawiri Pamoja app (licence CC BY-SA 4.0), with your name in the thank-you list?</p>
-    <input id="aname" placeholder="Your name or a nickname" maxlength="40" value="${esc(S.helper.name)}">`,
-    [['☑ Yes, I agree – send', "S.helper.name=$('aname').value.trim().slice(0,40);S.helper.ok=true;save();closeModal();sendAll()"], ['Not now', 'closeModal()', 'alt']]);
+  if (!S.helper.ok) return agreeSheet('sendAll()', 'send');
   if (!navigator.onLine) return sheet(`<div class="pic lg">📶</div><div class="tt">No internet</div><p>Please connect to the internet first (Wi-Fi is best), then tap “Send” again. Nothing is lost: everything stays on this device until it is sent.</p>`,
     [['OK', 'closeModal()'], ['💾 Save as a file instead', 'closeModal();exportAll(false)', 'alt']]);
   if (S.sup && S.sup.pin && !pinned) return sendPin();     // a super-helper's send goes live: the PIN right before, every time (issue #49)
   sheet('<div class="pic lg">⏳</div><p>Getting everything ready …</p>', []);
-  const now = stamp(), since = S.lastExport || 0; let data;
+  const now = stamp(), since = S.lastSend || 0; let data;      // only a confirmed send counts as sent, never a file (#174)
   try { data = await collect(since); } catch (e) { closeModal(); toast('Could not read the recordings'); return; }
   const dec = unsentAnswers(), n = Object.keys(data.edits).length + data.added.length + Object.keys(data.audio).length + data.notes.length + dec.length;
   if (!n) { closeModal(); toast('Nothing new to send ✓'); return; }
@@ -118,7 +122,7 @@ async function doSend() {
         [['↻ Try again', 'doSend()'], ['💾 Save as a file instead', 'closeModal();exportAll(false)', 'alt'], ['Close', 'closeModal()', 'alt']]);
     }
   }
-  S.lastExport = s.now; s.dec.forEach(d => S.rev.sent[d.c] = 1); S.lastSend = s.now; keepSent(s.kept); dropSent(s.notes); save(); SEND = null;
+  s.dec.forEach(d => S.rev.sent[d.c] = 1); S.lastSend = s.now; keepSent(s.kept); dropSent(s.notes); save(); SEND = null;
   const mine = supLangs();
   sheet(`<div class="pic lg">✅</div><div class="tt">Sent. Erokamano!</div><p>${S.sup ? `Your ${mine} work goes into the app with the next update (usually within an hour).${S.sup.langs.length < 2 ? ' Other things are checked by the other super-helper.' : ''}` : 'A super-helper checks it, then it goes into the app for everyone.'}</p>`,
     [['OK', 'closeModal();afterSend()']]);
@@ -127,9 +131,9 @@ function afterSend() {          // sent: leave the overview – back to the less
   if (view === 'outbox') { ctx.ob = null; if (ctx.lesson && ses) go('ses'); else go('helper'); } else render();
 }
 async function sendCount() {
-  const el = $('sendn'); if (!el) return; const since = S.lastExport || 0;
+  const el = $('sendn'); if (!el) return; const since = S.lastSend || 0;
   let n = Object.keys(S.edits).filter(k => (S.edits[k].at || 1) > since).length + S.added.filter(w => (w.at || 1) > since).length + (S.notes || []).filter(x => x.at > since).length + unsentAnswers().length;
-  await recScan(); const na = recsUnsent(); n += na;
+  if (!RECS) await recScan(); const na = recsUnsent(); n += na;       // RECS is kept current (keepRec, delAudio, importAny): no second read (#174)
   if ($('sendn')) $('sendn').textContent = n ? '(' + n + ' new)' : '– all sent ✓';
   const w = $('keepw'); if (!w) return;            // under the send button (#100); no line without navigator.storage
   w.innerHTML = na && STORE.persisted !== null ? `📤 ${na} recording${na === 1 ? '' : 's'} not sent yet` + (storeLow() ? '<br><b>⚠ Send soon: this phone may delete unsent recordings when it is full.</b>' : '') : '';
@@ -147,7 +151,7 @@ async function keepStorage() {                 // the helper area opens, a recor
 }
 function storeLow() { return STORE.persisted === false || (STORE.free !== null && STORE.free < 50e6); }
 async function recScan() { const m = new Map(); try { for (const k of await DB.keys()) { const r = await DB.get(k); if (r) m.set(k, r.ts || 1); } } catch (e) {} RECS = m; return m; }
-function recsUnsent() { const since = S.lastExport || 0; let n = 0; if (RECS) RECS.forEach(ts => { if (ts > since) n++; }); return n; }
+function recsUnsent() { const since = S.lastSend || 0; let n = 0; if (RECS) RECS.forEach(ts => { if (ts > since) n++; }); return n; }
 function sendNowPill() {                       // in the recorder: from 30 unsent recordings, only online; never blocks recording
   if (!RECS) { recScan().then(() => { if (view === 'recorder' && !$('modal')) render(); }); return ''; }
   const n = recsUnsent(); return CONFIG.sendUrl && navigator.onLine && n >= 30 ? `<button class="chip sendnow" onclick="sendAll()">📤 Send now (${n})</button>` : '';
@@ -155,7 +159,7 @@ function sendNowPill() {                       // in the recorder: from 30 unsen
 
 /* ---------- what will be sent: look, listen, take things out, or keep collecting ---------- */
 async function outboxLoad() {
-  const since = S.lastExport || 0, audio = [];
+  const since = S.lastSend || 0, audio = [];
   try { for (const k of await DB.keys()) { const r = await DB.get(k); if (r && r.blob && (r.ts || 1) > since) audio.push({k, ts: r.ts}); } } catch (e) {}
   ctx.ob = {edits: Object.keys(S.edits).filter(k => (S.edits[k].at || 1) > since).sort((a, b) => S.edits[b].at - S.edits[a].at),
     added: S.added.filter(w => (w.at || 1) > since), audio: audio.sort((a, b) => b.ts - a.ts), notes: (S.notes || []).filter(n => n.at > since), dec: unsentAnswers()};

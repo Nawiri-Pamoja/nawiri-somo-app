@@ -85,10 +85,9 @@ function kmPin(v) {           // wrong tries count here too (5 → 1 minute wait
   if (S.pinLock && Date.now() < S.pinLock) toast('Too many tries. Please wait a minute.'); $('kmpin').value = '';
 }
 async function newCount() {
-  const since = S.lastExport || 0;
+  const since = S.lastSend || 0;          // not sent = newer than the last confirmed send (#174)
   let n = Object.keys(S.edits).filter(k => (S.edits[k].at || 1) > since).length + S.added.filter(w => (w.at || 1) > since).length + (S.notes || []).filter(x => x.at > since).length + unsentAnswers().length;
-  try { for (const k of await DB.keys()) { const r = await DB.get(k); if (r && (r.ts || 1) > since) n++; } } catch (e) {}
-  return n;
+  if (!RECS) await recScan(); return n + recsUnsent();
 }
 function kmSheet() {
   const its = fbItems();
@@ -130,7 +129,7 @@ function adoptStored(v) {
   if (!v || typeof v !== 'object') return false;
   if (JSON.stringify(v) === JSON.stringify(S)) return false;
   Object.keys(S).forEach(k => { if (!(k in v)) delete S[k]; });
-  Object.assign(S, v); S.rev = S.rev || {ans: {}, sent: {}}; S.notes = S.notes || [];
+  Object.assign(S, v); S.rev = S.rev || {ans: {}, sent: {}}; S.notes = S.notes || []; RECS = null;   // the other copy may have kept recordings: read them again when needed
   return true;
 }
 window.addEventListener('storage', e => { if (e.key === 'np2' && e.newValue) { try { if (adoptStored(JSON.parse(e.newValue)) && !$('modal')) render(); } catch (x) {} } });

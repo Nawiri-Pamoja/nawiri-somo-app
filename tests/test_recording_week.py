@@ -57,12 +57,11 @@ def test_plan_blocks_in_order_counts_continue_and_done(page):
     # back (key or ‹ Plan) returns to the plan
     page.evaluate("()=>backTarget()()"); page.wait_for_timeout(100)
     assert page.evaluate("()=>[view, ctx.sc, ctx.blk]") == ['recorder', 'plan', None]
-    # a finished block: "Block done", send now if online (else save a file), on to the next block
-    page.click('.prow >> nth=0'); page.wait_for_timeout(100)
+    # a finished block: "Block done", what is not sent yet (#174: nothing on this device here, so “✓ Sent”), on to the next block
+    page.click('.prow >> nth=0'); page.wait_for_timeout(300)
     t = page.inner_text('#app')
     assert 'Block done – Erokamano!' in t and 'Block 2 · Instructions' in t
-    assert ('📤 Send now' in t) == page.evaluate("()=>!!CONFIG.sendUrl && navigator.onLine")
-    assert ('Save as a file' in t) != ('📤 Send now' in t)
+    assert '✓ Sent' in t and '📤 Send now' not in t and 'backup' not in t
 
 def test_plan_without_instructions_and_not_for_english(page):
     page.evaluate("""()=>{KIND.ins.forEach(i=>delete ITEMS[i.id]);KIND.ins=[];planMemo=null}""")
