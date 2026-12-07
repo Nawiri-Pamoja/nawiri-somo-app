@@ -172,13 +172,22 @@ MD/                  Philipp's private notes, git-ignored
   **Notes** `{id, unit, ex, screen, ctx, lang: luo|en|admin, text, at, by}` (ctx e.g. “lesson “letter a” · screen 4 of 14 ·
   write “a” – guided tracing”) never change the app. `admin` notes become
   GitHub issues (`tools/make_issues.py`, run by `inbox.yml` after merging, label `feedback`, deduplicated by the
-  note id). Other notes wait for the super-helper of their language: ✓ Done / ✗ Dismiss / **↪ To the admin**
+  note id). Other notes wait for the super-helper of their language: ✓ Done / ✗ Dismiss / **🚩 Not OK – to the admin**
   (decision `fwd`) → then in the admin's list: 🐙 Make an issue (decision `issue` + comment) / Done / Dismiss.
+  **🚩 on every item** (#148): a language super-helper can pass any note, edit, new word or recording on to the admin
+  (`revAnswer('fwd')` answers every suggestion of the item `fwd`; ↶ and the outbox as for other answers). The merge
+  (`decide()`) takes the newest answer of a super-helper of that language; a `fwd` edit, word or recording never goes
+  live and waits in the admin's list (`lang: 'admin'`, same `q`, `fwd` = who passed it on; a recording's language stays
+  in `q`). There the admin sees it as the super-helper did, “Passed on as not OK.”, and can only ✗ Remove (`no` →
+  rejected) or Later: an admin's `ok`/`fix` there is ignored (always review). No GitHub issue for these, no 🚩 in the
+  admin's own list. `read_all()` keeps every answer per suggestion (`decs[c].hist`) for this. In every review list a
+  note is folded (“💬 A note from a helper – tap to read”, `ctx.open`); text, sender, date and context after a tap,
+  the buttons from the start. Nothing in the review list plays by itself (▶ only).
   Roles in `SUPER_KEYS`: `luo`, `en`, `admin` (Philipp: `["en", "admin"]`).
   **Helpers see what became of their notes** (issue #79). After a send (or export) the app keeps a short copy of
   each note in `S.sentNotes` (last 50: `{at, text: first 80 characters, lang, id, c}`; `c` = the change id above,
   computed with `crypto.subtle`, `noteC()` in app_send.js). `review/queue.json` has `done: {c: "done" | "seen"}`,
-  only ids and states, never texts or names: a super-helper's ✓ Done → `done`, ✗ Dismiss → `seen` (↪ is not
+  only ids and states, never texts or names: a super-helper's ✓ Done → `done`, ✗ Dismiss → `seen` (🚩 is not
   finished); notes that became GitHub issues: closed as completed → `done`, as not planned → `seen`. Closed issues
   come from `tools/make_issues.py --closed` (`gh issue list --state closed --label feedback`), which the deploy job
   writes to `.cache/closed-notes.json` before the build (missing file = none closed); the deploy also runs once a day
@@ -224,7 +233,7 @@ MD/                  Philipp's private notes, git-ignored
   A flag shows one line (`REVWARN` words: “⚠ Very quiet – record again?”), a big ↻ Again and a small “Keep anyway”; never
   red, never blocks. Cannot decode → no line. The server check stays the final word. *Listen back:* the new clip plays once
   by itself (`recPlayBack()`); a tap or key anywhere stops it (capture listener). Only one's own new clip: the review list
-  never plays other helpers' clips by themselves (#148).
+  never plays other helpers' clips by themselves (#148) – do not unify the two.
 
 ## 4. Decisions and why (please keep unless there is a good reason)
 - **Dholuo literacy first, then English.** Dholuo is written almost as spoken; children learn decoding with words they
@@ -440,6 +449,13 @@ See “Community data – send and review” in section 3, README.md and worker/
 - **Admin feedback as GitHub issues** (v5.6, Philipp's decision): can be read, translated and discussed from
   anywhere and handed to a coding agent; public like the repo (text and helper name), accepted for that.
   Dholuo/English super-helpers only get what they can answer with yes/no; nothing about app design lands on them.
+- **No autoplay, folded notes, 🚩 on every item** (Philipp's decision of 6 Dec 2026, #148, from #143 A2a, protection
+  of super-helpers): there is no filter for rude content (no word lists: people decide), and the device is shared with
+  children. So in the review list nothing plays by itself (a joke or rude words would play out loud), a note shows its
+  text only after a tap, and every item can be passed on as “not OK” without reading or hearing it in full. The
+  listen-back after recording (#136) stays: that is the helper's own new clip, not someone else's. The admin can remove
+  a passed-on edit, word or recording, never approve another language's text or voice. A wrong answer after sending can
+  still be fixed: a newer decision wins (`decide()`).
 - **PIN on super-helper devices** (v5.2, Philipp's decision): those devices are shared with children, who play around.
   Issue #49 (Philipp's decision): helper mode also ends when the learner changes, and “Send” needs the PIN again;
   the idle time stays 10 minutes.

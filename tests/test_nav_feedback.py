@@ -71,12 +71,15 @@ def test_super_helper_sees_a_note(page):
     start(page); page.wait_for_timeout(1500)            # let the start-up queue check pass
     page.evaluate("""()=>{S.sup={key:'x',name:'Achieng',langs:['luo'],pin:'p'};helper=true;
       REVQ=[{q:'note:ani_dog|d1|5',kind:'note',lang:'luo',id:'ani_dog',opts:[{c:'abcdefabcdef',by:'Teacher Mary',at:5,text:'we say guok here',unit:PATH[0].id}]}];go('rev',{})}""")
-    t = page.inner_text('#app'); assert 'we say guok here' in t and 'Teacher Mary' in t and '✎ Fix it now' in t and 'To the admin' in t
-    page.click('text=↪ To the admin'); page.wait_for_timeout(100)
+    t = page.inner_text('#app'); assert 'tap to read' in t and '✎ Fix it now' in t and 'Not OK – to the admin' in t   # folded (#148)
+    page.click('text=tap to read'); page.wait_for_timeout(100)
+    t = page.inner_text('#app'); assert 'we say guok here' in t and 'Teacher Mary' in t
+    page.click('text=🚩 Not OK – to the admin'); page.wait_for_timeout(100)
     assert page.evaluate("()=>S.rev.ans.abcdefabcdef.a") == 'fwd' and 'All checked' in page.inner_text('#app')
     # the admin's view of a passed-on note: make an issue with a comment
     page.evaluate("""()=>{S.sup.langs=['en','admin'];S.rev.ans={};REVQ=[{q:'note:ani_dog|d1|5',kind:'note',lang:'admin',id:'ani_dog',opts:[{c:'abcdefabcdef',by:'Teacher Mary',at:5,text:'we say guok here',fwd:'Achieng'}]}];go('rev',{})}""")
-    t = page.inner_text('#app'); assert 'Passed on to you by Achieng' in t and 'To the admin' not in t
+    t = page.inner_text('#app'); assert 'Passed on to you by Achieng' in t and 'to the admin' not in t and 'we say guok here' not in t
+    page.click('text=tap to read'); page.wait_for_timeout(100); assert 'we say guok here' in page.inner_text('#app')
     page.click('text=🐙 Make an issue'); page.fill('#riss', 'Translation: we say guok here'); page.click('#rissgo'); page.wait_for_timeout(100)
     assert page.evaluate("()=>S.rev.ans.abcdefabcdef") == {'a': 'issue', 'v': 'Translation: we say guok here', 'at': page.evaluate("()=>S.rev.ans.abcdefabcdef.at")}
     assert page.errors == [], page.errors

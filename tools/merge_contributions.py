@@ -24,7 +24,9 @@
      done, ✗ Dismiss → seen; notes that became GitHub issues: closed as completed → done, as not planned → seen;
      a super-helper's own note in her language (and a maintainer upload) → seen, as nobody else decides it.
    - Everything else waits in review/queue.json. Super-helpers answer yes / no / "correct is: …" / pick the
-     better recording. A super-helper's own work and decisions win over normal helpers.
+     better recording, or pass it on with 🚩 "Not OK – to the admin" (fwd). A super-helper's own work and decisions win over normal helpers.
+   - A passed-on edit, word or recording never goes live: it waits in the admin's list, and the admin can only remove
+     it (no); an admin's ok or fix there is ignored (issue #148).
    - Among accepted versions of the same entry the newest wins. Suggestions older than the live version, or
      equal to it, are dropped as superseded.
 
@@ -167,9 +169,21 @@ def read_all(root=ROOT):
             for x in d.get('decisions') or []:
                 if not isinstance(x, dict) or not re.match(r'^[0-9a-f]{12}$', str(x.get('c', ''))) or x.get('a') not in ('ok', 'no', 'fix', 'fwd', 'issue'): continue
                 at = int(x.get('at') or fat or 0)
+                new = {'a': x['a'], 'v': txt(x.get('v'), 300), 'at': at, 'by': sname or fby, 'langs': langs}
+                hist = decs[x['c']]['hist'] if x['c'] in decs else []
+                hist.append(new)                    # every answer to this suggestion (#148: an admin's ✗ counts only after a 🚩)
                 if x['c'] not in decs or at >= decs[x['c']]['at']:
-                    decs[x['c']] = {'a': x['a'], 'v': txt(x.get('v'), 300), 'at': at, 'by': sname or fby, 'langs': langs}
+                    decs[x['c']] = dict(new, hist=hist)
     return cands, decs, skipped, nfiles
+
+def decide(cd, decs):
+    """The answer that counts for an edit, word or recording: the newest of the super-helpers of its language (ok, no,
+       fix, or fwd = 🚩 not OK, to the admin), or an admin's ✗ (no) once it was passed on to the admin (#148).
+       An admin never makes another language's suggestion live: an admin's ok or fix is ignored."""
+    hist = (decs.get(cd['c']) or {}).get('hist') or []
+    mine = [d for d in hist if cd['lang'] in d['langs'] and d['a'] in ('ok', 'no', 'fix', 'fwd')]
+    if any(d['a'] == 'fwd' for d in mine): mine += [d for d in hist if 'admin' in d['langs'] and cd['lang'] not in d['langs'] and d['a'] == 'no']
+    return max(mine, key=lambda d: d['at']) if mine else None
 
 def closed_notes(root=ROOT):
     """{c: 'done' | 'seen'} for notes whose GitHub issue is closed (written by make_issues.py --closed; missing = none)."""
@@ -221,16 +235,16 @@ def main(root=ROOT, quiet=False):
                 if lang == 'admin' and dec: o['fwd'] = dec['by']
                 queue.append({'q': 'note:' + key, 'kind': 'note', 'lang': lang, 'id': cd['val']['id'], 'opts': [o]})
             continue
-        acc, wait = [], []
+        acc, wait, fwd = [], [], []
         for cd in cs.values():
-            dec = decs.get(cd['c'])
-            if dec and (cd['lang'] not in dec['langs'] or dec['a'] not in ('ok', 'no', 'fix')): dec = None
+            dec = decide(cd, decs)
             hold = kind == 'audio' and cd.get('warn') and cd['src'].split(os.sep)[0] == 'inbox'   # a super-helper's flagged recording
             if (cd['trusted'] and not hold) or (dec and dec['a'] == 'ok'): acc.append(cd)
             elif dec and dec['a'] == 'fix' and kind != 'audio' and dec['v']:
                 f2 = copy.deepcopy(cd); f2['val']['luo'] = dec['v']; f2['ts'] = max(cd['ts'], dec['at']); f2['fixed'] = dec['by']
                 if kind == 'edit': f2['val']['status'] = 'corrected'
                 acc.append(f2)
+            elif dec and dec['a'] == 'fwd': cd['fwd'] = dec['by']; fwd.append(cd)   # 🚩 never live; waits in the admin's list (#148)
             elif dec: rejected.append((cd, dec['by']))
             else: wait.append(cd)
         best = max(acc, key=lambda x: x['ts']) if acc else None
@@ -239,14 +253,16 @@ def main(root=ROOT, quiet=False):
             for cd in acc: credit(cd['by'], {'edit': 'edits', 'word': 'words', 'audio': 'voices'}[kind])
         keep = [cd for cd in wait if not best or (cd['ts'] > best['ts'] and (kind == 'audio' or cd['val']['luo'] != best['val']['luo']))]
         superseded += len(wait) - len(keep)
-        if keep:
-            keep.sort(key=lambda x: x['ts'])
-            item = {'q': kind + ':' + key, 'kind': kind, 'lang': keep[0]['lang'], 'id': key.split('|')[0] if kind != 'word' else '', 'opts': []}
+        for lang, some in ((None, keep), ('admin', fwd)):      # passed on with 🚩: the same q, in the admin's list (never superseded)
+            if not some: continue
+            some.sort(key=lambda x: x['ts'])
+            item = {'q': kind + ':' + key, 'kind': kind, 'lang': lang or some[0]['lang'], 'id': key.split('|')[0] if kind != 'word' else '', 'opts': []}
             if kind == 'edit': item['now'] = best['val']['luo'] if best else ''
             if kind == 'audio': item['now'] = bool(best)
-            for cd in keep:
+            for cd in some:
                 o = {'c': cd['c'], 'by': cd['by'], 'at': cd['ts']}
                 if cd.get('warn'): o['warn'] = cd['warn']
+                if cd.get('fwd'): o['fwd'] = cd['fwd']
                 if kind == 'audio': o['url'] = 'review/audio/%s.%s' % (cd['c'], cd['val']['ext'])
                 else: o.update({k: v for k, v in cd['val'].items() if v})
                 item['opts'].append(o)
