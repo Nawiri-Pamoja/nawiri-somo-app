@@ -136,6 +136,17 @@ MD/                  Philipp's private notes, git-ignored
   sound, no miss, the taps' ink goes), the second such replay (`st.reps`) also shows ▶. A longer pen-down sets the taps
   back, an accepted stroke taps and replays; a tap that stops a running replay is not counted. When a dot is due a tap is
   judged as before. `tests/test_writing_touch.py` covers all three.
+  **Letter introduction on a low window** (#195, decided by Philipp, 7 Dec 2026; `lintro`, `eintro` in app_write.js): the
+  introduction's board gets 30 % of the window height, so on a window lower than 700 px (a small phone, a browser tab, a
+  device held sideways) the letter was 7 mm high, a stroke 3 mm beside the line did not count (coverage, which #180 does
+  not touch) and ▶ was below the window. There the board stands on the left, as tall as the window allows
+  (`innerHeight - 208`, at most 380 px), and the key word (picture above the word) and the syllable buttons (at least
+  56 px) on the right (`.lside`, a grid; the right column at least 118 px); with “quick edit” the ✎ stands in that
+  column. A digraph takes the arrangement that gives the bigger letter: beside the buttons on a wide window, on a narrow
+  one the board above with 44 % of the height like the normal board – the page is then higher than the window, so the
+  finished tracing brings ▶ into view (`introDone()`). `eintro` gives its two boards 44 % instead of 30 %. Only the size
+  of the board changes (`maxW`, `maxH` for `writer()`); `check()` and its tolerances in model units are the same. From
+  700 px on nothing changes; the size is set when the screen is drawn (a rotation while it is open is not followed).
   ↺ starts the whole letter again; 👀 shows the whole letter on a clean board; after 3 misses
   ▶ appears, so nobody gets stuck – and, while tracing, also after 3 pen-downs after which nothing happened (no stroke
   counted, no ✗; `st.idle`, #180): an accepted stroke sets that count back to 0, a ✗ does not; no new symbol, no sound.
