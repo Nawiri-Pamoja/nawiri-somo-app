@@ -2,7 +2,8 @@
 only until the Dholuo super-helper writes the Dholuo. The first time a kind of exercise appears in a session its line is
 played once in the child's home language (dir 'en': the Dholuo recording only; dir 'luo': English, recording or device
 voice); the hint symbol plays it again; a tap stops it; the task's own sound waits for it. Recorder scope “Instructions”,
-the count in the helper area, 🔊 on the start screens (does not choose the card)."""
+the count in the helper area, 🔊 on the start screens. #22: the profile steps play their Dholuo line by themselves; a tap on
+a way-in card speaks and marks it, ▶ chooses."""
 import pathlib, re
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
@@ -119,36 +120,125 @@ def test_recorder_scope_instructions_and_helper_count(page):
     assert page.evaluate("()=>ctx.list.length") == n and 'Choose your animal.' in page.inner_text('#app .card .tt')
 
 
-def test_start_screen_speakers_play_and_do_not_choose(page):
+def test_start_screen_speakers_and_way_cards_speak_and_mark(page):
+    """#135: 🔊 on the animal and name steps. #22 (decided by Philipp): a tap on a way-in card plays its line (Dholuo
+    recording, then English) and only marks the card; ▶ makes the profile with the marked way. (Until #22 the 🔊 was a
+    span inside each card and a tap on the card made the profile at once.)"""
     page.evaluate("()=>{S.profiles=[];S.cur=null;save();go('who')}"); page.evaluate(SPY)
-    page.click('.av.new'); page.wait_for_timeout(100)
+    page.click('.av.new'); page.wait_for_timeout(200)
+    assert page.evaluate("()=>LOG") == []                       # no Dholuo recording: nothing by itself, no device voice
     page.click('#app h2 .insb'); page.wait_for_timeout(100)
     assert page.evaluate("()=>LOG") == ['tts:Choose your animal.']
-    page.locator('#app .avs .av').first.click(); page.wait_for_timeout(100)
-    page.evaluate("()=>{LOG.length=0}"); page.click('#app h2 .insb'); page.wait_for_timeout(100)
-    assert page.evaluate("()=>LOG") == ['tts:Write your name.']
-    page.fill('#pname', 'Kid'); page.click('#app .go'); page.wait_for_timeout(100)
-    assert page.locator('.starts button').count() == 3 and page.locator('.starts .insb').count() == 3
-    page.evaluate(REC, 'ins_way_new|luo'); page.evaluate("()=>{LOG.length=0}")
-    page.click('.starts .insb >> nth=0'); page.wait_for_timeout(200)
-    assert page.evaluate("()=>[view, S.profiles.length]") == ['newp', 0]
-    assert page.evaluate("()=>LOG")[:2] == ['ins_way_new|luo', 'play']                 # Dholuo first …
+    page.locator('#app .avs .av').first.click(); page.wait_for_timeout(200)
+    assert page.evaluate("()=>LOG") == ['tts:Choose your animal.']
+    page.click('#app h2 .insb'); page.wait_for_timeout(100)
+    assert page.evaluate("()=>LOG")[-1] == 'tts:Write your name.'
+    page.fill('#pname', 'Kid'); page.click('#app .go'); page.wait_for_timeout(200)
+    page.evaluate("()=>{LOG.length=0}")
+    assert page.locator('.starts button').count() == 3 and page.locator('.starts .insb').count() == 0   # the whole card speaks
+    marked = "()=>[...document.querySelectorAll('.starts button')].map(b=>b.classList.contains('on')+'/'+b.getAttribute('aria-pressed'))"
+    assert page.evaluate(marked) == ['true/true', 'false/false', 'false/false']                         # 🐣 Achako marked first
+    page.evaluate(REC, 'ins_way_read|luo')
+    page.click('.starts button >> nth=1'); page.wait_for_timeout(200)
+    assert page.evaluate("()=>[view, S.profiles.length]") == ['newp', 0]                                # no profile yet
+    assert page.evaluate(marked) == ['false/false', 'true/true', 'false/false']                         # only 📖 marked
+    assert page.evaluate("()=>LOG")[:2] == ['ins_way_read|luo', 'play']                                 # Dholuo first …
     page.evaluate("()=>FAKE[FAKE.length-1].onended()"); page.wait_for_timeout(100)
-    assert page.evaluate("()=>LOG")[-1] == 'tts:I am new: listen first, then learn to read.'   # … then English
-    page.click('.starts .insb >> nth=2'); page.wait_for_timeout(100)
-    assert page.evaluate("()=>[view, S.profiles.length]") == ['newp', 0]
-    # the card itself still chooses
-    page.click('.starts button >> nth=2'); page.wait_for_timeout(200)
-    assert page.evaluate("()=>[view, P().dir]") == ['home', 'luo']
+    assert page.evaluate("()=>LOG")[-1] == 'tts:I can read: start with words.'                          # … then English
+    page.evaluate("()=>render()"); assert page.evaluate(marked)[1] == 'true/true'                      # a re-render keeps the mark
+    page.click('.starts button >> nth=2'); page.wait_for_timeout(100)
+    assert page.evaluate("()=>LOG")[-1] == 'tts:I speak English and want to learn Dholuo.'
+    assert page.evaluate(marked) == ['false/false', 'false/false', 'true/true']
+    page.click('.starts button >> nth=1'); page.wait_for_timeout(100)
+    # ‹ back to the name step and on again: the name and the mark are kept
+    page.click('#app .small-link'); page.wait_for_timeout(100)
+    assert page.input_value('#pname') == 'Kid'
+    page.click('#app .go'); page.wait_for_timeout(100)
+    assert page.evaluate(marked)[1] == 'true/true' and page.evaluate("()=>S.profiles.length") == 0
+    page.click('#app .go'); page.wait_for_timeout(200)                                                  # ▶ chooses
+    assert page.evaluate("()=>[view, S.profiles.length, P().dir, P().start, P().name]") == ['home', 1, 'en', 'C', 'Kid']
+    assert page.errors == [], page.errors
+
+
+def test_go_without_a_tap_makes_an_achako_profile(page):
+    page.evaluate("()=>{S.profiles=[];S.cur=null;save();go('newp',{step:1})}"); page.wait_for_timeout(100)
+    page.locator('#app .avs .av').first.click(); page.fill('#pname', 'Ann'); page.click('#app .go'); page.wait_for_timeout(100)
+    page.click('#app .go'); page.wait_for_timeout(200)
+    assert page.evaluate("()=>[view, S.profiles.length, P().dir, P().start]") == ['home', 1, 'en', 'A']
+    assert page.errors == [], page.errors
+
+
+def test_start_steps_play_their_dholuo_line_once_by_themselves(page):
+    """#22: the animal, name and way-in steps play their line once by themselves, only the Dholuo recording (never the
+    device voice: the child's language is not known yet); not again on a re-render or after ‹; a tap stops it.
+    The way-in step has no line of its own: it plays the cards' lines in order (only those with a Dholuo recording).
+    ▶ with an empty name plays ins_name too."""
+    page.evaluate("()=>{S.profiles=[];S.cur=null;save();go('who')}"); page.evaluate(SPY)
+    for k in ['ins_animal|luo', 'ins_name|luo', 'ins_way_new|luo', 'ins_way_luo|luo']:
+        page.evaluate(REC, k)
+    log = lambda: page.evaluate("()=>LOG")
+    page.click('.av.new'); page.wait_for_timeout(200)
+    assert log() == ['ins_animal|luo', 'play']
+    page.evaluate("()=>render()"); page.wait_for_timeout(200)
+    assert log() == ['ins_animal|luo', 'play']                                    # once per step: not on a re-render
+    page.locator('#app .avs .av').first.click(); page.wait_for_timeout(200)       # the tap stops the line
+    assert page.evaluate("()=>FAKE[0].paused") is True
+    assert log()[2:] == ['ins_name|luo', 'play']
+    page.evaluate("()=>render()"); page.wait_for_timeout(200); assert len(log()) == 4
+    # ▶ with an empty name: stays, the bubble, and the line again
+    page.click('#app .go'); page.wait_for_timeout(200)
+    assert page.evaluate("()=>[view, ctx.step, $('namehint').classList.contains('on')]") == ['newp', 2, True]
+    assert log()[4:] == ['ins_name|luo', 'play']
+    page.fill('#pname', 'Kid'); page.click('#app .go'); page.wait_for_timeout(200)
+    assert log()[6:] == ['ins_way_new|luo', 'play']
+    page.evaluate("()=>FAKE[FAKE.length-1].onended()"); page.wait_for_timeout(200)
+    assert log()[8:] == ['ins_way_luo|luo', 'play']                              # no recording of way_read: left out
+    page.evaluate("()=>FAKE[FAKE.length-1].onended()"); page.wait_for_timeout(200)
+    page.evaluate("()=>render()"); page.wait_for_timeout(200)
+    page.click('#app .small-link'); page.wait_for_timeout(200)                    # ‹ to the name step and on again
+    page.click('#app .go'); page.wait_for_timeout(200)
+    assert len(log()) == 10 and not any(x.startswith('tts:') for x in log()), log()
+    assert page.evaluate("()=>S.profiles.length") == 0
+    # a new visit of the profile screen plays again
+    page.evaluate("()=>{LOG.length=0;go('who')}"); page.click('.av.new'); page.wait_for_timeout(200)
+    assert log() == ['ins_animal|luo', 'play']
+    assert page.errors == [], page.errors
+
+
+def test_start_steps_without_dholuo_recordings_are_silent(page):
+    page.evaluate("()=>{S.profiles=[];S.cur=null;save();go('who')}"); page.evaluate(SPY)
+    page.evaluate(REC, 'ins_animal|en')                                           # an English recording does not play by itself
+    page.click('.av.new'); page.wait_for_timeout(200)
+    page.locator('#app .avs .av').first.click(); page.wait_for_timeout(200)
+    page.click('#app .go'); page.wait_for_timeout(200)                            # ▶ with an empty name
+    page.fill('#pname', 'Kid'); page.click('#app .go'); page.wait_for_timeout(200)
+    assert page.locator('.starts button').count() == 3 and page.evaluate("()=>LOG") == []
+    assert page.errors == [], page.errors
 
 
 def test_start_cards_fit_320(browser, app_url):
     from conftest import open_page
     c, page = open_page(browser, app_url, viewport={'width': 320, 'height': 640})
     page.evaluate("()=>{S.profiles=[];S.cur=null;save();go('newp',{step:3,av:'🦁',ring:0,name:'Kid'})}"); page.wait_for_timeout(100)
-    r = page.evaluate("""()=>[...document.querySelectorAll('.starts button')].map(b=>{const s=b.querySelector('.insb').getBoundingClientRect(),
-      t=b.querySelector('small').getBoundingClientRect(), r=b.getBoundingClientRect(); return [s.right<=r.right, s.top>=r.top, t.right<=s.left || t.top>=s.bottom]})""")
-    assert r == [[True, True, True]] * 3, r
-    assert page.evaluate("()=>document.documentElement.scrollWidth<=innerWidth")
+    r = page.evaluate("""()=>{const bs=[...document.querySelectorAll('.starts button')].map(b=>b.getBoundingClientRect()),
+      g=document.querySelector('#app .go').getBoundingClientRect(), k=document.querySelector('#app .small-link').getBoundingClientRect();
+      return [bs.every(b=>b.left>=0&&b.right<=innerWidth), g.left>=0&&g.right<=innerWidth, g.top>=bs[2].bottom, k.top>=g.bottom,
+        document.documentElement.scrollWidth<=innerWidth]}""")
+    assert r == [True] * 5, r
     assert page.errors == [], page.errors
     c.close()
+
+
+def test_way_in_cards_and_go_button_show_without_scrolling_on_small_screens(browser, app_url):
+    """#22: ▶ now chooses the way in, so it must be on the screen with the three cards – also on a small phone and in a
+    browser tab with its address bar (360×560, 320×568), with a long name."""
+    from conftest import open_page
+    for w, h in ((360, 560), (320, 568)):
+        c, page = open_page(browser, app_url, viewport={'width': w, 'height': h})
+        page.evaluate("()=>{S.profiles=[];S.cur=null;save();go('newp',{step:3,av:'🦁',ring:0,name:'Wwwwwwwwwwwwwwww'})}"); page.wait_for_timeout(100)
+        r = page.evaluate("""()=>{const g=document.querySelector('#app .go').getBoundingClientRect(), b=document.querySelector('.starts button').getBoundingClientRect(),
+          hd=document.querySelector('#app h2').getBoundingClientRect();
+          return {go:Math.round(g.bottom), vh:innerHeight, first:b.top>=hd.bottom, wide:document.documentElement.scrollWidth<=innerWidth, name:hd.right<=innerWidth}}""")
+        assert r['go'] <= r['vh'] and r['first'] and r['wide'] and r['name'], (w, h, r)
+        assert page.errors == [], page.errors
+        c.close()

@@ -40,7 +40,7 @@ def test_name_is_required(page):
     assert page.input_value('#pname') == ' Akinyi ' and page.evaluate(HINT) == 'hidden'
     # ▶ goes on; the profile is made with that name
     page.click('#app .go'); page.wait_for_timeout(100)
-    page.click('.starts button >> nth=1'); page.wait_for_timeout(200)
+    page.click('.starts button >> nth=1'); page.click('#app .go'); page.wait_for_timeout(200)   # tap marks, ▶ chooses (#22)
     assert page.evaluate("()=>[view, P().name, P().dir, P().start]") == ['home', 'Akinyi', 'en', 'C']
     assert page.evaluate("()=>JSON.parse(localStorage.np2).profiles[0].name") == 'Akinyi'
 

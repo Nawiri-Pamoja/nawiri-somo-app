@@ -111,7 +111,8 @@ from mistakes and from jokes. You see your own work on your device at once.
 
 ## 5b. A child chose the wrong way in
 When a child's profile is made, the child chooses a way in: **Achako** (new), **Anyalo somo** (can read) or
-**I speak English** (learns Dholuo). **Learners** shows it under each child (🐣 Achako, 📖 Anyalo somo, 🔁 I speak English). This cannot be changed later. If it was wrong: in **Learners**, tap **⋯** next to
+**I speak English** (learns Dholuo). A tap on a card says it out loud and marks it (🐣 Achako is marked at first);
+the big orange **▶** below the cards makes the profile. **Learners** shows it under each child (🐣 Achako, 📖 Anyalo somo, 🔁 I speak English). This cannot be changed later. If it was wrong: in **Learners**, tap **⋯** next to
 the child, then **🗑 Delete**, and let the child make a new profile.
 On the path, a child with **Anyalo somo** does not see the first two stages (👂 listening, ✏️ reading and writing in Dholuo):
 it starts with 🖼️ words; 🔤 English letters is there before it, marked “optional”. Stages with a small 🔒 open when the child gets there.

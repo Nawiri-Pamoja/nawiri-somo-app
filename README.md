@@ -39,7 +39,8 @@ It runs in the browser of an Android phone or tablet, is installed once, and the
 
 A child makes a profile in three steps: an animal, a name (needed, a nickname is fine), then one of three ways in:
 **“Achako”** (new: start by listening, then learn to read), **“Anyalo somo”** (I can read: start with words),
-**“I speak English”** (learn Dholuo). One profile is one learning path: the way in cannot be changed later.
+**“I speak English”** (learn Dholuo). Each step says its line out loud by itself once it is recorded in Dholuo;
+a tap on a card says it and marks it, ▶ chooses (🐣 Achako is marked at first). One profile is one learning path: the way in cannot be changed later.
 If it was wrong, a helper deletes the profile (⚙ → Learners → ⋯ → Delete) and the child makes a new one.
 
 **Header.** The Nawiri logo (with the child's animal inside a profile) goes back to the first screen, where a child

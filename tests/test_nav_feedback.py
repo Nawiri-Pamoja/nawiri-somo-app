@@ -143,7 +143,7 @@ def test_direction_and_start_are_fixed_when_a_profile_is_made(page):
     start(page)
     page.evaluate("()=>{go('newp',{step:1});ctx.av='🐘';ctx.step=2;render()}"); page.wait_for_timeout(100)
     page.fill('#pname', 'Ann'); page.click('.go'); page.wait_for_timeout(100)    # the name is required (#132)
-    page.click('.starts button >> nth=0'); page.wait_for_timeout(200)           # Achako: dir 'en', start 'A'
+    page.click('.starts button >> nth=0'); page.click('#app .go'); page.wait_for_timeout(200)   # Achako: dir 'en', start 'A' (tap marks, ▶ chooses, #22)
     pid = page.evaluate("()=>S.cur"); assert page.evaluate("()=>[P().dir, P().start]") == ['en', 'A']
     page.evaluate("()=>go('me')"); page.wait_for_timeout(200)
     t = page.inner_text('#app'); assert 'Dholuo → English' not in t and 'English → Dholuo' not in t
