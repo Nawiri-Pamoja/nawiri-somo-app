@@ -48,6 +48,10 @@ devices a super-helper checks it first (see 8).
 Tap **Record Dholuo** or **Record English**.
 - **Dholuo:** start with **📋 Plan** (see “Recording week” below). Without the plan: start with **Sounds** (a, e, i,
   o, u, ma, me, mi …). Children learn to read with these, so they matter most. Then **Words**, **Phrases**, **Sentences**.
+- The first time, the phone or tablet asks if Somo may use the microphone: tap **Allow**. If it was refused (maybe by a
+  child), the app shows how to switch it on again: tap the lock or ⓘ next to the address at the top (or ⋮ → Settings →
+  Site settings → Microphone), choose **Allow**, then **↻ Try again** (installed app: hold the Somo icon → App info →
+  Permissions → Microphone → Allow).
 - Say each one clearly, once, not too fast, in a quiet place. The app plays it back once by itself (a tap stops it),
   then **Keep** or **Again**.
 - If the app hears a problem, one line appears under the clip, for example “⚠ Very quiet – record again?”. Tap the

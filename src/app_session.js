@@ -296,7 +296,7 @@ const EX = {
   },
   say(ex, el) {
     const it = ex.it; ex.st = ex.st || {state: 'idle'};
-    const st = ex.st, mic = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder);
+    const st = ex.st, mic = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder) && micState() !== 'denied';   // refused once: as without a microphone (#175)
     el.innerHTML = `<div class="card">${picH(it, 'lg')}${ex.noText ? '' : `<div class="tt">${esc(tText(it))}</div><div class="nt">${esc(nText(it))}</div>`}
       <div class="sayrow"><button class="bigspk sm" onclick="sayT(I2())">🔊</button>
       ${mic ? `<button class="bigspk sm rec ${st.state === 'rec' ? 'on' : ''}" onclick="X.sayRec()">${st.state === 'rec' ? '⏹' : '🎙️'}</button>` : ''}
@@ -350,14 +350,14 @@ const X = {
     if (st.state === 'rec') { try { sayMR.stop(); } catch (e) {} return; }
     stopSound();
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({audio: true}), mr = new MediaRecorder(stream), chunks = [];
+      const stream = await micAsk(), mr = new MediaRecorder(stream), chunks = [];
       sayMR = mr; mr.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
       mr.onstop = () => { stream.getTracks().forEach(t => t.stop()); if (sayMR !== mr) return; sayMR = null; st.state = 'idle'; st.blob = new Blob(chunks, {type: mr.mimeType || 'audio/webm'});
         const p = P(); if (p) { p.said = (p.said || 0) + 1; save(); } if (view === 'ses' && cur() === ex) { render(); playBlob(st.blob); } };
       st.state = 'rec'; mr.start(); setTimeout(() => { try { if (mr.state === 'recording') mr.stop(); } catch (e) {} }, 8000); render();
-    } catch (e) { toast('🎙️ ✗'); }
+    } catch (e) { if (micState() !== 'denied') toast('🎙️ ✗'); }   // refused: micAsk() drew the screen again without 🎙️, no toast
   },
-  sayNext() { const ex = cur(); cancelSayRec(); if (navigator.mediaDevices && window.MediaRecorder) countSkill(ex, !!(ex.st && ex.st.blob)); exDone(true, false); },   // 🗣️ only where the device can record
+  sayNext() { const ex = cur(); cancelSayRec(); if (navigator.mediaDevices && window.MediaRecorder && micState() !== 'denied') countSkill(ex, !!(ex.st && ex.st.blob)); exDone(true, false); },   // 🗣️ only where the device can record
   syl(s) { const it = I('syl_' + s); ++spk; if (canLuo(it)) sayLuo(it); else toast('🎙️ No Dholuo voice yet – helpers can record it'); },
   elSay() { sayAbc(cur().it); },
   type() {
