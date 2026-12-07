@@ -119,7 +119,7 @@ function kmOtherSave(from) {
   const text = ($('kmt').value || '').trim().slice(0, 1000); if (!text) { toast('Please write something'); return; }
   const its = from === 'km' ? fbItems() : [], ex = from === 'km' && ses && ses.q[ses.i];
   S.notes = S.notes || [];
-  S.notes.push({id: its[0] ? its[0].id : '', unit: ex && ses.u ? ses.u.id || '' : '', ex: ex ? ex.t : '', screen: ex ? ses.i + 1 : 0, lang: 'admin', ctx: from === 'km' ? itemCtx(its[0]) : 'helper area', text, at: Date.now(), by: helperBy()});
+  S.notes.push({id: its[0] ? its[0].id : '', unit: ex && ses.u ? ses.u.id || '' : '', ex: ex ? ex.t : '', screen: ex ? ses.i + 1 : 0, lang: 'admin', ctx: from === 'km' ? itemCtx(its[0]) : 'helper area', text, at: stamp(), by: helperBy()});
   save(); toast('Saved 💬 Erokamano!');
   if (from === 'km') kmSheet(); else { closeModal(); render(); }
 }

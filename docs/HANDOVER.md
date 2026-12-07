@@ -180,6 +180,11 @@ MD/                  Philipp's private notes, git-ignored
   `inbox/`/`unreviewed/`. Everything else goes to `review/queue.json` (+ polished audio in `review/audio/`), published
   with the site; the SW never caches `/review/`. Change ids `c` = sha1(kind|key|device|ts|value)[:12], so re-sends dedupe.
   Newest accepted version wins; pending suggestions older than or equal to the live one are dropped as superseded.
+  **The app's stamps only count up** (#151, `stamp()` in app_core.js: `max(Date.now(), S.lastStamp + 1, S.lastExport + 1)`):
+  `ts` of recordings, `at` of corrections, new words, notes and review answers, and the `now` of a send or export
+  (→ `S.lastExport`). So a wrong device clock (empty battery: 2010, or a year ahead) never hides unsent work or makes a
+  new clip lose against an older one; after a send or export only the notes that were in it leave `S.notes` (`dropSent()`,
+  by `at`). Imported files keep their own stamps and lift `S.lastStamp`. Learners' dates (checks, ☀️, review) stay on `Date.now()`.
   Super-helpers' apps fetch the queue when online, show a dot on ⚙ and “🔔 N to check” in the helper area (#147), and send answers with the next “Send”
   (normal helpers' apps fetch it only for their notes, see below).
   **Contribution menu** (v5.6, `kmSheet()`): “✎ Jokony” top right of every exercise (behind the helper sum / PIN).

@@ -38,6 +38,9 @@ async function sentCopies(notes) { const out = []; for (const n of notes || []) 
 function keepSent(copies) {
   S.sentNotes = (S.sentNotes || []).concat(copies.filter(x => !(S.sentNotes || []).some(y => y.at === x.at))).sort((a, b) => a.at - b.at).slice(-50);
 }
+function dropSent(notes) {            // after a send or export: only the notes that were in it leave S.notes (at is unique: stamp(), #151)
+  const out = new Set((notes || []).map(n => n.at)); S.notes = (S.notes || []).filter(n => !out.has(n.at));
+}
 function notesWaiting() { return (S.sentNotes || []).some(n => n.c && !n.st); }
 function notesDone(done) {            // states from the published queue; a note never goes back to “waiting”
   let ch = false;
@@ -83,12 +86,12 @@ async function sendAll(pinned) {
     [['OK', 'closeModal()'], ['💾 Save as a file instead', 'closeModal();exportAll(false)', 'alt']]);
   if (S.sup && S.sup.pin && !pinned) return sendPin();     // a super-helper's send goes live: the PIN right before, every time (issue #49)
   sheet('<div class="pic lg">⏳</div><p>Getting everything ready …</p>', []);
-  const now = Date.now(), since = S.lastExport || 0; let data;
+  const now = stamp(), since = S.lastExport || 0; let data;
   try { data = await collect(since); } catch (e) { closeModal(); toast('Could not read the recordings'); return; }
   const dec = unsentAnswers(), n = Object.keys(data.edits).length + data.added.length + Object.keys(data.audio).length + data.notes.length + dec.length;
   if (!n) { closeModal(); toast('Nothing new to send ✓'); return; }
   const parts = splitParts(data, dec, since), bytes = parts.reduce((a, p) => a + p.length, 0), kept = await sentCopies(data.notes);
-  SEND = {parts, now, dec, n, bytes, kept, i: 0};
+  SEND = {parts, now, dec, n, bytes, kept, notes: data.notes, i: 0};
   const c = navigator.connection, type = c && c.type;
   const pl = (n, w) => n + ' ' + w + (n === 1 ? '' : 's'), ne = Object.keys(data.edits).length, na = Object.keys(data.audio).length;
   const what = `<p class="note">${[ne && pl(ne, 'correction'), data.added.length && pl(data.added.length, 'word'), na && pl(na, 'recording'), data.notes.length && pl(data.notes.length, 'note'), dec.length && pl(dec.length, 'review answer')].filter(Boolean).join(' · ')}</p>`;
@@ -115,7 +118,7 @@ async function doSend() {
         [['↻ Try again', 'doSend()'], ['💾 Save as a file instead', 'closeModal();exportAll(false)', 'alt'], ['Close', 'closeModal()', 'alt']]);
     }
   }
-  S.lastExport = s.now; s.dec.forEach(d => S.rev.sent[d.c] = 1); S.lastSend = s.now; keepSent(s.kept); S.notes = (S.notes || []).filter(n => n.at > s.now); save(); SEND = null;
+  S.lastExport = s.now; s.dec.forEach(d => S.rev.sent[d.c] = 1); S.lastSend = s.now; keepSent(s.kept); dropSent(s.notes); save(); SEND = null;
   const mine = supLangs();
   sheet(`<div class="pic lg">✅</div><div class="tt">Sent. Erokamano!</div><p>${S.sup ? `Your ${mine} work goes into the app with the next update (usually within an hour).${S.sup.langs.length < 2 ? ' Other things are checked by the other super-helper.' : ''}` : 'A super-helper checks it, then it goes into the app for everyone.'}</p>`,
     [['OK', 'closeModal();afterSend()']]);
@@ -265,7 +268,7 @@ async function refreshQueue() {
 }
 function playUrl(u) { return new Promise(res => { try { if (curAudio) curAudio.pause(); const a = new Audio(u); curAudio = a; a.onended = a.onerror = () => res(true); a.play().catch(() => res(false)); } catch (e) { res(false); } }); }
 function revAnswer(kind, arg) {
-  const item = (REVQ || []).find(i => i.q === ctx.q && i.lang === ctx.ql); if (!item) return; const at = Date.now();
+  const item = (REVQ || []).find(i => i.q === ctx.q && i.lang === ctx.ql); if (!item) return; const at = stamp();
   item.opts.forEach(o => S.rev.ans[o.c] = {a: 'no', at});
   if (kind === 'pick') S.rev.ans[arg] = {a: 'ok', at};
   if (kind === 'fix') { const v = String(arg || '').trim().slice(0, 300); if (!v) return; S.rev.ans[item.opts[item.opts.length - 1].c] = {a: 'fix', v, at}; }

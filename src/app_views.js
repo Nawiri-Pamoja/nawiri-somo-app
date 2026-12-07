@@ -493,7 +493,7 @@ VIEWS.check = app => {
     <div class="row3"><button class="btn" onclick="confirmIt('${it.id}')">✓ Correct</button><button class="btn warn" onclick="openEdit('${it.id}')">✎ Fix it</button><button class="btn alt" onclick="ctx.i++;render()">Skip ›</button></div>
     <button class="small-link" onclick="go('helper')">‹ Helpers</button>`;
 };
-function confirmIt(id) { S.edits[id] = {luo: luoOf(I(id)), status: 'confirmed', note: (S.edits[id] || {}).note || '', at: Date.now(), by: helperBy()}; save(); if (view === 'check') ctx.i++; render(); }
+function confirmIt(id) { S.edits[id] = {luo: luoOf(I(id)), status: 'confirmed', note: (S.edits[id] || {}).note || '', at: stamp(), by: helperBy()}; save(); if (view === 'check') ctx.i++; render(); }
 let curEditId = null;
 function closeModal() { cancelRec(); curEditId = null; const m = $('modal'); if (m) m.remove(); }
 function openEdit(id, ret) {          // ret: 'km' = back to the contribution menu, 'lesson' = straight back to the lesson
@@ -507,9 +507,9 @@ function openEdit(id, ret) {          // ret: 'km' = back to the contribution me
 function editDone() { const m = $('modal'), back = m && m.dataset.back; closeModal(); if (back === 'km') kmSheet(); }
 function saveEdit() {
   const it = I(curEditId), v = $('eluo').value.trim(), note = $('enote').value.trim(), old = S.edits[it.id] || {}; if (!v) return toast('Please write the Dholuo');
-  if (v !== luoOf(it)) { S.edits[it.id] = {luo: v, status: v === it.luo ? 'confirmed' : 'corrected', note, at: Date.now(), by: helperBy()}; toast('Saved ✓'); }
+  if (v !== luoOf(it)) { S.edits[it.id] = {luo: v, status: v === it.luo ? 'confirmed' : 'corrected', note, at: stamp(), by: helperBy()}; toast('Saved ✓'); }
   else if (note && note !== (old.note || '')) {          // same Dholuo, only a note: a message for the Dholuo super-helper, not "this is right"
-    S.notes = S.notes || []; S.notes.push({id: it.id, lang: 'luo', text: note, ctx: itemCtx(it), at: Date.now(), by: helperBy()}); toast('Saved 💬');
+    S.notes = S.notes || []; S.notes.push({id: it.id, lang: 'luo', text: note, ctx: itemCtx(it), at: stamp(), by: helperBy()}); toast('Saved 💬');
   }
   save(); editDone(); if (view === 'check') ctx.i++; render();
 }
@@ -520,7 +520,7 @@ function openAdd() {
   document.body.appendChild(d);
 }
 function saveAdd() { const en = $('aen').value.trim(), luo = $('aluo').value.trim(), pic = $('apic').value.trim(); if (!en || !luo) return toast('English and Dholuo, please');
-  S.added.push({en, luo, pic, at: Date.now(), by: helperBy()}); save(); loadAdded(); closeModal(); toast('Added ⭐'); render(); }
+  S.added.push({en, luo, pic, at: stamp(), by: helperBy()}); save(); loadAdded(); closeModal(); toast('Added ⭐'); render(); }
 function dl(name, text) { const file = new File([text], name, {type: 'text/plain'});
   if (navigator.canShare && navigator.canShare({files: [file]})) return navigator.share({files: [file], title: name}).then(() => true, () => false);
   const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = name; document.body.appendChild(a); a.click(); a.remove(); toast('Saved in Downloads: ' + name); return Promise.resolve(true); }
@@ -595,7 +595,7 @@ function stopRec() { if (rec && rec.mr.state === 'recording') rec.mr.stop(); }
 function cancelRec() { if (!rec) return; rec.discard = true; clearTimeout(rec.timer); try { if (rec.mr.state === 'recording') rec.mr.stop(); } catch (e) {} try { rec.stream.getTracks().forEach(t => t.stop()); } catch (e) {} rec = null; }
 async function keepRec() {
   if (!rec || !rec.blob) return; const {id, lang, blob, fromQueue} = rec;
-  const ts = Date.now();          // keepStorage(): ask the browser to keep the recordings (#100)
+  const ts = stamp(); save();     // keepStorage(): ask the browser to keep the recordings (#100)
   try { await DB.put(id + '|' + lang, {blob, mime: blob.type, ts, by: helperBy()}); haveLocal.add(id + '|' + lang); if (RECS) RECS.set(id + '|' + lang, ts); keepStorage(); rec = null; toast('Saved 🎙️ ✓'); if (fromQueue && view === 'recorder') { ctx.i++; render(); } else refreshRec(); }
   catch (e) { toast('Could not save the recording'); }
 }
@@ -712,33 +712,34 @@ const b64 = blob => new Promise((res, rej) => { const r = new FileReader(); r.on
 /* One file with everything from this device. tools/merge_contributions.py turns these files into the published app. */
 async function exportAll(all) {
   if (!S.helper.ok) { toast('Please tick the agreement first'); return; }
-  const since = all ? 0 : (S.lastExport || 0), now = Date.now();
+  const since = all ? 0 : (S.lastExport || 0), now = stamp();
   try { const {edits, added, audio, notes} = await collect(since), decisions = unsentAnswers();
     const n = Object.keys(edits).length + added.length + Object.keys(audio).length + notes.length + decisions.length;
     if (!n) { toast(all ? 'Nothing to send yet' : 'Nothing new since the last export'); return; }
-    const by = helperBy(), stamp = new Date().toISOString().slice(0, 16).replace(':', '').replace('T', '-'),
-      name = 'nawiri-contrib-' + (slug(by) || 'helper') + '-' + stamp + '-' + S.dev + (all ? '-all' : '') + '.txt';
+    const by = helperBy(), day = new Date().toISOString().slice(0, 16).replace(':', '').replace('T', '-'),
+      name = 'nawiri-contrib-' + (slug(by) || 'helper') + '-' + day + '-' + S.dev + (all ? '-all' : '') + '.txt';
     const ok = await dl(name, JSON.stringify({...contribHead(since), edits, added, notes, audio, decisions}));
     const kept = ok ? await sentCopies(notes) : [];
-    if (ok) { S.lastExport = now; decisions.forEach(d => S.rev.sent[d.c] = 1); keepSent(kept); save(); render(); }
+    if (ok) { S.lastExport = now; decisions.forEach(d => S.rev.sent[d.c] = 1); keepSent(kept); dropSent(notes); save(); render(); }
   } catch (e) { toast('Export failed'); }
 }
 async function importAny(f) {
   if (!f) return; let d = null;
   try { d = JSON.parse(await f.text()); } catch (e) {}
   if (!d || !/^nawiri-pamoja-(contrib|edits|audio)$/.test(d.app || '')) { toast('This file is not from this app'); return; }
-  const fat = Date.parse(d.at) || 0, who = x => String(x || d.by || '').slice(0, 40); let n = 0, a = 0;
+  const fat = Date.parse(d.at) || 0, who = x => String(x || d.by || '').slice(0, 40); let n = 0, a = 0, top = 0;
   Object.keys(d.edits || {}).forEach(k => { const e = d.edits[k], old = S.edits[k], at = (e && +e.at) || fat;
     if (ITEMS[k] && e && typeof e.luo === 'string' && e.luo && e.luo.length < 300 && (!old || at > (old.at || 0))) {
-      S.edits[k] = {luo: e.luo, status: e.status === 'corrected' ? 'corrected' : 'confirmed', note: String(e.note || '').slice(0, 300), at, by: who(e.by)}; n++; } });
+      S.edits[k] = {luo: e.luo, status: e.status === 'corrected' ? 'corrected' : 'confirmed', note: String(e.note || '').slice(0, 300), at, by: who(e.by)}; top = Math.max(top, +at || 0); n++; } });
   (d.added || []).forEach(w => { if (w && typeof w.en === 'string' && typeof w.luo === 'string' && w.en && w.luo && !S.added.some(x => x.en === w.en)) {
-    S.added.push({en: w.en.slice(0, 80), luo: w.luo.slice(0, 80), pic: String(w.pic || '').slice(0, 4), at: +w.at || fat, by: who(w.by)}); n++; } });
+    S.added.push({en: w.en.slice(0, 80), luo: w.luo.slice(0, 80), pic: String(w.pic || '').slice(0, 4), at: +w.at || fat, by: who(w.by)}); top = Math.max(top, +w.at || fat); n++; } });
   try { for (const [k, v] of Object.entries(d.audio || {})) {
       if (!/^[a-z0-9_-]+\|(luo|en)$/.test(k) || !v || typeof v.data !== 'string' || !/^audio\/[a-z0-9.+-]+(;.*)?$/i.test(v.mime || '') || v.data.length > 3e6) continue;
-      const old = haveLocal.has(k) ? await DB.get(k) : null; if (old && (old.ts || 0) >= (v.ts || 0)) continue;
+      const old = haveLocal.has(k) ? await DB.get(k) : null; if (old && (old.ts || 0) >= (v.ts || 0)) continue; const ts = v.ts || Date.now(); top = Math.max(top, +ts || 0);
       const bin = atob(v.data), u = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
-      await DB.put(k, {blob: new Blob([u], {type: v.mime}), mime: v.mime, ts: v.ts || Date.now(), by: who(v.by)}); haveLocal.add(k); a++; }
+      await DB.put(k, {blob: new Blob([u], {type: v.mime}), mime: v.mime, ts, by: who(v.by)}); haveLocal.add(k); a++; }
   } catch (e) { toast('Some recordings could not be saved'); }
+  if (top > (+S.lastStamp || 0)) S.lastStamp = top;          // imported work keeps its own stamps; the app's next stamp is newer (#151)
   RECS = null; save(); loadAdded(); toast('Imported ' + n + ' entries and ' + a + ' recordings ✓'); render();
 }
 
