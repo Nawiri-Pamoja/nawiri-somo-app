@@ -3,8 +3,9 @@
    Each line becomes an item `ins_<key>` (kind 'ins'): helpers record it like any other entry (recorder → “Instructions”).
    Format: key|picture|English|Dholuo. The picture is shown in the recorder (it needs a file in pics/noto/).
    The Dholuo stays EMPTY here: the Dholuo super-helper writes it in the app (✎, the normal correction flow) and records it. Never invent Dholuo; never rename a key (recordings depend on it).
-   Which line goes with which exercise: insKey() in app_session.js. Feedback lines (“Ber ahinya!”) are not here;
-   book_done is the one moment of praise: the result of the first booklet passed (#162, VIEWS.res). */
+   Which line goes with which exercise: insKey() in app_session.js. Feedback after a single answer is not here.
+   The result screen (VIEWS.res) plays one line once: book_done for the first booklet passed (#162), try_again when the
+   lesson is not passed yet, otherwise well_done (#29). */
 const INS_LINES = `animal|🦁|Choose your animal.|
 name|✏️|Write your name.|
 way_new|🐥|I am new: listen first, then learn to read.|
@@ -34,4 +35,6 @@ blend|🔗|Tap a sound. Hear the sounds join.|
 tf|✅|Is it right or wrong?|
 booklet|📖|Read the little book.|
 check|⏱️|Tap as many as you can.|
-book_done|📖|You read your first little book!|`;
+book_done|📖|You read your first little book!|
+well_done|⭐|Well done!|
+try_again|💪|Try once more – you are getting it!|`;

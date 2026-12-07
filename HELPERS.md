@@ -57,13 +57,14 @@ Tap **Record Dholuo** or **Record English**.
 - A quiet room, the device about one hand away from your mouth. Do not worry about small pauses at the start or end:
   they are cut off automatically.
 - Many short sessions are better than one long one. Everything you recorded is kept on the device.
-- **Instructions** (for the Dholuo super-helper): about 30 short sentences that tell a child what to do, for
+- **Instructions** (for the Dholuo super-helper): about 32 short sentences that tell a child what to do, for
   example “Tap the picture you hear.” Children who cannot read yet hear them before a new kind of task and when they
   tap the small symbol above it. The app has them only in English. In **Record Dholuo → Instructions**, tap
   **✎ Write the Dholuo** and write the sentence the way you would say it to a child (short and kind), **Save**, then
-  record it. Until a sentence is recorded, the app stays silent there. One sentence is praise, not a task: “You read
-  your first little book!” plays once when a child passes its first little book. The helper area shows how many are done
-  (“Instructions: 3 of 30 in Dholuo”). English helpers record the English sentences in **Record English → Instructions**.
+  record it. Until a sentence is recorded, the app stays silent there. Three sentences are for the end of a lesson, not a
+  task: “Well done!” when a child finishes a lesson, “Try once more – you are getting it!” when it should do the lesson
+  again, and “You read your first little book!” once, when a child passes its first little book. The helper area shows how many are done
+  (“Instructions: 3 of 32 in Dholuo”). English helpers record the English sentences in **Record English → Instructions**.
 
 ### Recording week (Dholuo super-helper)
 Many recordings in a few days, one block at a time. **Record Dholuo → 📋 Plan** shows the blocks:

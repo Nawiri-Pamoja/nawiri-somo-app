@@ -141,8 +141,9 @@ VIEWS.res = app => {
     ${again ? `<div class="row2"><button class="go pulse" onclick="${redo}">↻</button></div>${pill}`
       : `<div class="row2 rbtn"><button class="go alt" onclick="${redo}">↻</button><button class="go" onclick="${more ? `openUnit('${nx.id}')` : "go('home')"}">▶</button></div>
         ${more ? pill : ''}`}`;
-  /* the first booklet (#162): its line once, in the home language (dir 'en': only the Dholuo recording; none → silent) */
-  if (r.firstBook && !r.said) { r.said = 1; insPlay([[I('ins_book_done'), insHome()]]); }
+  /* one spoken line once per result, in the home language (dir 'en': only the Dholuo recording; none → silent; a tap
+     stops it): the first booklet (#162) its own line, not passed yet “try once more”, otherwise “well done” (#29) */
+  if (!r.said) { r.said = 1; insPlay([[I(r.firstBook ? 'ins_book_done' : again ? 'ins_try_again' : 'ins_well_done'), insHome()]]); }
 };
 
 /* ---------- dialogue + story ---------- */
