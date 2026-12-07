@@ -11,7 +11,8 @@ Everything here becomes part of the app – but only after review (see `tools/me
 
 - Sending the same thing again is fine: duplicates are recognised.
 - What waits for review is in `review/queue.json` (published with the app; super-helpers' apps load it) and in
-  `review/community-report.md` / the workflow summary, together with who helped and what was rejected.
+  `review/community-report.md` / the workflow summary, together with the thank-you list and what was rejected. Both
+  name nobody outside the thank-you list: a helper is “Helper N” (one number per device), a super-helper a role (#149).
 - Do not edit files in `inbox/` by hand. To undo a mistake, a super-helper answers in the app; in an emergency,
   delete the file and commit.
 

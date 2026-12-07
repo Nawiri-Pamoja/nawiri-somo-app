@@ -77,9 +77,10 @@ def test_super_helper_sees_a_note(page):
     page.click('text=🚩 Not OK – to the admin'); page.wait_for_timeout(100)
     assert page.evaluate("()=>S.rev.ans.abcdefabcdef.a") == 'fwd' and 'All checked' in page.inner_text('#app')
     # the admin's view of a passed-on note: make an issue with a comment
-    page.evaluate("""()=>{S.sup.langs=['en','admin'];S.rev.ans={};REVQ=[{q:'note:ani_dog|d1|5',kind:'note',lang:'admin',id:'ani_dog',opts:[{c:'abcdefabcdef',by:'Teacher Mary',at:5,text:'we say guok here',fwd:'Achieng'}]}];go('rev',{})}""")
-    t = page.inner_text('#app'); assert 'Passed on to you by Achieng' in t and 'to the admin' not in t and 'we say guok here' not in t
-    page.click('text=tap to read'); page.wait_for_timeout(100); assert 'we say guok here' in page.inner_text('#app')
+    # (queue.json since #149: `by` = "Helper N", `fwd` = a role; the old queue above, with names, still shows)
+    page.evaluate("""()=>{S.sup.langs=['en','admin'];S.rev.ans={};REVQ=[{q:'note:ani_dog|d1|5',kind:'note',lang:'admin',id:'ani_dog',opts:[{c:'abcdefabcdef',by:'Helper 1',at:5,text:'we say guok here',fwd:'the Dholuo super-helper'}]}];go('rev',{})}""")
+    t = page.inner_text('#app'); assert 'Passed on to you by the Dholuo super-helper' in t and 'to the admin' not in t and 'we say guok here' not in t
+    page.click('text=tap to read'); page.wait_for_timeout(100); t = page.inner_text('#app'); assert 'we say guok here' in t and 'Helper 1' in t
     page.click('text=🐙 Make an issue'); page.fill('#riss', 'Translation: we say guok here'); page.click('#rissgo'); page.wait_for_timeout(100)
     assert page.evaluate("()=>S.rev.ans.abcdefabcdef") == {'a': 'issue', 'v': 'Translation: we say guok here', 'at': page.evaluate("()=>S.rev.ans.abcdefabcdef.at")}
     assert page.errors == [], page.errors

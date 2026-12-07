@@ -192,13 +192,24 @@ MD/                  Philipp's private notes, git-ignored
   **🚩 on every item** (#148): a language super-helper can pass any note, edit, new word or recording on to the admin
   (`revAnswer('fwd')` answers every suggestion of the item `fwd`; ↶ and the outbox as for other answers). The merge
   (`decide()`) takes the newest answer of a super-helper of that language; a `fwd` edit, word or recording never goes
-  live and waits in the admin's list (`lang: 'admin'`, same `q`, `fwd` = who passed it on; a recording's language stays
+  live and waits in the admin's list (`lang: 'admin'`, same `q`, `fwd` = the role that passed it on, e.g. “the Dholuo
+  super-helper”, #149; a recording's language stays
   in `q`). There the admin sees it as the super-helper did, “Passed on as not OK.”, and can only ✗ Remove (`no` →
   rejected) or Later: an admin's `ok`/`fix` there is ignored (always review). No GitHub issue for these, no 🚩 in the
   admin's own list. `read_all()` keeps every answer per suggestion (`decs[c].hist`) for this. In every review list a
   note is folded (“💬 A note from a helper – tap to read”, `ctx.open`); text, sender, date and context after a tap,
   the buttons from the start. Nothing in the review list plays by itself (▶ only).
   Roles in `SUPER_KEYS`: `luo`, `en`, `admin` (Philipp: `["en", "admin"]`).
+  **No names in public** (#149, see section 9): `review/queue.json`, `review/community-report.md` (outside its
+  “Erokamano” table) and feedback issues never say who wrote or decided something. `by` in the queue (field kept) is
+  “Helper N” for a normal helper – one number per device (`helper()` in merge_contributions.py: the file's `device`, or
+  the file itself without one, numbered by first appearance in `contributions/` in file-name order; files are only added,
+  so numbers stay) –, “a super-helper” for a file with a `role` (e.g. her own flagged recording, #78), “Nawiri Pamoja” for
+  a maintainer upload; `fwd` is “the Dholuo super-helper” / “the English super-helper” (`sh_role()`). The review screen
+  shows these as they are (“Helper 2 · 18/12/2026”); an old queue with names still shows. Report: “Rejected” has
+  Entry · Suggestion · Rejected by (“a super-helper”, or “the admin” for a removed passed-on item), “Feedback notes dealt
+  with” Entry · Note · Result (done / dismissed / → GitHub issue / seen (own note)). Issues: “- From: Helper N” or
+  “- From: a super-helper”, the admin's comment as “**Admin:** …”. The files in `contributions/` keep `by` and `role`.
   **Helpers see what became of their notes** (issue #79). After a send (or export) the app keeps a short copy of
   each note in `S.sentNotes` (last 50: `{at, text: first 80 characters, lang, id, c}`; `c` = the change id above,
   computed with `crypto.subtle`, `noteC()` in app_send.js). `review/queue.json` has `done: {c: "done" | "seen"}`,
@@ -462,7 +473,15 @@ See “Community data – send and review” in section 3, README.md and worker/
   shared with children, so ⚙ (on every screen) and the ⚙ menu show only a small dot; the number appears only behind the
   sum/PIN (Helpers page, review screen). A big number on children's screens puts pressure on the reviewer.
 - **Admin feedback as GitHub issues** (v5.6, Philipp's decision): can be read, translated and discussed from
-  anywhere and handed to a coding agent; public like the repo (text and helper name), accepted for that.
+  anywhere and handed to a coding agent; public like the repo (the note's text), accepted for that.
+- **No names in public, only “Helper N” and roles** (Philipp's decision of 6 Dec 2026, #149, from #143 A2a, protection
+  of super-helpers; replaces “text and helper name” above): the public report (also in every inbox and deploy job
+  summary), `review/queue.json` and feedback issues never say who wrote or decided something. A public “rejected by”
+  between people who know each other can cause trouble in a village, and senders are often children who type their
+  real name. A normal helper is a pseudonym per device (“Helper 1”, “Helper 2” …), so super-helper and admin still see
+  that several sends come from the same device (repeated nonsense, a hard-working helper); super-helpers are a role,
+  never a pseudonym. Kept: the thank-you list (`COMMUNITY.by`, the report's “Erokamano” table: names the helpers chose
+  and agreed to), and `by`/`role` in what the app sends and in `contributions/` (a self-chosen nickname covers it).
   Dholuo/English super-helpers only get what they can answer with yes/no; nothing about app design lands on them.
 - **No autoplay, folded notes, 🚩 on every item** (Philipp's decision of 6 Dec 2026, #148, from #143 A2a, protection
   of super-helpers): there is no filter for rude content (no word lists: people decide), and the device is shared with

@@ -9,7 +9,7 @@
    Output: src/data_community.js       accepted corrections, new words, thank-you list (read by build.py)
            audio/luo/, audio/en/, audio/manifest.json   accepted recordings, served with the app
            review/queue.json, review/audio/            what still waits for a super-helper (shown in their app)
-           review/community-report.md  what came in, by whom, what waits, what was rejected
+           review/community-report.md  what came in, what waits, what was rejected (names only in the thank-you table)
            .cache/closed-notes.json    optional: {c: done|seen} of closed GitHub issues labelled "feedback"
                                        (tools/make_issues.py --closed, written by the deploy workflow)
 
@@ -29,6 +29,10 @@
      it (no); an admin's ok or fix there is ignored (issue #148).
    - Among accepted versions of the same entry the newest wins. Suggestions older than the live version, or
      equal to it, are dropped as superseded.
+
+   Nobody is named in public except in the thank-you list (issue #149, decided by Philipp, 6 Dec 2026): in
+   review/queue.json, the report and feedback issues a normal helper is "Helper N" (one number per device, helper()),
+   a super-helper a role ("a super-helper", "the Dholuo super-helper"), a maintainer upload "Nawiri Pamoja".
 
    Recordings are polished if ffmpeg is installed: silence at start and end cut off, all at the same loudness,
    saved as small .m4a files (cached in .cache/audio, so later builds are fast). NP_NO_POLISH=1 switches this off.
@@ -116,11 +120,26 @@ def ms(iso):
     try: return int(datetime.fromisoformat(str(iso).replace('Z', '+00:00')).timestamp() * 1000)
     except Exception: return 0
 
+LANG_SH = {'luo': 'the Dholuo super-helper', 'en': 'the English super-helper'}
+
+def helper(dev, nums):
+    """The public name of a normal helper (#149): "Helper N", one number per device in the order devices first appear
+       in contributions/ (files in file-name order, only ever added, so a number never changes)."""
+    if dev not in nums: nums[dev] = len(nums) + 1
+    return 'Helper %d' % nums[dev]
+
+def sh_role(lang, langs):
+    """A super-helper who passed something on, as a role, never a name (#149)."""
+    for l in ([lang] if lang in LANG_SH else []) + ['luo', 'en']:
+        if l in langs: return LANG_SH[l]
+    return 'a super-helper'
+
 def read_all(root=ROOT):
     """Everything in contributions/: candidates per entry and the super-helpers' decisions (also used by make_issues.py)."""
     cdir = os.path.join(root, 'contributions')
     files = sorted(glob.glob(os.path.join(cdir, '**', '*.txt'), recursive=True) + glob.glob(os.path.join(cdir, '**', '*.json'), recursive=True))
     cands, decs, skipped, nfiles = {}, {}, [], 0        # cands: (kind, key) -> {c: candidate}; decs: c -> decision
+    nums = {}                                           # device -> number of "Helper N" (#149)
     def trust(rel, d):
         top = rel.split(os.sep)[0]
         if top == 'unreviewed': return set(), ''
@@ -129,10 +148,10 @@ def read_all(root=ROOT):
             if isinstance(r, dict) and isinstance(r.get('langs'), list): return {l for l in r['langs'] if l in ('luo', 'en', 'admin')}, txt(r.get('name'), 40)
             return set(), ''
         return {'luo', 'en', 'admin'}, 'maintainer'
-    def add(kind, key, lang, ts, by, dev, langs, val, h, src):
+    def add(kind, key, lang, ts, by, dev, langs, val, h, src):     # by: the name (thank-you list only); who (per file, below): what is public
         c = hashlib.sha1(('%s|%s|%s|%s|%s' % (kind, key, dev, ts, h)).encode()).hexdigest()[:12]
         trusted = lang in langs or (lang == 'any' and bool(langs))
-        cands.setdefault((kind, key), {})[c] = {'c': c, 'kind': kind, 'key': key, 'lang': lang, 'ts': ts, 'by': by, 'trusted': trusted, 'val': val, 'src': src}
+        cands.setdefault((kind, key), {})[c] = {'c': c, 'kind': kind, 'key': key, 'lang': lang, 'ts': ts, 'by': by, 'who': who, 'trusted': trusted, 'val': val, 'src': src}
     for f in files:
         rel = os.path.relpath(f, cdir)
         if rel.split(os.sep)[0] == 'audio': continue
@@ -143,6 +162,7 @@ def read_all(root=ROOT):
         nfiles += 1
         fat, fby, dev = ms(d.get('at')), txt(d.get('by'), 40), txt(d.get('device'), 24) or rel
         langs, sname = trust(rel, d)
+        who = 'Nawiri Pamoja' if sname == 'maintainer' else 'a super-helper' if langs else helper(dev, nums)
         for k, e in (d.get('edits') or {}).items():
             if not IDRE.match(str(k)) or not isinstance(e, dict) or not txt(e.get('luo'), 300): continue
             v = {'luo': txt(e['luo'], 300), 'status': 'corrected' if e.get('status') == 'corrected' else 'confirmed', 'note': txt(e.get('note'), 300)}
@@ -225,14 +245,14 @@ def main(root=ROOT, quiet=False):
                 if dec and not (cd['lang'] in dec['langs'] or cd['lang'] == 'any' or 'admin' in dec['langs']): dec = None
                 if cd['lang'] == 'admin' or (dec and dec['a'] == 'issue'):
                     if cd['c'] in closed: finished[cd['c']] = closed[cd['c']]      # its GitHub issue is closed
-                if cd['lang'] == 'admin': done_notes.append((cd, 'GitHub issue', 'issue')); continue
+                if cd['lang'] == 'admin': done_notes.append((cd, '→ GitHub issue')); continue
                 if dec and dec['a'] in ('ok', 'no'): finished[cd['c']] = 'done' if dec['a'] == 'ok' else 'seen'
-                if dec and dec['a'] in ('ok', 'no', 'issue'): done_notes.append((cd, dec['by'], dec['a'])); continue
+                if dec and dec['a'] in ('ok', 'no', 'issue'): done_notes.append((cd, {'ok': 'done', 'no': 'dismissed', 'issue': '→ GitHub issue'}[dec['a']])); continue
                 if cd['trusted'] and not dec:                # a super-helper's note in her own language, or a maintainer upload:
-                    finished[cd['c']] = 'seen'; done_notes.append((cd, 'own note', 'ok')); continue   # nobody else decides it; never ⏳ for ever
+                    finished[cd['c']] = 'seen'; done_notes.append((cd, 'seen (own note)')); continue   # nobody else decides it; never ⏳ for ever
                 lang = 'admin' if dec and dec['a'] == 'fwd' else cd['lang']
-                o = {'c': cd['c'], 'by': cd['by'], 'at': cd['ts']}; o.update({k: v for k, v in cd['val'].items() if v})
-                if lang == 'admin' and dec: o['fwd'] = dec['by']
+                o = {'c': cd['c'], 'by': cd['who'], 'at': cd['ts']}; o.update({k: v for k, v in cd['val'].items() if v})
+                if lang == 'admin' and dec: o['fwd'] = sh_role(cd['lang'], dec['langs'])
                 queue.append({'q': 'note:' + key, 'kind': 'note', 'lang': lang, 'id': cd['val']['id'], 'opts': [o]})
             continue
         acc, wait, fwd = [], [], []
@@ -244,8 +264,8 @@ def main(root=ROOT, quiet=False):
                 f2 = copy.deepcopy(cd); f2['val']['luo'] = dec['v']; f2['ts'] = max(cd['ts'], dec['at']); f2['fixed'] = dec['by']
                 if kind == 'edit': f2['val']['status'] = 'corrected'
                 acc.append(f2)
-            elif dec and dec['a'] == 'fwd': cd['fwd'] = dec['by']; fwd.append(cd)   # 🚩 never live; waits in the admin's list (#148)
-            elif dec: rejected.append((cd, dec['by']))
+            elif dec and dec['a'] == 'fwd': cd['fwd'] = sh_role(cd['lang'], dec['langs']); fwd.append(cd)   # 🚩 never live; waits in the admin's list (#148)
+            elif dec: rejected.append((cd, 'a super-helper' if cd['lang'] in dec['langs'] else 'the admin'))   # a role, never a name (#149)
             else: wait.append(cd)
         best = max(acc, key=lambda x: x['ts']) if acc else None
         if best:
@@ -260,7 +280,7 @@ def main(root=ROOT, quiet=False):
             if kind == 'edit': item['now'] = best['val']['luo'] if best else ''
             if kind == 'audio': item['now'] = bool(best)
             for cd in some:
-                o = {'c': cd['c'], 'by': cd['by'], 'at': cd['ts']}
+                o = {'c': cd['c'], 'by': cd['who'], 'at': cd['ts']}
                 if cd.get('warn'): o['warn'] = cd['warn']
                 if cd.get('fwd'): o['fwd'] = cd['fwd']
                 if kind == 'audio': o['url'] = 'review/audio/%s.%s' % (cd['c'], cd['val']['ext'])
@@ -313,7 +333,7 @@ def main(root=ROOT, quiet=False):
              'const COMMUNITY = {', ' edits: {'] + ['  %s: %s,' % (js(k), js(v)) for k, v in E.items()] + \
             [' },', ' added: ['] + ['  %s,' % js(w) for w in A] + [' ],', ' by: %s' % js(names), '};', '']
     open(os.path.join(root, 'src', 'data_community.js'), 'w', encoding='utf-8').write('\n'.join(lines))
-    # report for the team
+    # report for the team (public in the workflow summaries): names only in the thank-you table (#149)
     nq = {l: sum(len(i['opts']) for i in queue if i['lang'] == l) for l in ('luo', 'en', 'admin', 'any')}
     rep = ['# Community contributions', '', 'Generated by `tools/merge_contributions.py` from `contributions/` – do not edit by hand.', '',
            '- Files read: %d' % nfiles, '- Live: %d checked or corrected entries, %d new words, %d Dholuo and %d English recordings' % (len(E), len(A), len(manifest['luo']), len(manifest['en'])),
@@ -329,13 +349,13 @@ def main(root=ROOT, quiet=False):
     notes = [(k, cd) for (kind, k), cd in sorted(live.items()) if kind == 'edit' and cd['val'].get('note')]
     if notes:
         rep += ['## Notes from helpers', '', '| Entry | Dholuo | Note | By |', '|---|---|---|---|']
-        rep += ['| `%s` | %s | %s | %s |' % (k, cd['val']['luo'].replace('|', '/'), cd['val']['note'].replace('|', '/'), cd['by']) for k, cd in notes] + ['']
+        rep += ['| `%s` | %s | %s | %s |' % (k, cd['val']['luo'].replace('|', '/'), cd['val']['note'].replace('|', '/'), cd['who']) for k, cd in notes] + ['']
     if done_notes:
-        rep += ['## Feedback notes dealt with', '', '| Entry | Note | By | Done by |', '|---|---|---|---|']
-        rep += ['| `%s` | %s | %s | %s |' % (cd['val']['id'] or '-', cd['val']['text'].replace('|', '/'), cd['by'], who + {'no': ' (dismissed)', 'issue': ' → GitHub issue'}.get(a, '')) for cd, who, a in done_notes] + ['']
+        rep += ['## Feedback notes dealt with', '', '| Entry | Note | Result |', '|---|---|---|']
+        rep += ['| `%s` | %s | %s |' % (cd['val']['id'] or '-', cd['val']['text'].replace('|', '/'), res) for cd, res in done_notes] + ['']
     if rejected:
-        rep += ['## Rejected', '', '| Entry | Suggestion | By | Rejected by |', '|---|---|---|---|']
-        rep += ['| `%s:%s` | %s | %s | %s |' % (cd['kind'], cd['key'], ('🎙️' if cd['kind'] == 'audio' else cd['val']['luo']).replace('|', '/'), cd['by'], who) for cd, who in rejected] + ['']
+        rep += ['## Rejected', '', '| Entry | Suggestion | Rejected by |', '|---|---|---|']
+        rep += ['| `%s:%s` | %s | %s |' % (cd['kind'], cd['key'], ('🎙️' if cd['kind'] == 'audio' else cd['val']['luo']).replace('|', '/'), who) for cd, who in rejected] + ['']
     qc = {o['c'] for i in queue for o in i['opts']}
     flagged = sorted(((cd, 'waiting' if cd['c'] in qc else 'live') for (kind, key), cs in cands.items() for cd in cs.values()
                       if cd.get('warn') and (cd['c'] in qc or (live.get((kind, key)) or {}).get('c') == cd['c'])), key=lambda x: (x[0]['src'], x[0]['kind'], x[0]['key']))

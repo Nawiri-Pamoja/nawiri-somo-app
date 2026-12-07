@@ -21,6 +21,14 @@ def setup(tmp):
 
 def ids(queue): return {i['q']: [o['c'] for o in i['opts']] for i in queue}
 
+def public(rep):
+    """The report without its thank-you table, the only place names may appear (#149)."""
+    out, skip = [], False
+    for line in rep.splitlines():
+        if line.startswith('## '): skip = line.startswith('## Erokamano')
+        if not skip: out.append(line)
+    return '\n'.join(out)
+
 def test_normal_helpers_wait_super_helpers_go_live(tmp_path):
     r = setup(tmp_path)
     contrib(r, 'inbox', 'a.json', 'Prankster', 'd1', edits={'ani_dog': {'luo': 'rude word', 'at': 100}},
@@ -71,7 +79,9 @@ def test_decisions_of_the_right_language_decide(tmp_path):
     out = M.main(r, quiet=True)
     assert out['live'][('audio', 'ani_dog|en')]['c'] == a2 and out['queue'] == []
     rep = (r / 'review' / 'community-report.md').read_text()
-    assert 'Achieng' in rep and 'Rejected' in rep and 'Nobody' not in rep
+    assert 'Rejected' in rep and 'Nobody' not in rep
+    assert 'Achieng' in rep and all(n not in public(rep) for n in ('Achieng', 'Philipp', 'Mary', 'Otieno'))   # names only in the thank-you table (#149)
+    assert '| `word:mango juice` | pi maembe | a super-helper |' in rep
 
 def test_super_helper_wins_and_old_suggestions_are_superseded(tmp_path):
     r = setup(tmp_path)
@@ -109,7 +119,8 @@ def test_feedback_notes_wait_for_the_right_super_helper(tmp_path):
     out = M.main(r, quiet=True)
     assert [i['q'].split('|')[0] for i in out['queue']] == ['note:ani_cat'] and out['live'] == {} and out['rejected'] == []
     rep = (r / 'review' / 'community-report.md').read_text()
-    assert 'Feedback notes dealt with' in rep and 'we say guok' in rep and '(dismissed)' in rep
+    assert 'Feedback notes dealt with' in rep and 'we say guok' in rep and '| dismissed |' in rep and '| done |' in rep
+    assert 'Teacher' not in rep and 'Achieng' not in public(rep)
 
 def test_admin_notes_forwarding_and_issues(tmp_path):
     import make_issues as MI
@@ -126,14 +137,16 @@ def test_admin_notes_forwarding_and_issues(tmp_path):
     cat = out['queue'][0]['opts'][0]['c']
     # the Dholuo super-helper passes the cat note on to the admin
     contrib(r, 'inbox', 'b.json', 'Achieng', 'd2', role={'name': 'Achieng', 'langs': ['luo']}, decisions=[{'c': cat, 'a': 'fwd', 'at': 500}])
-    q = M.main(r, quiet=True)['queue']; assert [(i['lang'], i['opts'][0].get('fwd')) for i in q] == [('admin', 'Achieng')]
+    q = M.main(r, quiet=True)['queue']; assert [(i['lang'], i['opts'][0].get('fwd'), i['opts'][0]['by']) for i in q] == [('admin', 'the Dholuo super-helper', 'Helper 1')]
     # the admin makes an issue of it, with a comment
     contrib(r, 'inbox', 'c.json', 'Philipp', 'd3', role={'name': 'Philipp', 'langs': ['en', 'admin']}, decisions=[{'c': cat, 'a': 'issue', 'v': 'Picture shows a tiger?', 'at': 600}])
     assert M.main(r, quiet=True)['queue'] == []
     t = MI.wanted([str(r / 'contributions' / 'inbox' / 'c.json')], r); assert len(t) == 1
-    title, body = MI.issue(*t[0]); assert 'the picture is not a cat' in body and 'Picture shows a tiger?' in body and 'Philipp' in body and 'passed on' in body
+    title, body = MI.issue(*t[0]); assert 'the picture is not a cat' in body and '**Admin:** Picture shows a tiger?' in body and 'passed on' in body
+    assert all(n not in title + body for n in ('Philipp', 'Achieng', 'Teacher')) and '- From: Helper 1 (' in body     # roles and pseudonyms only (#149)
     assert MI.wanted([str(r / 'contributions' / 'inbox' / 'b.json')], r) == []        # a normal forward makes no issue
-    assert 'GitHub issue' in (r / 'review' / 'community-report.md').read_text()
+    rep = (r / 'review' / 'community-report.md').read_text()
+    assert '| → GitHub issue |' in rep and 'GitHub issue → GitHub issue' not in rep and all(n not in public(rep) for n in ('Philipp', 'Achieng', 'Teacher'))
 
 def test_what_became_of_notes_is_published_without_texts(tmp_path):
     """Issue #79: review/queue.json "done" = {c: done|seen} – from super-helpers' decisions and closed GitHub issues."""
@@ -203,7 +216,8 @@ def test_not_ok_to_the_admin_for_edits_words_and_recordings(tmp_path):
     out = M.main(r, quiet=True)
     assert out['live'] == {} and out['rejected'] == []
     assert sorted((i['q'].split('|')[0] if i['kind'] == 'note' else i['q'], i['lang'], i['opts'][0].get('fwd')) for i in out['queue']) == [
-        ('audio:ani_dog|luo', 'admin', 'Achieng'), ('edit:ani_dog', 'admin', 'Achieng'), ('note:ani_cat', 'admin', 'Achieng'), ('word:mango juice', 'admin', 'Achieng')]
+        ('audio:ani_dog|luo', 'admin', 'the Dholuo super-helper'), ('edit:ani_dog', 'admin', 'the Dholuo super-helper'),
+        ('note:ani_cat', 'admin', 'the Dholuo super-helper'), ('word:mango juice', 'admin', 'the Dholuo super-helper')]
     assert len(list((r / 'review' / 'audio').iterdir())) == 1          # the admin can still listen to it
     assert 'rude word' not in (r / 'src' / 'data_community.js').read_text() and not (r / 'audio' / 'luo' / 'ani_dog.wav').exists()
     # the admin (en + admin) tries to approve and correct: ignored, still waiting for the admin, not live
@@ -217,6 +231,7 @@ def test_not_ok_to_the_admin_for_edits_words_and_recordings(tmp_path):
             decisions=[{'c': c, 'a': 'no', 'at': 700} for c in (edit, word, rec)])
     out = M.main(r, quiet=True)
     assert out['live'] == {} and sorted(cd['c'] for cd, _ in out['rejected']) == sorted([edit, word, rec])
+    assert {who for _, who in out['rejected']} == {'the admin'}
     assert [i['kind'] for i in out['queue']] == ['note'] and not list((r / 'review' / 'audio').iterdir())
 
 def test_admin_cannot_remove_what_was_not_passed_on(tmp_path):
@@ -232,3 +247,47 @@ def test_admin_cannot_remove_what_was_not_passed_on(tmp_path):
     contrib(r, 'inbox', 'e.json', 'Achieng', 'd2', role={'name': 'Achieng', 'langs': ['luo']}, decisions=[{'c': dog, 'a': 'ok', 'at': 900}])
     out = M.main(r, quiet=True)
     assert ('edit', 'ani_dog') in out['live'] and out['queue'] == [] and out['rejected'] == []
+
+def test_no_names_in_public_only_helper_numbers_and_roles(tmp_path):
+    """Issue #149: queue.json, the report (outside "Erokamano") and feedback issues never name anyone. A normal helper is
+    "Helper N", one number per device by first appearance (stable when newer files come); super-helpers are roles."""
+    import make_issues as MI
+    r = setup(tmp_path)
+    note = lambda p, n: (p.write_text(json.dumps(dict(json.loads(p.read_text()), notes=n))))
+    inbox = r / 'contributions' / 'inbox'
+    contrib(r, 'inbox', '2026-12-01-d1-aaaa.json', 'Kid Tester', 'd1', edits={'ani_dog': {'luo': 'guok silly', 'at': 100}})
+    contrib(r, 'inbox', '2026-12-02-d2-bbbb.json', 'Mary Atieno', 'd2', edits={'ani_cat': {'luo': 'paka', 'note': 'we say paka', 'at': 200}})
+    contrib(r, 'inbox', '2026-12-03-d1-cccc.json', 'Kid Tester', 'd1', audio={'ani_cat|luo': {'mime': 'audio/wav', 'ts': 300, 'data': WAV}})
+    note(inbox / '2026-12-03-d1-cccc.json', [{'id': 'ani_cow', 'lang': 'admin', 'text': 'more cows please', 'at': 301},
+                                              {'id': 'ani_ant', 'lang': 'luo', 'text': 'kich is right', 'at': 302}])
+    contrib(r, 'inbox', '2026-12-04-x.json', 'No Device', '')                       # no device id: its own device
+    note(inbox / '2026-12-04-x.json', [{'id': 'ani_ant', 'lang': 'en', 'text': 'voice?', 'at': 400}])
+    contrib(r, 'visit-2026', 'a.json', 'Field Team', 'd9', edits={'ani_cow': {'luo': 'dhiang', 'at': 50}})   # maintainer upload
+    out = M.main(r, quiet=True)
+    by = {i['q']: [o['by'] for o in i['opts']] for i in out['queue'] if i['kind'] != 'note'}
+    assert by == {'edit:ani_dog': ['Helper 1'], 'edit:ani_cat': ['Helper 2'], 'audio:ani_cat|luo': ['Helper 1']}   # two sends of d1: the same number
+    assert sorted(o['by'] for i in out['queue'] if i['kind'] == 'note' for o in i['opts']) == ['Helper 1', 'Helper 3']
+    # the Dholuo super-helper rejects the silly edit, passes the cat edit on and checks an entry herself
+    contrib(r, 'inbox', '2026-12-05-d5-dddd.json', 'Achieng Super', 'd5', role={'name': 'Achieng Super', 'langs': ['luo']},
+            decisions=[{'c': ids(out['queue'])['edit:ani_dog'][0], 'a': 'no', 'at': 500}, {'c': ids(out['queue'])['edit:ani_cat'][0], 'a': 'fwd', 'at': 500}],
+            edits={'ani_ant': {'luo': 'kich', 'note': 'checked', 'at': 500}})
+    contrib(r, 'inbox', '2026-12-06-d6-eeee.json', 'Otieno Second', 'd6', edits={'ani_bee': {'luo': 'kich?', 'at': 600}})   # a new device
+    out = M.main(r, quiet=True)
+    by = {i['q']: (i['opts'][0]['by'], i['opts'][0].get('fwd')) for i in out['queue'] if i['kind'] != 'note'}
+    assert by['edit:ani_cat'] == ('Helper 2', 'the Dholuo super-helper') and by['edit:ani_bee'] == ('Helper 4', None)
+    assert by['audio:ani_cat|luo'] == ('Helper 1', None)                             # numbers unchanged by newer files
+    names = ('Kid Tester', 'Mary Atieno', 'No Device', 'Field Team', 'Achieng Super', 'Otieno Second', 'Kid', 'Mary', 'Achieng', 'Otieno')
+    raw = (r / 'review' / 'queue.json').read_text()
+    assert all(n not in raw for n in names)
+    rep = (r / 'review' / 'community-report.md').read_text()
+    assert all(n not in public(rep) for n in names) and 'Achieng Super' in rep and 'Field Team' in rep   # thank-you list kept
+    assert '| `edit:ani_dog` | guok silly | a super-helper |' in rep and '| `ani_ant` | kich | checked | a super-helper |' in rep
+    # feedback issues: "From: Helper N" for a normal helper, "From: a super-helper" for a file with a role
+    t = MI.wanted([str(inbox / '2026-12-03-d1-cccc.json')], r); assert len(t) == 1
+    title, body = MI.issue(*t[0]); assert '- From: Helper 1 (' in body and all(n not in title + body for n in names)
+    contrib(r, 'inbox', '2026-12-07-d5-ffff.json', 'Achieng Super', 'd5', role={'name': 'Achieng Super', 'langs': ['luo']})
+    note(inbox / '2026-12-07-d5-ffff.json', [{'id': '', 'lang': 'admin', 'text': 'a bigger button', 'at': 700}])
+    title, body = MI.issue(*MI.wanted([str(inbox / '2026-12-07-d5-ffff.json')], r)[0]); assert '- From: a super-helper (' in body and 'Achieng' not in title + body
+    contrib(r, 'visit-2026', 'b.json', 'Field Team', 'd9')
+    note(r / 'contributions' / 'visit-2026' / 'b.json', [{'id': '', 'lang': 'admin', 'text': 'from the visit', 'at': 800}])
+    title, body = MI.issue(*MI.wanted([str(r / 'contributions' / 'visit-2026' / 'b.json')], r)[0]); assert '- From: Nawiri Pamoja (' in body

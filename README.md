@@ -172,7 +172,8 @@ helper taps “Send” ─▶ receiving Worker ─▶ pull request in contributi
 6. Without internet for a long time, helpers can still **Save as a file** and send it by WhatsApp. Put such files into
    `contributions/unreviewed/` (they then wait for review) – or anywhere else in `contributions/` if you trust them.
 
-`review/community-report.md` (also in the workflow summary) lists who helped, what waits, what was rejected.
+`review/community-report.md` (also in the workflow summary) thanks who helped and lists what waits and what was rejected –
+without names outside the thank-you table: a helper is “Helper N” (one number per device), a super-helper a role (#149).
 Recordings made outside the app can go to `contributions/audio/luo/<entry-id>.m4a` (trusted, they win).
 Setting up the Worker: [worker/README.md](worker/README.md).
 
