@@ -137,6 +137,9 @@ TOPICS.own = {code: 'own', e: '⭐', en: 'Our own words', luo: 'Wechewa', kind: 
 function loadAdded() { (COMMUNITY.added || []).concat(S.added).forEach(w => { const id = 'own_' + slug(w.en); if (!ITEMS[id]) { addItem({id, kind: 'w', topic: 'own', pic: w.pic || '⭐', picOk: !!w.pic, en: w.en, luo: w.luo, sure: true, own: true}); TOPICS.own.ids.push(id); } }); }
 loadAdded();
 const save = () => LS.set('np2', S);
+/* The stamp of helpers' work and sends (#151): only counts up, so a wrong device clock (empty battery: 2010) never makes
+   new work look older than the last send. Never below the last send (old np2 has no lastStamp). Saved with the next save(). */
+function stamp() { const t = Math.max(Date.now(), (+S.lastStamp || 0) + 1, (+S.lastExport || 0) + 1); S.lastStamp = t; return t; }
 let helper = false;
 const P = () => S.profiles.find(p => p.id === S.cur) || null;
 const dir = () => (P() && P().dir) || 'en';
