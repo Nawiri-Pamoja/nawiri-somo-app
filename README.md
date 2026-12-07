@@ -151,7 +151,7 @@ helper taps “Send” ─▶ receiving Worker ─▶ pull request in contributi
         └─▶ “Send” ─▶ … ─▶ approved things go live; every device gets them the next time it opens with internet
 ```
 
-1. Helpers enter their name, agree to the licence (CC BY-SA 4.0, names in the thank-you list) and tap **Send**.
+1. Helpers enter their name or a nickname (children always a nickname), agree to the licence (CC BY-SA 4.0, names in the thank-you list) and tap **Send**.
    The app checks the connection first: no internet → a hint (or save a file instead); mobile data → it says how many
    MB and asks whether to send now or wait for Wi-Fi. Big sends go in parts, and nothing is lost if a part fails.
 2. The receiving Worker (`worker/`, a free Cloudflare Worker) stores each send as one file in `contributions/inbox/`

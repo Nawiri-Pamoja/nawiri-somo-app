@@ -24,7 +24,7 @@ A small 💧 on the result screen means the child got a word right the second ti
 There are no “days in a row”: a missed day costs nothing. Only ☀️ (3 lessons today) counts per day.
 
 ## 1. Your name and agreement
-Write your name (it goes into the thank-you list in the app) and tick the agreement:
+Write your name or a nickname (it goes into the thank-you list in the app, and with what you send into the project's public files). **A nickname is fine; children should always use a nickname.** Then tick the agreement:
 your corrections, words and voices are published freely in the app under the licence CC BY-SA 4.0.
 
 ## 2. Check the Dholuo

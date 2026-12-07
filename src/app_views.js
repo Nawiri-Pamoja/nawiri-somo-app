@@ -325,7 +325,7 @@ VIEWS.helper = app => {
    <button class="btn alt" onclick="openAdd()">+ Add our own word</button><button class="btn alt" onclick="go('dict',{from:'helper'})">📖 Find a word and fix it</button></div>
    <p class="note" id="offvoices"></p>
    <h3>Your name and agreement</h3>
-   <input placeholder="Your name (for the thank-you list)" value="${esc(S.helper.name)}" maxlength="40" oninput="S.helper.name=this.value;save()">
+   <input placeholder="Your name or a nickname (thank-you list)" value="${esc(S.helper.name)}" maxlength="40" oninput="S.helper.name=this.value;save()">
    <button class="chip agree ${S.helper.ok ? 'on' : ''}" onclick="S.helper.ok=!S.helper.ok;save();render()">${S.helper.ok ? '☑' : '☐'} We agree that our corrections, words and voices are published freely in the Nawiri Pamoja app (licence CC BY-SA 4.0), with our names in the thank-you list.</button>
    <h3>Send to Nawiri Pamoja</h3>
    ${CONFIG.sendUrl ? `<button class="btn wide" onclick="go('outbox')">📤 Review and send <span id="sendn"></span></button><p class="note keepw" id="keepw"></p>
