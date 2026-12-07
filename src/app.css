@@ -215,3 +215,4 @@ h2.sec{margin-top:26px;border-bottom:3px solid var(--line);padding-bottom:4px}
 .ptop b{color:var(--ink)}.pgo{font-size:20px}.psent{font-weight:700;color:var(--green-d);font-size:18px}
 .recwarn{flex-basis:100%;margin:0 0 4px;background:#fde7c7;color:var(--ink);border-radius:12px;padding:8px 12px;font-size:16px;font-weight:600;text-align:center}
 .recline .small-link.keepany{display:inline-block;margin:0;padding:8px 6px;font-size:14px}
+.miccard{background:#fde7c7;color:var(--ink);border-radius:12px;padding:10px 12px;margin:10px 0;font-size:15px;line-height:1.4;text-align:left}.miccard p{margin:0 0 8px}

@@ -539,7 +539,7 @@ async function startRec(id, lang) {
   cancelRec(); stopSound();
   if (!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder)) { toast('Recording is not available here'); return; }
   try {
-    const stream = await navigator.mediaDevices.getUserMedia({audio: true});
+    const stream = await micAsk();
     const mime = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/ogg;codecs=opus'].find(m => MediaRecorder.isTypeSupported(m)) || '';
     const opt = mime ? {mimeType: mime} : {}; let mr;
     try { mr = new MediaRecorder(stream, Object.assign({audioBitsPerSecond: REC_BPS}, opt)); }
@@ -550,8 +550,18 @@ async function startRec(id, lang) {
     mr.onstop = () => { stream.getTracks().forEach(t => t.stop()); clearTimeout(r.timer); if (r.discard || rec !== r) return;
       r.blob = new Blob(chunks, {type: mr.mimeType || mime || 'audio/webm'}); r.state = 'pending'; refreshRec(); recPlayBack(r.blob); recCheck(r); };
     r.timer = setTimeout(() => { if (mr.state === 'recording') mr.stop(); }, 15000); rec = r; mr.start(); refreshRec();
-  } catch (e) { toast('Please allow the microphone'); }
+  } catch (e) { const n = e && e.name;   // refused: micAsk() drew the card instead of "● Record" (#175), no toast
+    if (n !== 'NotAllowedError') toast(n === 'NotFoundError' ? 'No microphone found on this device' : n === 'NotReadableError' ? 'The microphone is in use by another app' : 'Please allow the microphone'); }
 }
+/* The microphone was refused on this device (#175): a calm card with the way to allow it, never red. "↻ Try again" asks
+   once more: the recorder starts recording, the word sheet shows "● Record" again. */
+function micCard(retry) {
+  const app = window.matchMedia && matchMedia('(display-mode: standalone)').matches;
+  return `<div class="miccard"><p>🎙️ The microphone is switched off for Somo on this device. To switch it on: ${app
+    ? 'hold the Somo icon → <b>App info</b> → <b>Permissions</b> → <b>Microphone</b> → <b>Allow</b>'
+    : 'tap the lock or ⓘ next to the address at the top (or ⋮ → <b>Settings</b> → <b>Site settings</b> → <b>Microphone</b>), choose <b>Allow</b>'}, then tap <b>Try again</b>.</p><button class="btn sm" onclick="${retry}">↻ Try again</button></div>`;
+}
+async function micRetry() { try { (await micAsk()).getTracks().forEach(t => t.stop()); } catch (e) {} }
 /* Listen back by itself (#136): one's own new clip plays once, a tap anywhere stops it. Only this clip: the review list
    never plays other helpers' clips by themselves (#148). */
 let recAuto = null;
@@ -615,10 +625,12 @@ function recRow(id, lang) {
   if (st === 'recording') return `<button class="btn warn sm" onclick="stopRec()">■ Stop</button><span class="note">recording…</span>`;
   if (st === 'pending' && rec.warn && rec.warn.length) return `<p class="recwarn">${esc(recWarnText(rec.warn))}</p><button class="btn" onclick="startRec('${id}','${lang}')">↻ Again</button><button class="btn sm alt" onclick="playBlob(rec.blob)">▶ Listen</button><button class="small-link keepany" onclick="keepRec()">Keep anyway</button>`;
   if (st === 'pending') return `<button class="btn sm alt" onclick="playBlob(rec.blob)">▶ Listen</button><button class="btn sm" onclick="keepRec()">✓ Keep</button><button class="btn sm alt" onclick="startRec('${id}','${lang}')">↻ Again</button>`;
-  return `<button class="btn sm" onclick="startRec('${id}','${lang}')">● ${has ? 'Record again' : 'Record'}</button>` + (has ? `<button class="btn sm alt" onclick="playAudio('${id}','${lang}')">▶</button>` : '') +
+  return (micState() === 'denied' ? '' : `<button class="btn sm" onclick="startRec('${id}','${lang}')">● ${has ? 'Record again' : 'Record'}</button>`) + (has ? `<button class="btn sm alt" onclick="playAudio('${id}','${lang}')">▶</button>` : '') +
     (haveLocal.has(id + '|' + lang) ? `<button class="btn sm alt" onclick="delAudio('${id}','${lang}')">🗑</button>` : '');
 }
-function recBox(id) { return ['luo', 'en'].filter(l => l === 'luo' || I(id).en).map(l => `<div class="recline"><b>${l === 'luo' ? 'Dholuo' : 'English'}</b>${recRow(id, l)}</div>`).join(''); }
+function recBox(id) { const off = micState() === 'denied';   // refused (#175): one card, the rows keep ▶ and 🗑
+  return (off ? micCard('micRetry()') : '') + ['luo', 'en'].filter(l => l === 'luo' || I(id).en).map(l => [l, recRow(id, l)]).filter(x => !off || x[1])
+    .map(([l, h]) => `<div class="recline"><b>${l === 'luo' ? 'Dholuo' : 'English'}</b>${h}</div>`).join(''); }
 function refreshRec() { const b = $('recbox'); if (b && curEditId) b.innerHTML = recBox(curEditId); if (view === 'recorder' && !$('modal')) render(); }
 const RSCOPES = [['plan', '📋 Plan'], ['path', 'In lesson order'], ['syl', 'Sounds'], ['w', 'Words'], ['p', 'Phrases'], ['s', 'Sentences'], ['g', 'Built sentences, letters, names'], ['abc', 'English letters'], ['sw', 'Little words'], ['ins', 'Instructions']];
 const NUMID = ['num_zero', 'num_one', 'num_two', 'num_three', 'num_four', 'num_five', 'num_six', 'num_seven', 'num_eight', 'num_nine'];
@@ -720,7 +732,7 @@ VIEWS.recorder = app => {
   app.innerHTML = chips + `<p class="note">${ctx.i + 1} / ${L.length} · ${write ? 'No Dholuo yet. Write it first, then record it.' : 'Say it once, clearly. ' + tip}</p>
     <div class="card">${['syl', 'abc'].includes(it.kind) || it.kind === 'g' && !it.luo ? '' : `<button class="pen" onclick="openEdit('${it.id}')">✎</button>`}<div class="pic lg ${it.kind === 'syl' ? 'txt' : ''}">${emo(it.pic, it)}</div>
     <div class="tt">${write ? '…' : esc(sayText(it, lang))}</div>${other ? `<div class="nt">${esc(other)}</div>` : ''}</div>
-    <div class="recline c">${write ? `<button class="btn sm" onclick="openEdit('${it.id}')">✎ Write the Dholuo</button>` : recRow(it.id, lang)}<button class="btn sm alt" onclick="cancelRec();ctx.i++;render()">Skip ›</button></div><div class="revtop">${P ? `<button class="small-link" onclick="go('recorder',{lang:'luo',sc:'plan'})">‹ Plan</button>` : `<button class="small-link" onclick="go('helper')">‹ Helpers</button>`}${sendNowPill()}</div>`;
+    ${!write && micState() === 'denied' && !(rec && rec.id === it.id) ? micCard(`startRec('${it.id}','${lang}')`) : ''}<div class="recline c">${write ? `<button class="btn sm" onclick="openEdit('${it.id}')">✎ Write the Dholuo</button>` : recRow(it.id, lang)}<button class="btn sm alt" onclick="cancelRec();ctx.i++;render()">Skip ›</button></div><div class="revtop">${P ? `<button class="small-link" onclick="go('recorder',{lang:'luo',sc:'plan'})">‹ Plan</button>` : `<button class="small-link" onclick="go('helper')">‹ Helpers</button>`}${sendNowPill()}</div>`;
 };
 const b64 = blob => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.onerror = rej; r.readAsDataURL(blob); });
 /* One file with everything from this device. tools/merge_contributions.py turns these files into the published app.

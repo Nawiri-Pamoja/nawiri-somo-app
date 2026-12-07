@@ -132,6 +132,11 @@ MD/                  Philipp's private notes, git-ignored
   Two separate rates (#153): helpers' raw recordings are made at a fixed 128 kbit/s on the device (`REC_BPS` in
   `startRec()`, not each phone's default; a browser that refuses the option records without it), and the size children
   download is set when the build encodes from the raw files (`tools/merge_contributions.py`).
+  **Microphone refused** (#175; a super-helper's device is shared with children): `micState()` (app_core.js) is `denied`
+  when the Permissions API says so or the last `getUserMedia` (`micAsk()`) failed with `NotAllowedError` (in memory; the
+  newest answer wins); then children get no 🎙️ and no toast on `say` (as without a microphone, no 🗣️ counted), and the
+  recorder and the word sheet show a calm card with the way to allow it and “↻ Try again” (`micCard()`) instead of “● Record”.
+  `NotFoundError` / `NotReadableError` get their own toast.
   English device voice counts only if `speechSynthesis.getVoices()` really has an `en*` voice (`hasEnVoice()`, `V.en`).
   Stage A (listening) never falls back to text: `listenSession` skips items without a voice (`canT`), the session is empty
   if fewer than 2 remain. The helper area shows the voice status and how many stage-A words have recordings (`voiceInfo()`).

@@ -200,6 +200,20 @@ function playBlob(blob) {
     const url = URL.createObjectURL(blob), a = new Audio(url); curAudio = a; a.onended = a.onerror = () => { URL.revokeObjectURL(url); res(true); }; a.play().catch(() => res(false));
   } catch (e) { res(false); } });
 }
+/* Microphone refused (#175). A super-helper's device is shared with children; once a child refuses the microphone, the
+   browser remembers it for the site. micState() = 'denied' when the Permissions API says so or the last getUserMedia
+   failed with NotAllowedError (in memory only), otherwise 'ok'. The newest answer wins: a getUserMedia that works again
+   ("↻ Try again") ends it. Without the Permissions API (or when it throws) only the remembered error counts.
+   Children then get no 🎙️ (the speak-after-me screen works as without a microphone), helpers a card that says how. */
+let micNo = false;
+const micState = () => micNo ? 'denied' : 'ok';
+function micSet(no) { if (micNo === !!no) return; micNo = !!no;
+  if (view === 'ses' && ses && ses.q[ses.i] && ses.q[ses.i].t === 'say') render(); refreshRec(); }
+async function micAsk() {          // getUserMedia, remembering a refusal
+  try { const s = await navigator.mediaDevices.getUserMedia({audio: true}); micSet(false); return s; }
+  catch (e) { if (e && e.name === 'NotAllowedError') micSet(true); throw e; }
+}
+try { navigator.permissions.query({name: 'microphone'}).then(s => { const f = () => micSet(s.state === 'denied'); f(); s.onchange = f; }, () => {}); } catch (e) {}
 async function audioBlob(id, lang) {           // the recording of an entry: this device first, then the published file
   const key = id + '|' + lang; let blob = null;
   if (haveLocal.has(key)) { const r = await DB.get(key); blob = r && r.blob; }
