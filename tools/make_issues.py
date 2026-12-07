@@ -8,7 +8,8 @@
    - "🐙 Make an issue" answers of an admin (a super-helper key with "admin") → an issue for that note,
      with the admin's comment
    An issue is never made twice: each carries the note's id ("Somo note abc123…") and is looked up first.
-   Issues are public like the repository (text and the helper's name).
+   Issues are public like the repository: the note's text, never a name (issue #149): "From: Helper N" (one number
+   per device, merge_contributions.helper()), "From: a super-helper", and the admin's comment as "Admin".
 
    python3 tools/make_issues.py --closed > .cache/closed-notes.json
    - closed issues labelled "feedback" → {note id: "done" (completed) | "seen" (not planned)}, read by
@@ -33,10 +34,10 @@ def wanted(files, root=ROOT):
         if not (isinstance(r, dict) and 'admin' in (r.get('langs') or [])): continue
         for x in d.get('decisions') or []:
             if isinstance(x, dict) and x.get('a') == 'issue' and x.get('c') in notes:
-                out.append((notes[x['c']], M.txt(x.get('v'), 1000), M.txt(r.get('name'), 40)))
+                out.append((notes[x['c']], M.txt(x.get('v'), 1000), 'Admin'))
     return out
 
-def issue(cd, comment, admin):
+def issue(cd, comment, admin=''):
     v, when = cd['val'], ''
     try:
         from datetime import datetime, timezone
@@ -45,11 +46,11 @@ def issue(cd, comment, admin):
     first = v['text'].replace('\n', ' ')
     title = 'Feedback from the app: ' + (first[:70] + '…' if len(first) > 70 else first)
     body = ['> ' + line for line in v['text'].splitlines()] + ['']
-    body.append('- From: %s (sent with the Somo app%s)' % (cd['by'] or 'a helper', ', ' + when if when else ''))
+    body.append('- From: %s (sent with the Somo app%s)' % (cd.get('who') or 'a helper', ', ' + when if when else ''))
     if v.get('ctx'): body.append('- Where: %s' % v['ctx'])
     if v.get('id') or v.get('unit'): body.append('- Entry: `%s` · lesson: `%s`%s · exercise: `%s`' % (v.get('id') or '-', v.get('unit') or '-', ' · screen ' + v['screen'] if v.get('screen') and v['screen'] != '0' else '', v.get('ex') or '-'))
     if cd['lang'] != 'admin': body.append('- Sent to the %s super-helper first, passed on to the admin' % {'luo': 'Dholuo', 'en': 'English'}.get(cd['lang'], ''))
-    if comment or admin: body += ['', '**%s:** %s' % (admin or 'Admin', comment or '(no comment)')]
+    if comment or admin: body += ['', '**Admin:** %s' % (comment or '(no comment)')]
     body += ['', '<sub>Somo note %s · may be in Dholuo · answer here; the helper does not see GitHub.</sub>' % cd['c']]
     return title, '\n'.join(body)
 
