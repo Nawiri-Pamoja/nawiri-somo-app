@@ -89,6 +89,10 @@ h2 .insb{font-size:22px;vertical-align:middle;margin:0 0 0 6px}
 .res .stars{font-size:60px}.res .off{filter:grayscale(1);opacity:.25}.sungoal{font-size:34px;font-weight:800;color:var(--sun);margin:6px 0}.sungoal .sun{display:inline-block;font-size:64px;animation:sunrise 1.6s ease-out both}@keyframes sunrise{from{transform:translateY(50px) scale(.4);opacity:0}to{transform:none;opacity:1}}
 .bookgoal{font-size:34px;margin:4px 0}.bookgoal .bk{display:inline-block;font-size:64px;animation:sunrise 1.6s ease-out both}
 .gain{font-size:30px;font-weight:800;color:var(--ok)}.kept{font-size:18px;font-weight:700;color:var(--sky);cursor:pointer}.plant{font-size:72px}
+/* result screen (#163): ▶ stays on a small screen without scrolling */
+.res .kept{display:inline-block;padding:4px 2px;vertical-align:middle}.res .seeds{display:flex;align-items:center;justify-content:center;gap:10px}.res .seeds .plant{font-size:48px;line-height:1.1}.res .seeds .nt{margin:0}
+.rbtn{flex-wrap:nowrap}.rbtn .go{flex:0 1 170px;min-width:0}.rbtn .go.alt{flex:0 1 110px}
+.res.two .bookgoal,.res.two .sungoal{display:inline-block;vertical-align:middle;white-space:nowrap;font-size:24px;margin:4px}.res.two .bk,.res.two .sun{font-size:44px}
 /* chat, story */
 .chat{display:flex;flex-direction:column;gap:12px;margin-bottom:16px}.b{display:flex;align-items:center;gap:8px;max-width:92%;text-align:left;font-size:22px;cursor:pointer}.b.app{align-self:flex-start}.b.me{align-self:flex-end;flex-direction:row-reverse}
 .bt{padding:12px 16px;border-radius:20px;box-shadow:0 3px 0 rgba(0,0,0,.1);background:#fff}.b.me .bt{background:#d7f3e1}
