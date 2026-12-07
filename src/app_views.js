@@ -502,7 +502,7 @@ VIEWS.check = app => {
 };
 function confirmIt(id) { S.edits[id] = {luo: luoOf(I(id)), status: 'confirmed', note: (S.edits[id] || {}).note || '', at: stamp(), by: helperBy()}; save(); if (view === 'check') ctx.i++; render(); }
 let curEditId = null;
-function closeModal() { cancelRec(); curEditId = null; const m = $('modal'); if (m) m.remove(); }
+function closeModal() { cancelRec(); curEditId = null; REDO = null; const m = $('modal'); if (m) m.remove(); }
 function openEdit(id, ret) {          // ret: 'km' = back to the contribution menu, 'lesson' = straight back to the lesson
   const it = I(id); if (!it) return; closeModal(); curEditId = id; const e = S.edits[id] || {};
   const d = document.createElement('div'); d.id = 'modal'; d.className = 'modal'; d.dataset.back = ret || '';
@@ -617,7 +617,7 @@ function cancelRec() { if (!rec) return; rec.discard = true; clearTimeout(rec.ti
 async function keepRec() {
   if (!rec || !rec.blob) return; const {id, lang, blob, fromQueue} = rec;
   const ts = stamp(); save();     // keepStorage(): ask the browser to keep the recordings (#100)
-  try { await DB.put(id + '|' + lang, {blob, mime: blob.type, ts, by: helperBy()}); haveLocal.add(id + '|' + lang); if (RECS) RECS.set(id + '|' + lang, ts); keepStorage(); rec = null; toast('Saved 🎙️ ✓'); if (fromQueue && view === 'recorder') { ctx.i++; render(); } else refreshRec(); }
+  try { await DB.put(id + '|' + lang, {blob, mime: blob.type, ts, by: helperBy()}); haveLocal.add(id + '|' + lang); if (RECS) RECS.set(id + '|' + lang, ts); keepStorage(); rec = null; toast('Saved 🎙️ ✓'); revRedone(id + '|' + lang); if (fromQueue && view === 'recorder') { ctx.i++; render(); } else refreshRec(); }
   catch (e) { toast('Could not save the recording'); }
 }
 async function delAudio(id, lang) { try { await DB.del(id + '|' + lang); } catch (e) {} haveLocal.delete(id + '|' + lang); if (RECS) RECS.delete(id + '|' + lang); refreshRec(); if (view === 'recorder' || view === 'helper') render(); }

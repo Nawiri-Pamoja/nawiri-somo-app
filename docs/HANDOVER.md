@@ -306,6 +306,15 @@ MD/                  Philipp's private notes, git-ignored
   lists them per send. **A super-helper's flagged recording does not go live** but waits in the queue for a super-helper
   of that language (decided by Philipp, 5 Dec 2026: nothing broken reaches children during the recording week); her
   other recordings and maintainer uploads stay live. Flags are hints, never decisions.
+  **Her own flagged clip in her list** (#176, decided by Philipp, 7 Dec 2026): an option is this device's own recording when
+  the recording stored here for that entry and language has the same time stamp (`revOwn()`: `RECS.get(id|lang) === o.at`,
+  `recScan()` when `RECS` is `null`; names do not help since #149). Display only: the row says “Your recording · ‹date›”,
+  the question “Your own recording was marked. …”, and next to “✓ Good” is “↻ Record again” (`revRedo()` → `openEdit(id)`,
+  `REDO`, cleared when the sheet closes). A new recording kept there (`keepRec()` → `revRedone()`) answers every option of
+  the item `no`; it leaves the list, the new clip goes with the next send. “✗ Not good” / “✗ None of them” also removes the
+  rejected clip from the device (`revDropOwn()` → `delAudio()`; only when the device's stamp equals an option's), so the
+  plan counts the entry as open and ▶ Continue finds it. ↶ undo brings the item back; the device copy stays removed (the
+  sent clip is still on the server). A newer take on the device (another stamp) is never removed. The queue keeps the role.
 - **Recording week** (issue #136). *Plan:* Helpers → Record Dholuo opens on “📋 Plan” (Dholuo only; English keeps “In
   lesson order”). The blocks are one table, `RPLAN` in app_views.js (icon, name, `items()` in order): Sounds (`KIND.syl`),
   Instructions (the 5 start-screen lines first, shown only when `ins_*` items exist), First words (stage A), Reading words
