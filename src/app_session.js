@@ -96,9 +96,16 @@ function reviewDue(p, can) {
   can = can || canDo(p);
   return dueItems(p).filter(it => (p.dir === 'en' || !!luoOf(it)) && reviewModes(p, it, can).length);
 }
+/* what one review takes (#159): the most overdue first (oldest date, then the lower box), up to 4 letters, 12 in all;
+   shuffled before the stable sort, so items with the same date and box come in any order */
+function reviewPick(p, can) {
+  const g = it => p.prog[it.id], due = shuffle(reviewDue(p, can)).sort((a, b) => g(a).d - g(b).d || (g(a).b || 0) - (g(b).b || 0)),
+    lts = due.filter(it => it.kind === 'lt').slice(0, 4);
+  return lts.concat(due.filter(it => it.kind !== 'lt').slice(0, 12 - lts.length));
+}
 function reviewSession(p) {
-  const can = canDo(p), due = shuffle(reviewDue(p, can)), lts = due.filter(it => it.kind === 'lt').slice(0, 4);
-  return shuffle(lts.concat(due.filter(it => it.kind !== 'lt').slice(0, 12 - lts.length))).map(it => {
+  const can = canDo(p);
+  return shuffle(reviewPick(p, can)).map(it => {
     if (it.kind === 'lt') { const l = it.luo, known = LIT_SEQ.slice(0, LIT_SEQ.indexOf(l) + 1), r = Math.random(), f = firstSound(l, 1)[0];
       if (r < .35) return Object.assign(findEx(l, known), {lt: it.id});
       if (r < .65 && f) return Object.assign(f, {lt: it.id});
