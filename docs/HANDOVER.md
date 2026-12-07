@@ -441,6 +441,7 @@ MD/                  Philipp's private notes, git-ignored
   and `memory` keep the bottom bar (Play active), dialogues and stories have a ✕ top left, the dictionary opened from
   the helper area has “‹ Helpers” (`tests/test_header_adults.py` checks every screen).
 - **Spaced repetition** for words and letters: box 0–6, intervals 0/1/2/4/8/16/32 days, right → up, wrong → down.
+  A review takes the most overdue first (#159, `reviewPick()`: oldest date `p.prog[id].d`, then the lower box; ties in random order), not a random pick: with more than 12 due, a random pick let some items wait far longer than 32 days.
 - **The review 🔁 only asks what the child can already do** (issue #20), never by the item alone. One rule,
   `reviewModes(p, it)` in app_session.js (`canDo(p)` says what the child can do): a learner of English before stage C
   (B2 not passed) gets hear → tap the picture (`a>p`) and, for words made of letters whose lesson it passed, the Dholuo
