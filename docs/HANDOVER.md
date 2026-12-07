@@ -309,9 +309,15 @@ MD/                  Philipp's private notes, git-ignored
 - **Recording week** (issue #136). *Plan:* Helpers → Record Dholuo opens on “📋 Plan” (Dholuo only; English keeps “In
   lesson order”). The blocks are one table, `RPLAN` in app_views.js (icon, name, `items()` in order): Sounds (`KIND.syl`),
   Instructions (the 5 start-screen lines first, shown only when `ins_*` items exist), First words (stage A), Reading words
-  (key word + the picture words of each stage-B letter lesson, as `letterSession()` picks them), Booklets (stage B), Everything
-  else (`lessonOrder('luo')`). An entry belongs to the first block that lists it; entries without Dholuo text are left out
-  (except instructions: ✎ first). Reorder, add or split blocks in the table only. `planBlocks()` is memoised (key: number of
+  (key word + the picture words of each stage-B letter lesson, as `letterSession()` picks them), Booklets (stage B), then
+  **one block per stage** (#179, decided by Philipp, 7 Dec 2026: one block “Everything else” of 1,261 entries had no visible
+  end): made from `PATH` (its stages in path order) and `ALL_STAGES` (sign and English name, e.g. “🔤 English letters”), not
+  written by hand, so a new stage gets its block by itself; an entry goes to the stage of the first unit that uses it in
+  `lessonOrder('luo', at)` (`at`: id → stage; today ✏️ Read and write has only `num_zero`, from the digits lesson). Entries
+  in no unit would go to a last block “Everything else” (none today). `planBlocks()` computes `lessonOrder` once and
+  passes it to `items(o)`. Two blocks are called “First words” (👂 stage A, 🖼️ stage C). An entry belongs to the first
+  block that lists it; entries without Dholuo text are left out (except instructions: ✎ first). Reorder, add or split
+  blocks in the table only. `planBlocks()` is memoised (key: number of
   items, edits, added words); `planDone()` counts recorded entries per block in one pass over `haveLocal` and `hosted.luo`
   (not `hasAudio()` per entry). ▶ Continue = the first unrecorded entry of the first unfinished block; inside a block the
   recorder works as before (`ctx.sc 'plan'`, `ctx.blk`; back → the plan); at its end “✓ Block done – Erokamano!” and the

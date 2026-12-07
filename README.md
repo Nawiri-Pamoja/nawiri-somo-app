@@ -128,7 +128,7 @@ text-to-speech voice reads English (and the Swahili voice reads Dholuo); both ca
 
 - **Record:** Helpers → *Record English* / *Record Dholuo*. “In lesson order” starts with what children meet first.
   Dholuo opens on **📋 Plan**: the recording week in blocks (sounds, instructions, first words, reading words,
-  booklets, everything else) with “recorded / all” per block and **▶ Continue**. Right after each recording the clip
+  booklets, then one block per stage of the path) with “recorded / all” per block and **▶ Continue**. Right after each recording the clip
   plays back once by itself and the app checks it on the device with the same rules as the build (below).
 - **Spoken instructions:** short lines that tell a child what to do (“Tap the picture you hear.”), one per start screen
   and kind of task, played the first time a task appears and again from the small symbol above it. They are written in

@@ -77,7 +77,9 @@ Many recordings in a few days, one block at a time. **Record Dholuo → 📋 Pla
 3. **First words**: the words of the listening lessons.
 4. **Reading words**: the words of the letter lessons.
 5. **Booklets**: the lines of the reading booklets.
-6. **Everything else**, in lesson order.
+6. Then **one block for each stage of the path**, in lesson order: ✏️ Read and write (one word), 🔤 English letters,
+   🖼️ First words, 💬 Talk, 🧩 Sentences, 🏫 School and world, 💻 Computer, 🌟 Treasure of words. Each word is in the
+   block of the stage where children first meet it, so each block has an end.
 
 Each block shows “40 / 115” and a bar; ✓ = done. **▶ Continue** always starts at the next sound or word not recorded
 yet, also after a break. **Skip ›** leaves one out for later. At the end of a block: “✓ Block done – Erokamano!” and
