@@ -119,6 +119,23 @@ MD/                  Philipp's private notes, git-ignored
   their tolerances), while tracing only for the stroke that is due (a further stroke counted in the same movement keeps
   the old tolerance: otherwise the stem of a “t” drawn a little too long is also its crossbar), and at the free level
   through `allEnds()`. `tests/test_writing_mm.py` disturbs in millimetres at 360×740 and 320×568.
+  **One finger draws** (#181, decided by Philipp, 7 Dec 2026): the pointer that came down holds the pen (`pid`) until it
+  lifts; `pointerdown`, `pointermove`, `pointerup` and `pointercancel` of any other pointer (a second finger, the palm)
+  are ignored meanwhile. A pointer that has not moved 3 mm from where it came down may be a hand lying on the board: a
+  new pointer takes the pen from it, and the one that moves 3 mm first keeps it. A new first touch (`isPrimary`, same
+  `pointerType`) always gets the pen, so a pen-up that never arrived cannot leave the board dead.
+  **Ink on the stroke just accepted belongs to it** (#181): a stroke counts at 80 %, so after a lift in the middle of it
+  the rest was judged as the next stroke and got the ✗ (“a”, “g”, “q”; the rest of a stem as the dot of “i”). While
+  tracing, and only where a ✗ would follow (`judge()` = the old check without side effects): the first pen-downs since
+  the last accepted stroke that lie on it (precision ≥ 0.8 at `tol * 1.8`) join the accepted ink without a sound and are
+  not judged again with the next stroke. Ink with the shape of the stroke that is due joins only if it goes on within
+  5 mm of where the accepted ink stopped (the rest of the round part of an “a” runs up along its stem; the stem drawn
+  upwards keeps its ✗). The next stroke is still needed, and ink on neither stroke still gets the ✗.
+  **Taps get the replay, not ▶** (#181): while tracing and a line is due, a pen-down with less than 3 mm of ink (`TAP_PX`
+  = 19 CSS px) is a tap. It does not count for `st.idle`; the third tap (`st.taps`) replays the stroke that is due (no ✗
+  sound, no miss, the taps' ink goes), the second such replay (`st.reps`) also shows ▶. A longer pen-down sets the taps
+  back, an accepted stroke taps and replays; a tap that stops a running replay is not counted. When a dot is due a tap is
+  judged as before. `tests/test_writing_touch.py` covers all three.
   ↺ starts the whole letter again; 👀 shows the whole letter on a clean board; after 3 misses
   ▶ appears, so nobody gets stuck – and, while tracing, also after 3 pen-downs after which nothing happened (no stroke
   counted, no ✗; `st.idle`, #180): an accepted stroke sets that count back to 0, a ✗ does not; no new symbol, no sound.
