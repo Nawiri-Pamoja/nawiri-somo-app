@@ -97,9 +97,10 @@ function reviewDue(p, can) {
   return dueItems(p).filter(it => (p.dir === 'en' || !!luoOf(it)) && reviewModes(p, it, can).length);
 }
 /* what one review takes (#159): the most overdue first (oldest date, then the lower box), up to 4 letters, 12 in all;
+   a far date (clock was ahead, #152) counts as today (dueDay());
    shuffled before the stable sort, so items with the same date and box come in any order */
 function reviewPick(p, can) {
-  const g = it => p.prog[it.id], due = shuffle(reviewDue(p, can)).sort((a, b) => g(a).d - g(b).d || (g(a).b || 0) - (g(b).b || 0)),
+  const t = dayN(), g = it => p.prog[it.id], d = it => dueDay(p, it.id, t), due = shuffle(reviewDue(p, can)).sort((a, b) => d(a) - d(b) || (g(a).b || 0) - (g(b).b || 0)),
     lts = due.filter(it => it.kind === 'lt').slice(0, 4);
   return lts.concat(due.filter(it => it.kind !== 'lt').slice(0, 12 - lts.length));
 }

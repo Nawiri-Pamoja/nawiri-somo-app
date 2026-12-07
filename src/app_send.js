@@ -205,9 +205,12 @@ async function setKey(key) {
    and helper mode closes by itself after 10 minutes without a touch, and whenever the learner changes (go('who')).
    "Send" asks for the PIN again (sendPin), because what a super-helper sends goes live. Forgot the PIN: open the key link again. */
 var NEWSUP = null, helperTouch = Date.now();
+/* locked after 5 wrong tries: only while the end of the lock is at most 1 minute away (#152). A clock that jumped back
+   (empty battery: 2010) would otherwise lock the device for years; such a lock counts as none, the counter starts again. */
+function pinLocked() { const r = (S.pinLock || 0) - Date.now(); return r > 0 && r <= 60000; }
 function pinHash(p) { let h = 2166136261; const s = 'somo|' + S.dev + '|' + p; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; } return h.toString(36); }
 VIEWS.pin = app => {
-  const isNew = ctx.mode === 'new', locked = !isNew && S.pinLock && Date.now() < S.pinLock;
+  const isNew = ctx.mode === 'new', locked = !isNew && pinLocked();
   app.innerHTML = `<div class="card c"><div class="pic lg">🔒</div>
     <div class="tt">${isNew ? (ctx.first ? 'Type the PIN once more' : 'Choose a PIN') : 'Super-helper PIN'}</div>
     <p class="note">${isNew ? `${esc((NEWSUP || S.sup || {}).name || '')}: children use this device too. With a PIN only you can open the helper area. Choose 4 digits you remember.` : locked ? 'Too many tries. Please wait a minute.' : 'Type your 4-digit PIN.'}</p>
@@ -230,13 +233,13 @@ function pinTry(v) {
   render();
 }
 function pinOk(v) {           // the typed PIN is right? 5 wrong tries → 1 minute wait
-  if (!S.sup || (S.pinLock && Date.now() < S.pinLock)) return false;
+  if (!S.sup || pinLocked()) return false;
   if (pinHash(v) === S.sup.pin) { S.pinTries = 0; save(); return true; }
   S.pinTries = (S.pinTries || 0) + 1; if (S.pinTries >= 5) { S.pinLock = Date.now() + 60000; S.pinTries = 0; }
   save(); toast('✗'); return false;
 }
 function sendPin() {          // before "Send" on a super-helper's device: a child who finds helper mode still open cannot send
-  const locked = S.pinLock && Date.now() < S.pinLock;
+  const locked = pinLocked();
   sheet(`<div class="pic lg">🔒</div><div class="tt">Super-helper PIN</div><p class="note">${locked ? 'Too many tries. Please wait a minute.' : 'Your work goes into the app directly. Type your PIN to send it.'}</p>
     <input id="sendpin" class="tin pin" type="password" inputmode="numeric" maxlength="4" autocomplete="off" ${locked ? 'disabled' : ''} oninput="this.value=this.value.replace(/\D/g,'');if(this.value.length===4)sendPinTry(this.value)">`, [['Not now', 'closeModal()', 'alt']]);
   setTimeout(() => { try { $('sendpin').focus(); } catch (e) {} }, 50);

@@ -82,7 +82,7 @@ function kmOpen() {
 function kmSum() { if (+$('kmsum').value === KMG[0] * KMG[1]) { helper = true; kmSheet(); } else toast('✗'); }
 function kmPin(v) {           // wrong tries count here too (5 → 1 minute wait)
   if (pinOk(v)) { helper = true; helperTouch = Date.now(); kmSheet(); return; }
-  if (S.pinLock && Date.now() < S.pinLock) toast('Too many tries. Please wait a minute.'); $('kmpin').value = '';
+  if (pinLocked()) toast('Too many tries. Please wait a minute.'); $('kmpin').value = '';
 }
 async function newCount() {
   const since = S.lastSend || 0;          // not sent = newer than the last confirmed send (#174)
