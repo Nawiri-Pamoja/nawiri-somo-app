@@ -129,6 +129,9 @@ MD/                  Philipp's private notes, git-ignored
 - **Voices.** Recording (IndexedDB on the device, or shipped in `audio/`) always wins; otherwise device TTS for English
   (`S.set.entts`) and the Swahili voice for Dholuo (`S.set.sw`). Shipped files carry a fingerprint (`ext:hash` in the
   manifest, `?v=hash` in the URL), so updates only download changed recordings.
+  Two separate rates (#153): helpers' raw recordings are made at a fixed 128 kbit/s on the device (`REC_BPS` in
+  `startRec()`, not each phone's default; a browser that refuses the option records without it), and the size children
+  download is set when the build encodes from the raw files (`tools/merge_contributions.py`).
   English device voice counts only if `speechSynthesis.getVoices()` really has an `en*` voice (`hasEnVoice()`, `V.en`).
   Stage A (listening) never falls back to text: `listenSession` skips items without a voice (`canT`), the session is empty
   if fewer than 2 remain. The helper area shows the voice status and how many stage-A words have recordings (`voiceInfo()`).
