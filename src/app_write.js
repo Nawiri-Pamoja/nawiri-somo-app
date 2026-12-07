@@ -47,13 +47,13 @@ function rightWay(model, ink, tol) {           // did the child start at the sta
 }
 
 /* ---------- the writing board ---------- */
-const TOL = 15;
+const TOL = 15, END_PX = 31.5;   // END_PX (#180): a stroke's ends may be missed by 5 mm on the screen (Android: 160 CSS px per inch)
 function writer(box, ex, done) {
   const L = ex.shape ? hwLayout(ex.shape) : hwLayout(ex.text), lvl = ex.lvl, free = lvl === 3 || lvl === 'copy';
   const strokes = L.strokes.map(s => resample(s, 3));
   const pad = 16, lw = free ? Math.max(L.w + 60, 170) : L.w + 2 * pad;
   const x0 = free ? -(lw - L.w) / 2 : -pad, y0 = -16, lh = 182;
-  const st = ex.st = ex.st || {cur: 0, ink: [], done: [], miss: 0, fails: 0, ok: false, overlay: false};
+  const st = ex.st = ex.st || {cur: 0, ink: [], done: [], miss: 0, idle: 0, fails: 0, ok: false, overlay: false};
   const maxW = Math.min(box.clientWidth || 360, 640), maxH = Math.min(window.innerHeight * (ex.small ? .3 : .44), 380);
   const sc = Math.min(maxW / lw, maxH / lh), dpr = window.devicePixelRatio || 1;
   const cv = document.createElement('canvas'); cv.className = 'wcv'; cv.width = Math.round(lw * sc * dpr); cv.height = Math.round(lh * sc * dpr);
@@ -100,7 +100,9 @@ function writer(box, ex, done) {
     if (anim) { cancelAnimationFrame(anim); anim = null; st.overlay = false; } try { cv.setPointerCapture(e.pointerId); } catch (er) {} live = [P(e)]; paint(); });
   cv.addEventListener('pointermove', e => { if (!live) return; e.preventDefault(); const p = P(e), l = live[live.length - 1];
     if (Math.hypot(p[0] - l[0], p[1] - l[1]) > 1.2) { live.push(p); paint(); } });
-  const up = () => { if (!live) return; const s = resample(live, 2); live = null; st.ink.push(s); check(); paint(); };
+  const up = () => { if (!live) return; const s = resample(live, 2), was = [st.cur, st.miss]; live = null; st.ink.push(s); check();
+    if (!free && !st.ok && st.cur === was[0] && st.miss === was[1]) { st.idle = (st.idle || 0) + 1; if (st.idle >= 3) showNext(); }   // #180: nothing happened
+    paint(); };
   cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
   function finish(ok) { st.ok = true; paint(); beep(true); setTimeout(() => { if (cv.isConnected) done(ok); }, 700); }
   function check() {
@@ -114,7 +116,7 @@ function writer(box, ex, done) {
     // how many of the next strokes does the ink cover? (children often write "a" in one go, without lifting)
     const plen = a => a.reduce((t, p, i) => i ? t + Math.hypot(p[0] - a[i - 1][0], p[1] - a[i - 1][1]) : 0, 0), drawn = st.ink.reduce((t, q) => t + plen(q), 0);
     let k = 0, need = 0;
-    while (st.cur + k < strokes.length && strokes[st.cur + k].length > 1 && coverage(strokes[st.cur + k], ink, tol) >= .8 && ends(strokes[st.cur + k], ink, tol) &&
+    while (st.cur + k < strokes.length && strokes[st.cur + k].length > 1 && coverage(strokes[st.cur + k], ink, tol) >= .8 && ends(strokes[st.cur + k], ink, k ? tol : endTol(tol)) &&
       (k === 0 || drawn >= .8 * (need + plen(strokes[st.cur + k])))) { need += plen(strokes[st.cur + k]); k++; }   // a later stroke counts only if it was really drawn too
     const target = [].concat(...strokes.slice(st.cur, st.cur + Math.max(k, 1)));
     if (!k) { if (ink.length > 6 && precision(ink, s, tol * 1.8) < .55) wrong(); return; }
@@ -138,11 +140,16 @@ function writer(box, ex, done) {
     return null; }
   // a stroke only counts if the ink reaches its start and its end: an "o" covers most of the stem of an "a", but not its foot
   function ends(s, ink, tol) { return near(s[0], ink, tol) && near(s[s.length - 1], ink, tol); }
-  function allEnds(dx, ink, tol) { return strokes.every(s => s.length === 1 || ends(s.map(p => [p[0] + dx, p[1]]), ink, tol)); }
-  function acceptStroke(k) { st.done.push(...st.ink); st.ink = []; st.cur += k; beep(true);
+  /* #180: a finger is off in millimetres, not in model units: on a small board (a word, a 320 px screen) the tolerance was
+     under 2 mm and a correct stroke got no reaction at all. So the ends may be missed by at least 5 mm on the screen.
+     Only the end rule, and while tracing only for the stroke that is due: with the wider ends on a further stroke of the
+     same movement, the stem of a "t" drawn a little too long would also count as its crossbar. */
+  function endTol(tol) { return Math.max(tol, END_PX / sc); }
+  function allEnds(dx, ink, tol) { return strokes.every(s => s.length === 1 || ends(s.map(p => [p[0] + dx, p[1]]), ink, endTol(tol))); }
+  function acceptStroke(k) { st.done.push(...st.ink); st.ink = []; st.cur += k; st.idle = 0; beep(true);
     if (st.cur >= strokes.length) { st.ink = st.done; st.done = []; finish(st.miss === 0); } }
-  function wrong() { st.miss++; st.ink = []; beep(false); demo(st.cur, st.cur + 1);
-    if (st.miss >= 3) { const nb = box.parentNode && box.parentNode.querySelector('.wnext'); if (nb) nb.style.display = 'block'; } }   // never stuck: ▶ goes on
+  function showNext() { const nb = box.parentNode && box.parentNode.querySelector('.wnext'); if (nb) nb.style.display = 'block'; }   // never stuck: ▶ goes on
+  function wrong() { st.miss++; st.ink = []; beep(false); demo(st.cur, st.cur + 1); if (st.miss >= 3) showNext(); }
   function showCheck() { const b = box.parentNode && box.parentNode.querySelector('.wchk'); if (b) b.style.visibility = st.ink.length && !st.ok ? 'visible' : 'hidden'; }
   const api = {
     demo: () => { if (st.ok) return; if (free) { st.overlay = true; demo(0, strokes.length, () => { st.overlay = false; paint(); }, true); } else demo(0, strokes.length, null, true); },
