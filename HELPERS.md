@@ -23,6 +23,14 @@ Every finished lesson gives the child the same seeds 🌱, whether the answers w
 A small 💧 on the result screen means the child got a word right the second time (“you kept going”).
 There are no “days in a row”: a missed day costs nothing. Only ☀️ (3 lessons today) counts per day.
 
+## Setting up a phone or tablet to work offline
+Open Somo once with internet and leave it open on the first screen (choose a child). Under the children you see how far it is:
+**⏳ 63 %** = still loading pictures and voices · **⏳ 63 % · 📶** = no internet, it goes on when there is internet again ·
+**✓ 📴** = ready: it now works without internet · **⚠** = the device is full: make space (delete photos or videos), then open Somo with internet.
+Wait for **✓ 📴** before you take a device offline. If you close Somo too early, nothing is lost: it goes on the next time Somo is open with internet.
+The Helpers page shows the same in numbers (“Ready offline: page ✓ · pictures … · voices …”).
+After an update the old pictures and voices stay until the new ones are complete, so the app keeps working offline.
+
 ## 1. Your name and agreement
 Write your name or a nickname (it goes into the thank-you list in the app, and with what you send into the project's public files). **A nickname is fine; children should always use a nickname.** Then tick the agreement:
 your corrections, words and voices are published freely in the app under the licence CC BY-SA 4.0.

@@ -43,7 +43,8 @@ VIEWS.who = app => {
   app.innerHTML = `<img class="logo-lg" src="${LOGO}" alt=""><h2 class="c">Nawiri Pamoja</h2>
     <div class="avs">${S.profiles.map(p => `<button class="av" onclick="pickP('${p.id}')"><span>${avH(p)}</span><b class="avn">${esc(p.name || '')}</b><small>${plantOf(p.seeds || 0)[1]} ${p.seeds || 0}</small></button>`).join('')}
       <button class="av new" onclick="go('newp',{step:1})"><span>+</span></button></div>
-    ${S.profiles.length ? `<div class="village"><b>Pamoja</b> · ${'🌳'.repeat(trees) || '🌱'} · ${sum}</div>` : ''}`;          // adults: ⚙ in the header
+    ${S.profiles.length ? `<div class="village"><b>Pamoja</b> · ${'🌳'.repeat(trees) || '🌱'} · ${sum}</div>` : ''}
+    ${offCan() ? `<p id="offs" class="offs">${offH()}</p>` : ''}`;          // adults: ⚙ in the header; ready offline (#150)
 };
 function pickP(id) { lockHelper(); S.cur = id; save(); go('home'); }
 /* a new profile: 1 the animal, 2 the name (required, #132), 3 the way in.
@@ -323,7 +324,7 @@ VIEWS.helper = app => {
    ${insInfo()}
    <div class="hl"><button class="btn" onclick="go('check',{})">✓ Check the Dholuo</button><button class="btn" onclick="go('recorder',{lang:'luo'})">🎙️ Record Dholuo</button><button class="btn" onclick="go('recorder',{lang:'en'})">🎙️ Record English</button>
    <button class="btn alt" onclick="openAdd()">+ Add our own word</button><button class="btn alt" onclick="go('dict',{from:'helper'})">📖 Find a word and fix it</button></div>
-   <p class="note" id="offvoices"></p>
+   <p class="note" id="offst">${offLine()}</p>
    <h3>Your name and agreement</h3>
    <input placeholder="Your name or a nickname (thank-you list)" value="${esc(S.helper.name)}" maxlength="40" oninput="S.helper.name=this.value;save()">
    <button class="chip agree ${S.helper.ok ? 'on' : ''}" onclick="S.helper.ok=!S.helper.ok;save();render()">${S.helper.ok ? '☑' : '☐'} We agree that our corrections, words and voices are published freely in the Nawiri Pamoja app (licence CC BY-SA 4.0), with our names in the thank-you list.</button>
@@ -349,7 +350,7 @@ VIEWS.helper = app => {
    ${deferredInstall ? `<button class="btn wide" onclick="installApp()">📲 Install on this device</button>` : ''}
    ${COMMUNITY.by && COMMUNITY.by.length ? `<h3>Erokamano!</h3><p class="note">${COMMUNITY.by.map(esc).join(' · ')}</p>` : ''}
    <button class="btn alt wide" onclick="adultLeave()">Leave helper mode</button>`;
-  offlineVoices(); keepStorage().then(sendCount); refreshQueue(); notesNews();      // every visit (throttled; normal helpers only with notes waiting, #79)
+  offFill(); keepStorage().then(sendCount); refreshQueue(); notesNews();      // every visit (throttled; normal helpers only with notes waiting, #79)
 };
 /* the way in on the Learners page (#131): the same icon and name as on the profile screen (VIEWS.newp); the words after
    them did not fit one line at 320 px (147 px left beside the animal and ⋯), so the legend below explains the three */
@@ -389,12 +390,58 @@ VIEWS.legend = app => {
 };
 /* HELPERS.md, built into the app by build.py, so it is there without internet too */
 VIEWS.guide = app => { app.innerHTML = `<button class="small-link" onclick="go('helper')">‹ Helpers</button><div class="card guide">${GUIDE}</div><button class="btn alt wide" onclick="go('helper')">‹ Helpers</button>`; };
-async function offlineVoices() {
-  const el = $('offvoices'), urls = []; if (!el || typeof caches === 'undefined') return;
-  ['luo', 'en'].forEach(l => Object.keys(hosted[l] || {}).forEach(id => urls.push(voiceUrl(l, id))));
-  if (!urls.length) return; let n = 0;
-  for (const u of urls) { try { if (await caches.match(new URL(u, location.href).href)) n++; } catch (e) {} }
-  if ($('offvoices')) $('offvoices').innerHTML = `Voices ready offline on this device: <b>${n}</b> of ${urls.length}${n < urls.length ? ' – keep the app open with internet for a moment' : ' ✓'}`;
+/* ready offline (#150): sw.js installs only the page; pictures and voices are filled while the page is open and online.
+   The page asks the service worker ({fill: true}); it fills for at most a minute and reports {done, total, pics, voices,
+   full, more, end}. While something is missing and the device is online, the page asks again (soon after a step that ran
+   out of time, otherwise every 20 s, and on 'online'). Shown in the main menu (offH(), #offs) and the helper area (#offst). */
+const OFF = {k: 0, ok: false, done: 0, total: 0, pics: [0, 0], voices: [0, 0], full: false, busy: false, t: 0};
+const offCan = () => /^https?:/.test(location.protocol) && 'serviceWorker' in navigator;
+const offCtl = () => !!(offCan() && navigator.serviceWorker.controller);
+const offReady = () => !!(offCtl() && OFF.k && OFF.ok && OFF.done >= OFF.total);
+const offPct = () => !offCtl() || !OFF.total ? (offReady() ? 100 : 0) : Math.min(OFF.done < OFF.total ? 99 : 100, Math.floor(100 * OFF.done / OFF.total));
+function offH() {                                          // the sign under the profiles: no new icon, understandable without reading
+  if (!offCan() || (offCtl() && !OFF.k)) return '';
+  if (offReady()) return '<span role="img" aria-label="Ready offline">✓ 📴</span>';
+  const n = offPct() + '&nbsp;%';
+  if (OFF.full) return `<span role="img" aria-label="Storage full: ${offPct()} % ready offline">⚠ ${n}</span>`;
+  if (!navigator.onLine) return `<span role="img" aria-label="${offPct()} % ready offline, needs internet to go on">⏳ ${n} · 📶</span>`;
+  return `<span role="img" aria-label="Getting ready offline: ${offPct()} %">⏳ ${n}</span>`;
+}
+const offN = n => Number(n).toLocaleString('en-US');
+function offLine() {                                       // the helper area: what is ready offline on this device
+  if (!offCan()) return '';
+  if (offCtl() && !OFF.k) return 'Ready offline: page ✓ · checking …';
+  const ok = offReady(), part = ([d, t]) => `<b>${offN(d)}</b> / ${offN(t)}`;
+  return `Ready offline: page ${offCtl() ? '✓' : '⏳'}${OFF.k ? ` · pictures ${part(OFF.pics)}${OFF.voices[1] ? ` · voices ${part(OFF.voices)}` : ''}` : ''}${ok ? ' ✓'
+    : OFF.full ? '<br>⚠ Storage full: make space on this device, then open Somo with internet'
+    : navigator.onLine ? ' – keep Somo open with internet for a moment' : ' – open Somo with internet to finish'}`;
+}
+function offShow() {
+  const a = $('offs'); if (a) a.innerHTML = offH();
+  const b = $('offst'); if (b) b.innerHTML = offLine();
+}
+function offFill() {                                       // ask the service worker to fill (one request at a time)
+  if (!offCtl() || OFF.busy) return offShow();
+  OFF.busy = true; clearTimeout(OFF.t);
+  OFF.t = setTimeout(() => { OFF.busy = false; offFill(); }, 120000);     // no answer (worker stopped): ask again
+  try { navigator.serviceWorker.controller.postMessage({fill: true}); } catch (e) { OFF.busy = false; }
+  offShow();
+}
+function offMsg(e) {
+  const r = e.data && e.data.fill; if (!r) return;
+  Object.assign(OFF, {k: 1, ok: !!r.ok, done: r.done, total: r.total, pics: r.pics, voices: r.voices, full: !!r.full}); offShow();
+  if (!r.end) return;
+  OFF.busy = false; clearTimeout(OFF.t);
+  if (!offReady() && !r.full && navigator.onLine) OFF.t = setTimeout(offFill, r.more ? 500 : 20000);
+}
+function offStart() {
+  if (!offCan()) return;
+  try { navigator.serviceWorker.register('sw.js'); } catch (e) {}
+  navigator.serviceWorker.addEventListener('message', offMsg);
+  navigator.serviceWorker.addEventListener('controllerchange', () => { OFF.k = 0; OFF.busy = false; offFill(); });   // first install or an update
+  window.addEventListener('online', offFill);
+  window.addEventListener('offline', offShow);
+  offFill();
 }
 function delP(id) { const p = S.profiles.find(x => x.id === id); if (!p || !confirm('Delete ' + p.av + ' ' + (p.name || '') + ' and all progress?')) return; closeModal(); S.profiles = S.profiles.filter(x => x.id !== id); if (S.cur === id) S.cur = null; save(); render(); }
 /* ⋯ on a learner in the adults' area: rename, change the animal, delete (with confirmation) */
@@ -696,6 +743,6 @@ function installApp() { if (!deferredInstall) return; deferredInstall.prompt(); 
   view = S.profiles.length === 1 && P() ? 'home' : 'who'; render();
   try { (await DB.keys()).forEach(k => haveLocal.add(k)); } catch (e) {}
   try { if (/^https?:/.test(location.protocol)) { const r = await fetch('audio/manifest.json'); if (r.ok) { const m = await r.json(); hosted = {luo: m.luo || {}, en: m.en || {}}; } } } catch (e) {}
-  try { if ('serviceWorker' in navigator && /^https?:/.test(location.protocol)) navigator.serviceWorker.register('sw.js'); } catch (e) {}
+  try { offStart(); } catch (e) {}                                   // service worker and offline filling (#150)
   setTimeout(() => { initVoices(); if (view !== 'ses') render(); }, 800);
 })();

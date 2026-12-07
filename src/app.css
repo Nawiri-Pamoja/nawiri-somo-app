@@ -34,6 +34,7 @@ body.full header,body.full #nav{display:none!important}body.full main{padding:0;
 .avs{display:grid;grid-template-columns:repeat(auto-fill,minmax(104px,1fr));gap:12px;margin:14px 0}
 .av{background:#fff;border-radius:22px;padding:10px 4px;box-shadow:0 4px 0 var(--line);font-weight:700;min-height:112px}.av span{display:block;font-size:54px;line-height:1.15}.av.new{color:var(--green);border:3px dashed var(--line);box-shadow:none}
 .village{text-align:center;background:#e4f4e9;border-radius:18px;padding:10px;font-size:20px}
+.offs{text-align:center;color:#6b665a;font-size:15px;margin:10px 0 0;white-space:nowrap}   /* ready offline (#150) */
 .starts{display:grid;gap:12px;margin-top:12px}.starts button{background:#fff;border-radius:22px;padding:14px;box-shadow:0 4px 0 var(--line);display:grid;grid-template-columns:70px 1fr;text-align:left;align-items:center}
 .starts span{font-size:50px;grid-row:1/3}.starts b{font-size:22px;color:var(--green-d)}
 .starts button{position:relative;padding-right:52px}.starts .insb{position:absolute;grid-area:auto;top:8px;right:8px;font-size:22px;background:#e4f4e9;border-radius:16px;padding:4px 8px;line-height:1.2}
