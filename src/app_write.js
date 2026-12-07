@@ -34,6 +34,7 @@ function resample(pts, step) {
 const near = (p, set, tol) => set.some(q => (p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2 <= tol * tol);
 const coverage = (model, ink, tol) => model.length ? model.filter(p => near(p, ink, tol)).length / model.length : 0;
 const precision = (ink, model, tol) => ink.length ? ink.filter(p => near(p, model, tol)).length / ink.length : 0;
+const plen = a => a.reduce((t, p, i) => i ? t + Math.hypot(p[0] - a[i - 1][0], p[1] - a[i - 1][1]) : 0, 0);   // length of a line of points
 const shoelace = pts => { let a = 0; for (let i = 0; i < pts.length; i++) { const p = pts[i], q = pts[(i + 1) % pts.length]; a += p[0] * q[1] - q[0] * p[1]; } return a / 2; };
 function rightWay(model, ink, tol) {           // did the child start at the start and go the right way?
   const len = model.length; if (len < 6) return true;
@@ -48,6 +49,7 @@ function rightWay(model, ink, tol) {           // did the child start at the sta
 
 /* ---------- the writing board ---------- */
 const TOL = 15, END_PX = 31.5;   // END_PX (#180): a stroke's ends may be missed by 5 mm on the screen (Android: 160 CSS px per inch)
+const TAP_PX = 19;               // #181: ink shorter than 3 mm on the screen is a tap, not a stroke
 function writer(box, ex, done) {
   const L = ex.shape ? hwLayout(ex.shape) : hwLayout(ex.text), lvl = ex.lvl, free = lvl === 3 || lvl === 'copy';
   const strokes = L.strokes.map(s => resample(s, 3));
@@ -95,15 +97,34 @@ function writer(box, ex, done) {
     anim = requestAnimationFrame(step);
   }
   const P = e => { const r = cv.getBoundingClientRect(); return [x0 + (e.clientX - r.left) / sc, y0 + (e.clientY - r.top) / sc]; };
+  /* #181: one finger draws. The pointer that came down holds the pen (`pid`) until it lifts; a second finger or the palm
+     is ignored meanwhile (before, every pointer started a new stroke and the ink jumped between them). A pointer that has
+     not moved 3 mm from where it came down may be a hand lying on the board: a new pointer takes the pen from it, the old
+     one waits in `rest`, and the one that moves 3 mm first keeps the pen. Safety: a new first touch (`isPrimary`) of the
+     same kind means the pointer with the pen is gone without a pen-up, so the board can never stay dead. */
+  let pid = null, ptype = '', rest = {}, cut = false;
   // #89: a touch during a replay stops it, so a child who tries again at once sees their ink (👀 replays on request)
   cv.addEventListener('pointerdown', e => { if (lvl === 0 || st.ok) return; e.preventDefault();
-    if (anim) { cancelAnimationFrame(anim); anim = null; st.overlay = false; } try { cv.setPointerCapture(e.pointerId); } catch (er) {} live = [P(e)]; paint(); });
-  cv.addEventListener('pointermove', e => { if (!live) return; e.preventDefault(); const p = P(e), l = live[live.length - 1];
-    if (Math.hypot(p[0] - l[0], p[1] - l[1]) > 1.2) { live.push(p); paint(); } });
-  const up = () => { if (!live) return; const s = resample(live, 2), was = [st.cur, st.miss]; live = null; st.ink.push(s); check();
-    if (!free && !st.ok && st.cur === was[0] && st.miss === was[1]) { st.idle = (st.idle || 0) + 1; if (st.idle >= 3) showNext(); }   // #180: nothing happened
+    if (live && live.far && e.pointerId !== pid && !(e.isPrimary && e.pointerType === ptype)) return;
+    if (anim) { cancelAnimationFrame(anim); anim = null; st.overlay = false; cut = true; } try { cv.setPointerCapture(e.pointerId); } catch (er) {}
+    if (live && !live.far && e.pointerId !== pid) rest[pid] = live; pid = e.pointerId; ptype = e.pointerType; live = [P(e)]; paint(); });
+  cv.addEventListener('pointermove', e => { const t = !live ? null : e.pointerId === pid ? live : !live.far && rest[e.pointerId]; if (!t) return;
+    e.preventDefault(); const p = P(e), l = t[t.length - 1];
+    if (Math.hypot(p[0] - l[0], p[1] - l[1]) > 1.2) { t.push(p); if (!t.far && Math.hypot(p[0] - t[0][0], p[1] - t[0][1]) >= TAP_PX / sc) { t.far = true; live = t; pid = e.pointerId; ptype = e.pointerType; }
+      if (t === live) paint(); } });
+  const up = e => { if (!live) return; if (e.pointerId !== pid) { delete rest[e.pointerId]; return; }
+    const s = resample(live, 2), was = [st.cur, st.miss], stopped = cut, tap = !free && strokes[st.cur].length > 1 && plen(live) < TAP_PX / sc;
+    live = null; pid = null; rest = {}; cut = false; if (tap) s.tap = 1; st.ink.push(s); check();
+    if (!tap) st.taps = 0;                                                                // a stroke: the child is drawing
+    if (!free && !st.ok && st.cur === was[0] && st.miss === was[1]) {                     // nothing happened
+      if (!tap) { st.idle = (st.idle || 0) + 1; if (st.idle >= 3) showNext(); }           // #180: three strokes without effect show ▶
+      /* #181 D: a child who taps has not tried to draw yet: three taps get the replay of the stroke that is due (no ✗, no
+         miss, the taps' ink goes), not ▶. ▶ comes with the second such replay, so a child who goes on tapping is never
+         stuck. A tap that stopped a running replay is not counted. Only while a line is due: a dot is made with a tap. */
+      else if (!stopped && (st.taps = (st.taps || 0) + 1) >= 3) { st.taps = 0; st.ink = st.ink.filter(q => !q.tap); demo(st.cur, st.cur + 1);
+        if ((st.reps = (st.reps || 0) + 1) >= 2) showNext(); } }
     paint(); };
-  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+  cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); cv._replay = () => !!anim;
   function finish(ok) { st.ok = true; paint(); beep(true); setTimeout(() => { if (cv.isConnected) done(ok); }, 700); }
   function check() {
     if (free) {
@@ -111,28 +132,44 @@ function writer(box, ex, done) {
       if (lvl === 3 && coverage(m, ink, TOL * 1.25) >= .82 && precision(ink, m, TOL * 1.6) >= .75 && allEnds(dx, ink, TOL * 1.25)) finish(st.fails === 0);
       showCheck(); return;
     }
-    const s = strokes[st.cur], ink = [].concat(...st.ink), tol = lvl === 1 ? TOL * 1.15 : TOL;
-    if (s.length === 1) { if (near(s[0], ink, tol * 1.4)) return acceptStroke(1); if (precision(ink, s, tol * 2) < .5) wrong(); return; }
+    const s = strokes[st.cur], tol = lvl === 1 ? TOL * 1.15 : TOL; let r = judge(st.ink, tol);
+    /* #181: ink on the stroke just accepted belongs to that stroke. A stroke counts at 80 %, so after a lift in the middle
+       of it (a scratched screen, a child that hesitates) the rest was judged as the next stroke and got the ✗. Only where
+       a ✗ would follow: the first pen-downs since the last accepted stroke that lie on it (precision as below, tol * 1.8)
+       join the accepted ink without a sound, as far as the ink after them is then no ✗. They are not judged again with the
+       next stroke either. Ink that has the shape of the stroke that is due (that one drawn the wrong way keeps its ✗) joins
+       only if it goes on within 5 mm of where the accepted ink stopped: the rest of the round part of an "a" runs up along
+       its stem. */
+    if (r < 0 && st.cur) { const prev = [].concat(...strokes.slice(st.cur - (st.acc || 1), st.cur)),
+        due = q => s.length > 1 && coverage(s, q, tol) >= .8 && ends(s, q, endTol(tol)) && precision(q, s, tol * 1.8) >= .8;
+      let end = (st.done[st.done.length - 1] || []).slice(-1);
+      for (let j = 1; j <= st.ink.length; j++) { const q = st.ink[j - 1];
+        if (precision(q, prev, tol * 1.8) < .8 || due(q) && !near(q[0], end, END_PX / sc)) break;
+        end = q.slice(-1); if ((r = judge(st.ink.slice(j), tol)) >= 0) { st.done.push(...st.ink.splice(0, j)); break; } } }
+    if (r < 0) wrong(); else if (r) acceptStroke(r);
+  }
+  function judge(list, tol) {   // the pen-downs in `list` for the stroke that is due: -1 = ✗, 0 = nothing yet, k = the next k strokes count
+    const s = strokes[st.cur], ink = [].concat(...list);
+    if (s.length === 1) return !ink.length ? 0 : near(s[0], ink, tol * 1.4) ? 1 : precision(ink, s, tol * 2) < .5 ? -1 : 0;
     // how many of the next strokes does the ink cover? (children often write "a" in one go, without lifting)
-    const plen = a => a.reduce((t, p, i) => i ? t + Math.hypot(p[0] - a[i - 1][0], p[1] - a[i - 1][1]) : 0, 0), drawn = st.ink.reduce((t, q) => t + plen(q), 0);
+    const drawn = list.reduce((t, q) => t + plen(q), 0);
     let k = 0, need = 0;
     while (st.cur + k < strokes.length && strokes[st.cur + k].length > 1 && coverage(strokes[st.cur + k], ink, tol) >= .8 && ends(strokes[st.cur + k], ink, k ? tol : endTol(tol)) &&
       (k === 0 || drawn >= .8 * (need + plen(strokes[st.cur + k])))) { need += plen(strokes[st.cur + k]); k++; }   // a later stroke counts only if it was really drawn too
     const target = [].concat(...strokes.slice(st.cur, st.cur + Math.max(k, 1)));
-    if (!k) { if (ink.length > 6 && precision(ink, s, tol * 1.8) < .55) wrong(); return; }
-    if (precision(ink, target, tol * 1.8) < .8) return wrong();          // the letter, but with scribbles beyond it
-    let ok = 0; while (ok < k && wayOk(strokes[st.cur + ok], ok, tol)) ok++;   // a later stroke the wrong way round does not count (yet)
-    if (!ok && st.miss < 2) return wrong();
-    acceptStroke(ok || k);
+    if (!k) return ink.length > 6 && precision(ink, s, tol * 1.8) < .55 ? -1 : 0;
+    if (precision(ink, target, tol * 1.8) < .8) return -1;          // the letter, but with scribbles beyond it
+    let ok = 0; while (ok < k && wayOk(strokes[st.cur + ok], ok, tol, list)) ok++;   // a later stroke the wrong way round does not count (yet)
+    return !ok && st.miss < 2 ? -1 : ok || k;
   }
   /* #84: one movement may cover several strokes (m, r, M without lifting), so each stroke is judged on its own part of the
      ink: from where the ink is at the stroke's start to where it is at its end, covering the stroke on the way.
      Not found that way, but backwards: the wrong way. Neither (e.g. split over two pen-downs): the first stroke is judged
      on the first pen-down, as before, later ones count as fine. */
-  function wayOk(s, j, tol) {
-    for (const q of st.ink) { const seg = span(s, q, tol); if (seg) return rightWay(s, seg, tol); }
-    if (s.length >= 6 && st.ink.some(q => span(s.slice().reverse(), q, tol))) return false;
-    return j ? true : rightWay(s, st.ink[0], tol); }
+  function wayOk(s, j, tol, list) {
+    for (const q of list) { const seg = span(s, q, tol); if (seg) return rightWay(s, seg, tol); }
+    if (s.length >= 6 && list.some(q => span(s.slice().reverse(), q, tol))) return false;
+    return j ? true : rightWay(s, list[0], tol); }
   function span(s, ink, tol) {   // the ink from a point near the start of s to a later point near its end that covers s
     const runs = p => { const o = []; ink.forEach((x, i) => { if (!near(x, [p], tol)) return; if (i && near(ink[i - 1], [p], tol)) o[o.length - 1][1] = i; else o.push([i, i]); }); return o; };
     const a = runs(s[0]), b = runs(s[s.length - 1]);
@@ -146,7 +183,7 @@ function writer(box, ex, done) {
      same movement, the stem of a "t" drawn a little too long would also count as its crossbar. */
   function endTol(tol) { return Math.max(tol, END_PX / sc); }
   function allEnds(dx, ink, tol) { return strokes.every(s => s.length === 1 || ends(s.map(p => [p[0] + dx, p[1]]), ink, endTol(tol))); }
-  function acceptStroke(k) { st.done.push(...st.ink); st.ink = []; st.cur += k; st.idle = 0; beep(true);
+  function acceptStroke(k) { st.done.push(...st.ink); st.ink = []; st.cur += k; st.acc = k; st.idle = st.taps = st.reps = 0; beep(true);
     if (st.cur >= strokes.length) { st.ink = st.done; st.done = []; finish(st.miss === 0); } }
   function showNext() { const nb = box.parentNode && box.parentNode.querySelector('.wnext'); if (nb) nb.style.display = 'block'; }   // never stuck: ▶ goes on
   function wrong() { st.miss++; st.ink = []; beep(false); demo(st.cur, st.cur + 1); if (st.miss >= 3) showNext(); }
