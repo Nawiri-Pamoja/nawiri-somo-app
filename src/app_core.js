@@ -192,7 +192,9 @@ const haveLocal = new Set(); let hosted = {luo: {}, en: {}}, curAudio = null;
 const EXT_MIME = {webm: 'audio/webm', m4a: 'audio/mp4', ogg: 'audio/ogg', mp3: 'audio/mpeg', wav: 'audio/wav'};
 const DB = { _p: null,
   open() { return this._p || (this._p = new Promise((res, rej) => { if (typeof indexedDB === 'undefined') return rej(new Error('no idb')); const r = indexedDB.open('np_audio', 1); r.onupgradeneeded = () => r.result.createObjectStore('a'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); })); },
-  async tx(mode, fn) { const db = await this.open(); return new Promise((res, rej) => { const t = db.transaction('a', mode), q = fn(t.objectStore('a')); t.oncomplete = () => res(q && q.result); t.onerror = () => rej(t.error); t.onabort = () => rej(t.error); }); },
+  async tx(mode, fn) { const db = await this.open(); return new Promise((res, rej) => { const t = db.transaction('a', mode), q = fn(t.objectStore('a')); t.oncomplete = () => res(q && q.result);
+    const bad = e => rej(t.error || e && e.target && e.target.error || null);   // a request that fails before the transaction aborts: t.error is still null then, the request has the reason (#154: a full device)
+    t.onerror = bad; t.onabort = bad; }); },
   get(k) { return this.tx('readonly', s => s.get(k)); }, put(k, v) { return this.tx('readwrite', s => s.put(v, k)); },
   del(k) { return this.tx('readwrite', s => s.delete(k)); }, keys() { return this.tx('readonly', s => s.getAllKeys()); }
 };
@@ -268,7 +270,7 @@ async function sayLuo(it) { if (await insHeld()) return false; const k = spk;
   if (hasAudio(it.id, 'luo') && await playAudio(it.id, 'luo')) return true; if (S.set.sw && V.sw && k === spk) return tts(luoOf(it), 'sw'); return false; }
 const sayT = it => { ++spk; return dir() === 'en' ? sayEn(it) : sayLuo(it); };
 async function sayBoth(it) { const k = ++spk; if (canLuo(it)) { await sayLuo(it); if (k !== spk) return; await wait(250); } if (k !== spk) return; await sayEn(it); }
-function toast(m) { const t = $('toast'); t.textContent = m; t.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => t.style.display = 'none', 2600); }
+function toast(m, ms) { const t = $('toast'); t.textContent = m; t.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => t.style.display = 'none', ms || 2600); }   // ms: a longer time for a long line
 const savedToast = m => toast(SAVEFAIL ? '⚠ Not saved: this phone is full' : m);    // after save(): never “Saved ✓” when it failed (#154)
 
 /* ---------- the reading-and-writing course, generated from LIT_SEQ ---------- */

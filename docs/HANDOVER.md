@@ -234,9 +234,11 @@ MD/                  Philipp's private notes, git-ignored
   (`finishSession()`), so a device only children use asks too; when `save()` cannot write `np2`, `SAVEFAIL` (memory only,
   cleared by the next good save) puts “⚠ This phone is full: … may not be saved. Make some space.” at the top of the
   Learners page, the Helpers page and the recorder (`FULLW` in `render()`, never on a child's screen, no sound), a
-  helper's save (correction, written line, new word, note, review answer) says “⚠ Not saved: this phone is full” instead of
-  “Saved ✓” (`savedToast()`), and “✓ Keep” on a full storage says “Could not save: the phone is full. Make space, then tap
-  ✓ Keep again.” (the clip stays).
+  helper's save (correction, written line, new word, note, review answer, “✓ Correct”) says “⚠ Not saved: this phone is
+  full” instead of “Saved ✓” (`savedToast()`), and “✓ Keep” on a full storage says “Could not save: the phone is full.
+  Make space, then tap ✓ Keep again.” (the clip stays; the line stays 7 s, `toast(m, ms)`). `DB.tx()` rejects with the
+  failed request's error when the transaction has none yet, so a full device is recognised whether the browser reports
+  it at the request or at the commit (which of the two a real full phone does is not tested: real-device list).
 - **Skin tone.** `tone()` adds the darkest skin tone to every people/hand emoji (no switch since #66: our own icons will
   replace these emoji, #58/#59). Wrap new
   people/hand emoji in UI strings with `tone()`. Learning pictures are files, so the toned picture is a file too

@@ -525,7 +525,7 @@ VIEWS.check = app => {
     <div class="row3"><button class="btn" onclick="confirmIt('${it.id}')">✓ Correct</button><button class="btn warn" onclick="openEdit('${it.id}')">✎ Fix it</button><button class="btn alt" onclick="ctx.i++;render()">Skip ›</button></div>
     <button class="small-link" onclick="go('helper')">‹ Helpers</button>`;
 };
-function confirmIt(id) { S.edits[id] = {luo: luoOf(I(id)), status: 'confirmed', note: (S.edits[id] || {}).note || '', at: stamp(), by: helperBy()}; save(); if (view === 'check') ctx.i++; render(); }
+function confirmIt(id) { S.edits[id] = {luo: luoOf(I(id)), status: 'confirmed', note: (S.edits[id] || {}).note || '', at: stamp(), by: helperBy()}; save(); if (SAVEFAIL) savedToast(); if (view === 'check') ctx.i++; render(); }   // #154: a confirmation that could not be stored says so
 let curEditId = null;
 function closeModal() { cancelRec(); curEditId = null; REDO = null; const m = $('modal'); if (m) m.remove(); }
 function openEdit(id, ret) {          // ret: 'km' = back to the contribution menu, 'lesson' = straight back to the lesson
@@ -645,7 +645,8 @@ async function keepRec(main) {   // main: the big button, where "■ Stop" was �
   if (!rec || !rec.blob || main && Date.now() - (rec.at || 0) < 500) return; const {id, lang, blob, fromQueue} = rec;
   const ts = stamp(); save();     // keepStorage(): ask the browser to keep the recordings (#100)
   try { await DB.put(id + '|' + lang, {blob, mime: blob.type, ts, by: helperBy()}); haveLocal.add(id + '|' + lang); if (RECS) RECS.set(id + '|' + lang, ts); keepStorage(); rec = null; toast('Saved 🎙️ ✓'); revRedone(id + '|' + lang); if (fromQueue && view === 'recorder') { ctx.last = id; if (ctx.back) ctx.back = false; else if (!ctx.rd) ctx.i++; render(); } else refreshRec(); }
-  catch (e) { toast(e && e.name === 'QuotaExceededError' || SAVEFAIL ? 'Could not save: the phone is full. Make space, then tap ✓ Keep again.' : 'Could not save the recording'); }   // the clip stays (#154)
+  catch (e) { const full = e && e.name === 'QuotaExceededError' || SAVEFAIL;   // the clip stays (#154); the long line stays 7 s: a helper reads slowly
+    toast(full ? 'Could not save: the phone is full. Make space, then tap ✓ Keep again.' : 'Could not save the recording', full ? 7000 : 0); }
 }
 async function delAudio(id, lang) { try { await DB.del(id + '|' + lang); } catch (e) {} haveLocal.delete(id + '|' + lang); if (RECS) RECS.delete(id + '|' + lang); refreshRec(); if (view === 'recorder' || view === 'helper') render(); }
 function recRow(id, lang) {

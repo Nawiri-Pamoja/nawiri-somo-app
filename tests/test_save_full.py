@@ -104,6 +104,28 @@ def test_keep_on_a_full_storage_says_what_to_do(browser, app_url):
     pg.wait_for_timeout(100)
     assert toast(pg) == 'Could not save: the phone is full. Make space, then tap ✓ Keep again.'
     assert pg.evaluate('rec && rec.id') == 'syl_ma'           # the clip stays on the screen
+    pg.wait_for_timeout(3500)
+    assert toast(pg).startswith('Could not save: the phone is full')   # 14 words: it stays longer than the usual 2.6 s
     pg.evaluate("async()=>{DB.put=window.PUT;await keepRec()}"); pg.wait_for_timeout(200)
     assert toast(pg) == 'Saved 🎙️ ✓' and pg.evaluate('rec') is None
+    assert pg.errors == [], pg.errors; c.close()
+
+def test_confirming_an_entry_says_not_saved(browser, app_url):   # review of #154: "✓ Correct" went on to the next entry without a word
+    c, pg = open_page(browser, app_url)
+    pg.evaluate(HELPER); pg.evaluate("()=>go('check',{})"); pg.wait_for_timeout(200)
+    assert pg.evaluate("()=>view") == 'check'
+    pg.evaluate(FULL); pg.evaluate("()=>confirmIt('ani_dog')"); pg.wait_for_timeout(100)
+    assert toast(pg) == NOTSAVED and pg.evaluate("S.edits.ani_dog.status") == 'confirmed'
+    pg.evaluate(ROOM); pg.evaluate("()=>confirmIt('ani_cat')"); pg.wait_for_timeout(100)
+    assert toast(pg) in ('', NOTSAVED) and pg.evaluate("SAVEFAIL") is False            # with room again: saved, no new warning
+    assert 'ani_cat' in pg.evaluate("JSON.parse(localStorage.np2).edits")
+    assert pg.errors == [], pg.errors; c.close()
+
+def test_a_failed_request_gives_its_reason(browser, app_url):
+    """review of #154: `DB.tx()` rejected with `t.error`, which is null when a request fails before the transaction aborts,
+    so "✓ Keep" could not see a QuotaExceededError reported at the request. Shown with a request that always fails."""
+    c, pg = open_page(browser, app_url)
+    r = pg.evaluate("""async()=>{ try { await DB.tx('readwrite', s => { s.add(1, 'zz_test'); return s.add(2, 'zz_test'); }); return 'no error'; }
+      catch (e) { return e && e.name; } finally { try { await DB.del('zz_test'); } catch (e) {} }}""")
+    assert r == 'ConstraintError', r
     assert pg.errors == [], pg.errors; c.close()

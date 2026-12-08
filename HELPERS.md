@@ -29,6 +29,9 @@ Open Somo once with internet and leave it open on the first screen (choose a chi
 **✓ 📴** = ready: it now works without internet · **⚠** = the device is full: make space (delete photos or videos), then open Somo with internet.
 Wait for **✓ 📴** before you take a device offline. If you close Somo too early, nothing is lost: it goes on the next time Somo is open with internet.
 The Helpers page shows the same in numbers (“Ready offline: page ✓ · pictures … · voices …”).
+If you read **⚠ This phone is full** at the top of a page, or **⚠ Not saved** after a tap: the device has no room left
+and your last change is not stored. Delete photos or videos, then do it again. A recording that could not be saved stays
+on the screen: make space and tap **✓ Keep** again.
 After an update the old pictures and voices stay until the new ones are complete, so the app keeps working offline.
 
 ## 1. Your name and agreement
