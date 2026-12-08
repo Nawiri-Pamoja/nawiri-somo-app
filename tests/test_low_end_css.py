@@ -17,6 +17,9 @@ OLD = r"""()=>{ for (const s of document.querySelectorAll('style'))
 FIRST = "()=>{ ctx = {av: '🦁'}; mkP('en', 'A'); startSession(PATH[0], [Object.assign({}, firstSound('m', 1)[0], {l: 'm'})]); }"
 BIG = "()=>parseFloat(getComputedStyle(document.querySelector('#exb .prompt .hand.xl')).fontSize)"
 MODAL = "()=>{ const r = document.getElementById('modal').getBoundingClientRect(); return [r.left, r.top, r.right, r.bottom, innerHeight]; }"
+MEET = "()=>{ ctx = {av: '🦁'}; mkP('en', 'A'); startSession(PATH[0], [{t: 'meet', it: I('ani_dog')}]); }"
+GO = "()=>{ const r = document.querySelector('#exb .go').getBoundingClientRect(); return [r.width, r.right]; }"
+SHW = "()=>{ const r = document.querySelector('#modal .sheet').getBoundingClientRect(); return [r.left, r.width]; }"
 SHEET = "()=>{ sheet('<p>Test</p>', [['OK', 'closeModal()']]); }"
 # running animations by name (a finished one without fill is no longer in getAnimations())
 ANIMS = "()=>document.getAnimations().filter(a => a.playState === 'running').map(a => [a.animationName, a.effect.getComputedTiming().iterations])"
@@ -45,6 +48,30 @@ def test_old_chrome_keeps_big_letters_and_sheets(browser, app_url):
         assert page.errors == [], page.errors
     finally:
         c.close()
+
+
+def test_every_width_with_min_has_a_plain_width_before_it():
+    """review of #155: `width:min(100%,300px)` is dropped by an old Chrome like the font sizes, and ▶ was 26 px wide"""
+    n = len(re.findall(r'(?<![-\w])width:min\(', CSS))
+    assert n >= 5
+    assert len(re.findall(r'(?<![-\w])width:\d+px;width:min\(', CSS)) == n
+
+
+def test_old_chrome_keeps_the_width_of_the_next_button(browser, app_url):
+    for w, h in ((360, 740), (320, 568)):
+        c, page = open_page(browser, app_url, viewport={'width': w, 'height': h})
+        try:
+            page.evaluate(MEET); page.wait_for_timeout(100)
+            now = page.evaluate(GO); assert now[0] >= 260 and now[1] <= w, now       # 300 px, or the width of the card on a narrow phone
+            page.evaluate(SHEET); sh = page.evaluate(SHW); page.evaluate("()=>closeModal()")
+            assert sh[0] == 0 and sh[1] > w - 20, sh                                 # as wide as the window (a scrollbar may take 15 px)
+            page.evaluate(OLD); page.wait_for_timeout(100)
+            assert page.evaluate(GO) == now                                          # was 26 px: the width of its sign
+            page.evaluate(SHEET)
+            assert page.evaluate(SHW) == sh                                          # was as narrow as its text
+            assert page.errors == [], page.errors
+        finally:
+            c.close()
 
 
 def test_pulses_stop_after_six_runs(page):

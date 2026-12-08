@@ -649,7 +649,8 @@ answer the full sentence with all punctuation is shown. Distractors are compared
 - Tested in desktop/emulated mobile Chrome with simulated touch; not yet on real low-end devices with children.
 - Needs Chrome 88 (`aspect-ratio` 88, `inset` 87, `Intl.Segmenter` 87, flex `gap` 84, `clamp()`/`min()` 79); the CSS has
   fallbacks for sheets and big letters down to about Chrome 66 (#155): every `font-size:clamp(…)` has a plain px size
-  before it (the value at 400 px width), `.modal` uses `top/right/bottom/left` instead of `inset`. Below 84 buttons
+  before it (the value at 400 px width), every `width:min(…)` a plain width with a `max-width` (▶ was 26 px wide
+  without it, a sheet as narrow as its text), `.modal` uses `top/right/bottom/left` instead of `inset`. Below 84 buttons
   touch (no flex `gap`), memory cards lose their square shape. Whether the village phones' browsers are that old is on
   the real-device list. `tests/test_low_end_css.py` simulates an old Chrome by making those declarations invalid.
 - No endless animations (#155, battery): the pulse of the next lesson on the path (`pulse`) and of ↻ / ▶ (`.go.pulse`,
