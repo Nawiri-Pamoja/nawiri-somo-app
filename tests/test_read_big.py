@@ -12,12 +12,14 @@ TEXT = """() => { const c = document.querySelector('#exb .card.prompt'), w = c.q
     inside: b.left >= cr.left - .5 && b.right <= cr.right + .5 && b.top >= cr.top - .5 && b.bottom <= cr.bottom + .5,
     wide: document.documentElement.scrollWidth > innerWidth, color: getComputedStyle(w).color}; }"""
 # one reading task alone in a session (a learner of English in stage B), measured once the font is there
-ONE = """async ([s, cmp]) => { const it = KIND.w.find(x => luoOf(x) === s); if (!it) return {missing: s}; ses = null;
+# (s: an item id, or a Dholuo word. Several entries can share one Dholuo word, and one without a usable picture gives
+# no task: then the screen of the task before would be measured. So `want` is returned and compared with the screen.)
+ONE = """async ([s, cmp]) => { const it = I(s) || KIND.w.find(x => luoOf(x) === s); if (!it) return {missing: s}; ses = null;
   startSession(PATH[0], [Object.assign(pk(it, 'n>p', null, 3, 1), {first: true})]); window.scrollTo(0, 0); await document.fonts.ready;
-  return Object.assign((0, eval)('(' + cmp + ')')(), {it: it.id}); }"""
+  return Object.assign((0, eval)('(' + cmp + ')')(), {it: it.id, want: luoOf(it)}); }"""
 EN = "() => { ctx = {av: '🦁'}; mkP('en', 'B'); }"
 # every word any letter lesson can ask as a first reading (generated as in test_read_first.py)
-FIRST = """() => { const s = new Set(); PATH.filter(u => u.kind === 'LT').forEach(u => { for (let k = 0; k < 8; k++) letterSession(u).forEach(e => { if (e.first) s.add(luoOf(e.it)); }); }); return [...s]; }"""
+FIRST = """() => { const s = new Set(); PATH.filter(u => u.kind === 'LT').forEach(u => { for (let k = 0; k < 8; k++) letterSession(u).forEach(e => { if (e.first) s.add(e.it.id); }); }); return [...s].map(id => [id, luoOf(I(id))]); }"""
 CLAY = "() => { const e = document.createElement('i'); e.style.color = 'var(--clay)'; document.body.appendChild(e); const c = getComputedStyle(e).color; e.remove(); return c; }"
 
 
@@ -44,12 +46,12 @@ def test_a_short_word_is_big_and_on_one_line(browser, app_url, w):
 def test_every_first_reading_fits_one_line_at_320(browser, app_url):
     c, pg = phone(browser, app_url, 320, 568)
     words = pg.evaluate(FIRST)
-    assert len(words) > 100 and {"marateng'", 'nyithindo', 'pilipili'} <= set(words), len(words)
+    assert len(words) > 100 and {"marateng'", 'nyithindo', 'pilipili'} <= {w for _, w in words}, len(words)
     bad, sizes = [], []
-    for s in words:
-        r = pg.evaluate(ONE, [s, TEXT])
+    for i, s in words:                                                              # the item the lesson asks, by its id
+        r = pg.evaluate(ONE, [i, TEXT])
         sizes.append(r.get('fs'))
-        if 'missing' in r or not (r['fs'] >= 34 and r['lines'] == 1 and r['inside'] and not r['wide']): bad.append(r)
+        if 'missing' in r or r['t'].strip() != s or not (r['fs'] >= 34 and r['lines'] == 1 and r['inside'] and not r['wide']): bad.append(r)
     assert bad == [], bad[:5]
     assert pg.errors == [], pg.errors
     c.close()
