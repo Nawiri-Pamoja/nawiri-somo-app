@@ -104,10 +104,25 @@ function ownUnit() { const ids = TOPICS.own.ids; return ids.length ? {id: 'H_own
    ways in work as for lessons. Stage H is open with "Our own words". A stage before the child's start is optional (B2 for Anyalo somo). */
 const stageOpen = (p, id) => (id === 'H' && !!ownUnit()) || (firstIdx(id) >= 0 && unlocked(p, PATH[firstIdx(id)]));
 const stageOpt = (p, id) => id !== 'H' && firstIdx(id) < firstIdx(p.start || 'A');
-/* stage B (#201): the 27 letters, learnt (letter lesson passed) like a finished node, the others pale; a tap says the sound */
-const litRow = p => `<div class="lrow" role="group" aria-label="Letters learnt">${LIT_SEQ.map((l, i) => passed(p, PATH.find(u => u.kind === 'LT' && u.l === l))
-  ? `<button class="lc ok" aria-label="${esc(l)}" onclick="litSay(${i})">${H(l)}</button>` : `<span class="lc">${H(l)}</span>`).join('')}</div>`;
+/* stage B (#201, #218): the 27 letters, learnt = lesson passed; with one learnt the row is a button to litSheet (big, a tap says it) */
+const litCells = b => LIT_SEQ.map((l, i) => { const ok = passed(P(), PATH.find(u => u.kind === 'LT' && u.l === l));
+  return b && ok ? `<button class="lc ok" aria-label="${esc(l)}" onclick="litSay(${i})">${H(l)}</button>` : `<span class="lc${ok ? ' ok' : ''}">${H(l)}</span>`; }).join('');
+const litRow = () => { const c = litCells(), a = 'aria-label="Letters learnt"'; return c.includes(' ok') ? `<button class="lrow tap" ${a} onclick="litSheet()">${c}</button>` : `<div class="lrow" role="img" ${a}>${c}</div>`; };
+function litSheet() { sheet(`<div class="lrow lbig">${litCells(1)}</div>`, [['✕', 'closeModal()', 'alt']]); const m = $('modal'); m.classList.add('lsh'); m.onclick = e => e.target === m && closeModal(); }   // lsh: ✕ stays at the sheet's lower edge (27 letters are higher than a 320 px wide window)
 function litSay(i) { const it = lsound(LIT_SEQ[i]); stopSound(); if (canLuo(it)) sayLuo(it); }
+/* #218: the row 1.5 s first if it does not fit with the next lesson; a touch stops it. Once per opening of the path
+   (ctx.hs): the screen is drawn again 0.8 s after the app starts and when another copy of the app saved, and that must
+   neither put the page back to the top nor start a new pause; so the node is looked up when the pause ends. */
+let homeWait = null;
+function homeScroll(n) {
+  if (!$('app').querySelector('.lrow') || n.getBoundingClientRect().bottom + scrollY <= innerHeight - $('nav').offsetHeight) return setTimeout(() => n.scrollIntoView({block: 'center'}), 50);
+  if (ctx.hs) return; ctx.hs = 1;
+  if (homeWait) homeWait();
+  scrollTo(0, 0);
+  const E = ['pointerdown', 'wheel'], stop = () => { clearTimeout(t); E.forEach(e => removeEventListener(e, stop, true)); homeWait = null; },
+    t = setTimeout(() => { stop(); const m = $('nownode'); if (m && view === 'home' && scrollY < 3) m.scrollIntoView({block: 'center', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth'}); }, 1500);
+  E.forEach(e => addEventListener(e, stop, {capture: true, passive: true})); homeWait = stop;
+}
 VIEWS.home = app => {
   const p = P(); if (!p) return go('who');
   const fr = frontier(p), sts = stagesFor(p), stage = ctx.stage || PATH[fr].stage, st = sts.find(s => s.id === stage) || sts[0];
@@ -123,7 +138,7 @@ VIEWS.home = app => {
       const ok = u.idx < 0 ? s > 0 : passed(p, u);
       return `<button class="node z${n % 4} ${open ? '' : 'lock'} ${ok ? 'done' : s ? 'again' : ''} ${now ? 'now' : ''}" ${open ? `onclick="openUnit('${u.id}')"` : 'disabled'} ${now ? 'id="nownode"' : ''}>
         <span class="ne ${/^[A-Za-z'0-9]+$/.test(u.e) ? 'txt' : ''}">${open ? esc(u.e) : '🔒'}</span><span class="nl">${TT(u.en, u.luo)}</span><span class="ns">${'⭐'.repeat(s)}${'☆'.repeat(3 - s)}</span></button>`; }).join('')}</div>`;
-  const n = $('nownode'); if (n && !ctx.stage) setTimeout(() => { try { n.scrollIntoView({block: 'center'}); } catch (e) {} }, 50);
+  const n = $('nownode'); if (n && !ctx.stage) homeScroll(n);
 };
 function openUnit(id, k) {          // k: opened from the list of dialogues/stories in "Play" (✕ goes back there)
   const u = id === 'H_own' ? ownUnit() : PATH.find(x => x.id === id); if (!u) return;

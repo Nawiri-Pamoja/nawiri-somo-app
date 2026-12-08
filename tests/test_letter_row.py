@@ -1,13 +1,20 @@
 """Issue #201: stage B shows its progress without digits, as a row of the 27 letters (LIT_SEQ, handwriting font) between
 the stage's heading and the path. A letter is learnt when its letter lesson is passed (coloured like a finished node),
-the others are pale and do nothing. A tap on a learnt letter says its sound; the row never opens a lesson. Only on
-stage B; it fits small screens and the next lesson is still scrolled into view."""
+the others are pale and do nothing. Only on stage B; it fits small screens and the next lesson is still scrolled into view.
+Issue #218: the small row is a picture (no button inside); once a letter is learnt the whole row is one button that opens
+the letters big in a sheet, where a tap on a learnt letter says its sound (never a lesson). When the path opens and the row
+and the next lesson do not fit in the window together, the page stays at the top for 1.5 s, then scrolls to the lesson,
+unless the child touched or scrolled meanwhile."""
 import pytest
 from conftest import open_page
 
 ROW = """()=>{const r=document.querySelector('.lrow'); if(!r) return null;
   return {label:r.getAttribute('aria-label'), cells:[...r.querySelectorAll('.lc')].map(c=>({t:c.textContent, ok:c.classList.contains('ok'),
-    btn:c.tagName==='BUTTON', lab:c.getAttribute('aria-label'), tab:c.tabIndex, hand:!!c.querySelector('.hand')}))}}"""
+    btn:c.tagName==='BUTTON', lab:c.getAttribute('aria-label'), tab:c.tabIndex, hand:!!c.querySelector('.hand')})),
+  tag:r.tagName, inner:r.querySelectorAll('button,[tabindex],[onclick],[aria-label]').length, edge:getComputedStyle(r).boxShadow}}"""
+BIG = """()=>{const r=document.querySelector('#modal .lbig'); if(!r) return null;
+  return [...r.querySelectorAll('.lc')].map(c=>({t:c.textContent, ok:c.classList.contains('ok'), btn:c.tagName==='BUTTON', tab:c.tabIndex,
+    hand:!!c.querySelector('.hand'), edge:getComputedStyle(c).boxShadow}))}"""
 SPY = """()=>{window.LOG=[]; window.Audio=function(u){this.src=u; this.play=()=>{LOG.push('play'); return Promise.resolve()}; this.pause=()=>{}};
   const ab=audioBlob; window.audioBlob=async(id,l)=>{LOG.push(id+'|'+l); return ab(id,l)}; window.tts=async(t,l)=>{LOG.push('tts:'+t); return true}}"""
 REC = """async(k)=>{await DB.put(k,{blob:new Blob(['x'],{type:'audio/webm'}),mime:'audio/webm',ts:Date.now(),by:'Test'}); haveLocal.add(k)}"""
@@ -30,6 +37,9 @@ def test_new_child_sees_27_pale_letters_in_order(page):
     assert [c['t'] for c in r['cells']] == page.evaluate("LIT_SEQ")
     assert len(r['cells']) == 27 and all(c['hand'] for c in r['cells'])
     assert not any(c['ok'] or c['btn'] or c['tab'] >= 0 for c in r['cells'])     # pale: not a button, not focusable
+    assert r['tag'] == 'DIV' and r['inner'] == 0 and r['edge'] == 'none'          # #218: a picture without an edge
+    page.click('.lrow'); page.wait_for_timeout(200)                                  # does nothing
+    assert page.locator('#modal').count() == 0 and page.evaluate("view") == 'home'
     # between the heading and the path, no digits
     assert page.evaluate("()=>{const r=document.querySelector('.lrow');return r.previousElementSibling.classList.contains('sthead')&&r.nextElementSibling.classList.contains('path')}")
     assert not any(ch.isdigit() for ch in page.inner_text('.lrow'))
@@ -41,7 +51,7 @@ def test_learnt_means_the_letter_lesson_is_passed(page):
     page.evaluate("go('home',{stage:'B'})")
     r = page.evaluate(ROW)
     assert [c['t'] for c in r['cells'] if c['ok']] == ['a', 'm']            # 1 star: not passed yet
-    assert all(c['btn'] and c['lab'] == c['t'] for c in r['cells'] if c['ok'])
+    assert not any(c['btn'] or c['lab'] for c in r['cells'])                        # #218: the cells say nothing
     page.evaluate("i=>{P().stars[i]=3}", lesson(page, "ng'"))
     page.evaluate("go('home',{stage:'B'})")
     assert [c['t'] for c in page.evaluate(ROW)['cells'] if c['ok']] == ['a', 'm', "ng'"]
@@ -61,19 +71,55 @@ def test_no_row_on_other_stages_or_without_stage_b(page):
             assert page.locator('.lrow').count() == 0, (d, s)
 
 
+def test_one_learnt_letter_makes_the_row_one_button_that_opens_the_sheet(page):
+    make(page)
+    page.evaluate("i=>{P().stars[i]=3}", lesson(page, 'm'))
+    page.evaluate("go('home',{stage:'B'})")
+    r = page.evaluate(ROW)
+    assert r['tag'] == 'BUTTON' and r['label'] == 'Letters learnt' and r['inner'] == 0
+    assert r['edge'] != 'none' and '4px' in r['edge']                                # press-line
+    assert [c['t'] for c in r['cells'] if c['ok']] == ['m']
+    page.click('.lrow'); page.wait_for_timeout(200)
+    big = page.evaluate(BIG)
+    assert [c['t'] for c in big] == page.evaluate("LIT_SEQ") and all(c['hand'] for c in big)
+    assert [c['t'] for c in big if c['ok']] == ['m'] and all(c['btn'] and c['edge'] != 'none' for c in big if c['ok'])
+    assert not any(c['btn'] or c['tab'] >= 0 for c in big if not c['ok'])           # pale: not a button, not focusable
+    assert not any(ch.isdigit() for ch in page.inner_text('#modal'))
+    assert page.evaluate("()=>[view, ctx.stage, !!ses]") == ['home', 'B', False]
+
+
+def test_sheet_closes_with_its_button_a_tap_outside_and_the_back_key_first(page):
+    make(page)
+    page.evaluate("i=>{P().stars[i]=3}", lesson(page, 'a'))
+    page.evaluate("go('home',{stage:'B'})")
+    page.click('.lrow'); page.wait_for_timeout(200)
+    page.click('#modal .sendb button'); page.wait_for_timeout(100)
+    assert page.locator('#modal').count() == 0
+    page.click('.lrow'); page.wait_for_timeout(200)
+    page.mouse.click(10, 10); page.wait_for_timeout(100)                             # the dimmed page above the sheet
+    assert page.locator('#modal').count() == 0 and page.evaluate("view") == 'home'
+    page.click('.lrow'); page.wait_for_timeout(300)
+    page.go_back(); page.wait_for_timeout(300)
+    assert page.locator('#modal').count() == 0 and page.evaluate("view") == 'home'
+    page.go_back(); page.wait_for_timeout(300)
+    assert page.evaluate("view") == 'who'
+
+
 def test_tap_on_a_learnt_letter_says_its_sound_pale_does_nothing(page):
     make(page)
     page.evaluate("i=>{P().stars[i]=3}", lesson(page, 'm'))
     page.evaluate(SPY)
     page.evaluate(REC, 'syl_ma|luo'); page.evaluate(REC, 'syl_ta|luo')
     page.evaluate("go('home',{stage:'B'})")
-    page.click('.lrow .lc.ok'); page.wait_for_timeout(300)
+    page.click('.lrow'); page.wait_for_timeout(200)
+    assert page.evaluate("()=>LOG") == []                                            # opening the sheet says nothing
+    page.click('#modal .lc.ok'); page.wait_for_timeout(300)
     assert page.evaluate("()=>LOG") == ['syl_ma|luo', 'play']
-    assert page.evaluate("()=>[view, ctx.stage]") == ['home', 'B']
+    assert page.evaluate("()=>[view, ctx.stage, !!ses]") == ['home', 'B', False]
     page.evaluate("()=>{LOG.length=0}")
-    page.locator('.lrow .lc', has_text='t').first.click(); page.wait_for_timeout(300)   # t is pale: nothing
+    page.locator('#modal .lc', has_text='t').first.click(); page.wait_for_timeout(300)   # t is pale: nothing
     assert page.evaluate("()=>LOG") == [] and page.evaluate("view") == 'home'
-    assert page.locator('.lrow button').count() == 1
+    assert page.locator('#modal').count() == 1 and page.locator('#modal .lbig button').count() == 1
 
 
 def test_no_recording_no_sound(page):
@@ -81,9 +127,37 @@ def test_no_recording_no_sound(page):
     page.evaluate("i=>{P().stars[i]=3}", lesson(page, 'a'))
     page.evaluate(SPY)
     page.evaluate("go('home',{stage:'B'})")
-    page.click('.lrow .lc.ok'); page.wait_for_timeout(300)
+    page.click('.lrow'); page.wait_for_timeout(200)
+    page.click('#modal .lc.ok'); page.wait_for_timeout(300)
     assert not any(x == 'play' or x.startswith('tts:') for x in page.evaluate("()=>LOG"))
     assert page.evaluate("view") == 'home'
+
+
+@pytest.mark.parametrize('w,h', [(320, 568), (360, 560)])
+def test_sheet_cells_are_big_and_fit(browser, app_url, w, h):
+    c, page = open_page(browser, app_url, viewport={'width': w, 'height': h})
+    try:
+        make(page)
+        page.evaluate("()=>{const p=P();PATH.filter(u=>u.kind==='LT').slice(0,9).forEach(u=>p.stars[u.id]=3);save()}")
+        page.evaluate("go('home',{stage:'B'})")
+        page.click('.lrow'); page.wait_for_timeout(300)
+        m = page.evaluate("""()=>{const cs=[...document.querySelectorAll('#modal .lc')].map(c=>c.getBoundingClientRect()), sh=document.querySelector('#modal .sheet');
+          const gaps=[], rows=[...new Set(cs.map(r=>Math.round(r.top)))].sort((a,b)=>a-b);
+          cs.forEach((r,i)=>{const n=cs[i+1]; if(n&&Math.round(n.top)===Math.round(r.top)) gaps.push(n.left-r.right)});
+          for(let i=1;i<rows.length;i++){const a=cs.filter(r=>Math.round(r.top)===rows[i-1]), b=cs.filter(r=>Math.round(r.top)===rows[i]); gaps.push(Math.min(...b.map(r=>r.top))-Math.max(...a.map(r=>r.bottom)))}
+          const all=[...document.querySelectorAll('#modal, #modal *')].map(e=>e.getBoundingClientRect()).filter(r=>r.width);
+          return {n:cs.length, w:Math.min(...cs.map(r=>r.width)), h:Math.min(...cs.map(r=>r.height)), gap:Math.min(...gaps), left:Math.min(...all.map(r=>r.left)),
+            right:Math.max(...all.map(r=>r.right)), sw:document.documentElement.scrollWidth, iw:innerWidth, ih:innerHeight, sb:sh.getBoundingClientRect().bottom,
+            st:sh.getBoundingClientRect().top, scroll:sh.scrollHeight>sh.clientHeight, ov:getComputedStyle(sh).overflowY}}""")
+        assert m['n'] == 27 and m['w'] >= 56 and m['h'] >= 56 and m['gap'] >= 8, m
+        assert m['left'] >= 0 and m['right'] <= m['iw'] and m['sw'] <= m['iw'], m
+        assert m['st'] >= 0 and m['sb'] <= m['ih'] + 1, m                                 # higher than the window: it scrolls inside
+        assert not m['scroll'] or m['ov'] in ('auto', 'scroll'), m
+        page.locator('#modal .lc.ok').last.scroll_into_view_if_needed(); page.locator('#modal .lc.ok').last.click()
+        assert page.locator('#modal .sendb button').count() == 1
+        assert page.errors == []
+    finally:
+        c.close()
 
 
 @pytest.mark.parametrize('w,h', [(320, 568), (360, 560), (412, 860)])
@@ -93,7 +167,7 @@ def test_row_fits_and_next_lesson_stays_in_view(browser, app_url, w, h):
         make(page)
         # stage A done, some letters learnt: the frontier is in B, the home screen opens there
         page.evaluate("()=>{const p=P();PATH.filter(u=>u.stage==='A').forEach(u=>p.stars[u.id]=3);PATH.filter(u=>u.stage==='B').slice(0,12).forEach(u=>p.stars[u.id]=3);save()}")
-        page.evaluate("go('home')"); page.wait_for_timeout(400)
+        page.evaluate("go('home')"); page.wait_for_timeout(2500)                     # #218: after the pause with the row
         assert page.evaluate("document.querySelector('.stages .on').dataset.st") == 'B'
         m = page.evaluate("""()=>{const r=document.querySelector('.lrow').getBoundingClientRect(), cs=[...document.querySelectorAll('.lrow .lc')].map(c=>c.getBoundingClientRect());
           const n=document.getElementById('nownode').getBoundingClientRect();
@@ -105,5 +179,107 @@ def test_row_fits_and_next_lesson_stays_in_view(browser, app_url, w, h):
         assert m['left'] >= 0 and m['right'] <= m['iw'] and m['sw'] <= m['iw'], m
         assert m['nt'] >= 0 and m['nb'] <= m['ih'], m
         assert page.errors == []
+    finally:
+        c.close()
+
+
+INVIEW = """s=>{const e=document.querySelector(s).getBoundingClientRect(), h=Math.max(0, document.querySelector('header').getBoundingClientRect().bottom),
+  nav=document.getElementById('nav').getBoundingClientRect().top; return e.top>=h-1&&e.bottom<=nav+1}"""     # inside the window, above the bottom bar
+TWELVE = "()=>{const p=P();PATH.filter(u=>u.stage==='A').forEach(u=>p.stars[u.id]=3);PATH.filter(u=>u.stage==='B').slice(0,12).forEach(u=>p.stars[u.id]=3);save()}"
+
+
+@pytest.mark.parametrize('w,h,motion', [(360, 560, 'no-preference'), (320, 568, 'no-preference'), (360, 560, 'reduce'), (320, 568, 'reduce')])
+def test_path_opens_on_the_row_then_goes_to_the_next_lesson(browser, app_url, w, h, motion):
+    c, page = open_page(browser, app_url, viewport={'width': w, 'height': h}, reduced_motion=motion)
+    try:
+        make(page); page.evaluate(TWELVE)
+        page.evaluate("go('home')"); page.wait_for_timeout(200)
+        assert page.evaluate(INVIEW, '.lrow') and not page.evaluate(INVIEW, '#nownode')
+        assert page.evaluate("scrollY") == 0
+        page.wait_for_timeout(2300)                                                     # 2.5 s after the path opened
+        assert page.evaluate(INVIEW, '#nownode') and not page.evaluate(INVIEW, '.lrow')
+        assert page.evaluate("homeWait") is None and page.errors == []
+    finally:
+        c.close()
+
+
+@pytest.mark.parametrize('how', ['wheel', 'touch'])
+def test_a_touch_or_scroll_in_the_pause_stops_the_automatic_scroll(browser, app_url, how):
+    c, page = open_page(browser, app_url, viewport={'width': 360, 'height': 560}, has_touch=True)
+    try:
+        make(page); page.evaluate(TWELVE)
+        page.evaluate("go('home')"); page.wait_for_timeout(300)
+        if how == 'wheel':
+            page.mouse.move(180, 300); page.mouse.wheel(0, 150); page.wait_for_timeout(300)
+        else:
+            page.touchscreen.tap(180, 150); page.wait_for_timeout(100)               # on the heading: nothing to tap there
+        y = page.evaluate("scrollY")
+        page.wait_for_timeout(2500)
+        assert page.evaluate("scrollY") == y and page.evaluate("view") == 'home'
+        assert not page.evaluate(INVIEW, '#nownode')
+        assert page.errors == []
+    finally:
+        c.close()
+
+
+@pytest.mark.parametrize('w,h', [(320, 568), (320, 520), (360, 520)])
+def test_the_sheets_close_button_is_in_the_window_when_it_opens(browser, app_url, w, h):
+    # 27 big letters are higher than a small window: the sheet scrolls inside, and ✕ stays at its lower edge
+    c, page = open_page(browser, app_url, viewport={'width': w, 'height': h})
+    try:
+        make(page); page.evaluate(TWELVE); page.evaluate("go('home',{stage:'B'})")
+        page.click('.lrow'); page.wait_for_timeout(300)
+        r = page.evaluate("()=>{const b=document.querySelector('#modal .sendb button').getBoundingClientRect(); return [b.top, b.bottom, b.height, innerHeight]}")
+        assert r[0] >= 0 and r[1] <= r[3] + 0.5 and r[2] >= 48, r
+        assert page.evaluate("()=>{const b=document.querySelector('#modal .sendb button').getBoundingClientRect(), e=document.elementFromPoint(b.left+b.width/2, b.top+b.height/2); return e&&e.textContent}") == '✕'
+        # the last letter can be scrolled free above ✕
+        page.evaluate("()=>{const s=document.querySelector('#modal .sheet'); s.scrollTop=s.scrollHeight}"); page.wait_for_timeout(100)
+        assert page.evaluate("()=>{const l=[...document.querySelectorAll('#modal .lc')].pop().getBoundingClientRect(), b=document.querySelector('#modal .sendb').getBoundingClientRect(); return l.bottom<=b.top+0.5&&l.top>=0}")
+        page.click('#modal .sendb button'); page.wait_for_timeout(100)
+        assert page.locator('#modal').count() == 0 and page.errors == []
+    finally:
+        c.close()
+
+
+@pytest.mark.parametrize('touch', [False, True])
+def test_app_start_with_one_profile_one_pause_and_a_touch_stops_it(browser, app_url, touch):
+    # the app opens the path of the only profile by itself and draws it again after 0.8 s: still one pause of 1.5 s,
+    # and a touch in the first moments stops the automatic scroll
+    c, page = open_page(browser, app_url, viewport={'width': 360, 'height': 560}, has_touch=True)
+    try:
+        make(page); page.evaluate(TWELVE)
+        page.reload(); page.wait_for_timeout(300)
+        assert page.evaluate("view") == 'home' and page.evaluate("scrollY") == 0 and page.evaluate(INVIEW, '.lrow')
+        if touch: page.touchscreen.tap(180, 150)                                     # on the heading: nothing to tap there
+        page.wait_for_timeout(1000)                                                    # 1.3 s: the screen has been drawn again
+        assert page.evaluate("scrollY") == 0
+        page.wait_for_timeout(1400)                                                    # 2.7 s after the start
+        if touch: assert page.evaluate("scrollY") == 0 and not page.evaluate(INVIEW, '#nownode')
+        else: assert page.evaluate(INVIEW, '#nownode')
+        assert page.evaluate("homeWait") is None and page.errors == []
+    finally:
+        c.close()
+
+
+def test_the_pencil_tile_shows_stage_b_from_the_top_without_scrolling(browser, app_url):
+    c, page = open_page(browser, app_url, viewport={'width': 360, 'height': 560})
+    try:
+        make(page); page.evaluate(TWELVE)
+        page.evaluate("go('home',{stage:'B'})"); page.wait_for_timeout(2500)
+        assert page.evaluate("scrollY") == 0 and page.evaluate(INVIEW, '.lrow')
+    finally:
+        c.close()
+
+
+def test_row_and_node_fit_together_no_pause(browser, app_url):
+    c, page = open_page(browser, app_url, viewport={'width': 412, 'height': 860})
+    try:
+        make(page)                                     # a new profile, stage A passed: the first lesson of stage B is next
+        page.evaluate("()=>{const p=P();PATH.filter(u=>u.stage==='A').forEach(u=>p.stars[u.id]=3);save()}")
+        page.evaluate("go('home')"); page.wait_for_timeout(300)
+        assert page.evaluate("document.querySelector('.stages .on').dataset.st") == 'B'
+        assert page.evaluate("PATH[frontier(P())].id") == page.evaluate("PATH.find(u=>u.stage==='B').id")
+        assert page.evaluate("homeWait") is None                                       # no pause
+        assert page.evaluate(INVIEW, '#nownode') and page.evaluate(INVIEW, '.lrow')
     finally:
         c.close()
