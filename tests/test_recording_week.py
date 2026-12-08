@@ -122,7 +122,7 @@ def test_quick_check_after_recording(page, kind, line):
     page.evaluate(CLIP, kind); page.evaluate(PENDING, 'syl_a'); page.wait_for_timeout(100)
     if line is None:                                                           # a good clip: nothing extra
         assert page.locator('.recwarn').count() == 0 and page.locator('.keepany').count() == 0
-        assert page.locator('#app .recline button.btn.sm', has_text='✓ Keep').count() == 1
+        assert page.locator('#app .recmain button.btn.recbig', has_text='✓ Keep').count() == 1   # the big main button since #177
         return
     assert page.inner_text('.recwarn') == line
     again = page.locator('#app .recline button', has_text='↻ Again')

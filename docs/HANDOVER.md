@@ -343,7 +343,8 @@ MD/                  Philipp's private notes, git-ignored
   items, edits, added words); `planDone()` counts recorded entries per block in one pass over `haveLocal` and `hosted.luo`
   (not `hasAudio()` per entry). ▶ Continue = the first unrecorded entry of the first unfinished block; inside a block the
   recorder works as before (`ctx.sc 'plan'`, `ctx.blk`; back → the plan); at its end “✓ Block done – Erokamano!” and the
-  state (`planEnd()`, #174, N = `recsUnsent()`): N > 0 online “📤 N not sent yet” with 📤 Send now as the main button (the
+  state (`planEnd()`, #174; N = `unsentSum()` since #177, the sum of `newCount()` and the Helpers page: texts, new words,
+  notes, review answers and recordings newer than `S.lastSend` – recordings alone said “✓ Sent” after a text was corrected): N > 0 online “📤 N not sent yet” with 📤 Send now as the main button (the
   next block `alt`); N > 0 offline “📤 N not sent yet. They are safe on this phone – send when you have internet.” with
   “💾 Save a backup file” (`alt`); N = 0 “✓ Sent”. *Quick check:* after ■ Stop, `recCheck()` decodes the clip with an
   `OfflineAudioContext` at 48 kHz (one at a time, nothing kept) and `clipMeasure()` applies the server's measures: loudest
@@ -353,6 +354,16 @@ MD/                  Philipp's private notes, git-ignored
   red, never blocks. Cannot decode → no line. The server check stays the final word. *Listen back:* the new clip plays once
   by itself (`recPlayBack()`); a tap or key anywhere stops it (capture listener). Only one's own new clip: the review list
   never plays other helpers' clips by themselves (#148) – do not unify the two.
+  *Entry view* (#177, decided by Philipp, 7 Dec 2026; 1,738 entries × three taps): **one main button in one place**
+  under the card (`recMain()` → `.recmain`, `.recbig` 220 × 60 px): “● Record” → “■ Stop” → “✓ Keep”; after a hint
+  “↻ Again”, with the ⚠ line, “▶ Listen” and the small “Keep anyway” in the row below (`.recsub`, nothing above the main
+  button changes). Microphone refused (#175): `micCard()` stands in the main place. “✓ Keep” there ignores a tap in the
+  first 0.5 s of the waiting clip (`keepRec(1)`, `rec.at`: a late second tap on “■ Stop”). “Skip ›” only while no clip
+  is recording or waiting for this entry. Leaving with a clip (`go()`: ‹ Plan, a chip, ⚙, the back key; ✎ on the card
+  via `openEdit()`) drops it as before and says “Recording not kept” (only for `rec.fromQueue`). **“‹ Last one”**
+  (small link, same rule as “Skip ›”): `ctx.last` = the entry kept last in this visit (set by `keepRec()`), `ctx.back`
+  shows it with “● Record again”, “▶ Listen”, 🗑 and ✎; “Next ›” or a new take kept there goes back to `ctx.list[ctx.i]`.
+  The word sheet keeps `recRow()` unchanged.
 
 ## 4. Decisions and why (please keep unless there is a good reason)
 - **Dholuo literacy first, then English.** Dholuo is written almost as spoken; children learn decoding with words they

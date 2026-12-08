@@ -1,6 +1,7 @@
 /* ================= SCREENS ================= */
 let view = 'who', ctx = {}, deferredInstall = null, learnOK = false;   // learnOK: the sum for the Learners page was solved (issue #66)
-function go(v, c) { tipClose(); adultClose(); stopSound(); cancelRec(); cancelSayRec(); if (v === 'who') lockHelper(); view = v; ctx = c || {}; render(); window.scrollTo(0, 0); }
+function go(v, c) { const lost = rec && rec.fromQueue && view === 'recorder';   // leaving the recorder with a clip (#177): dropped as before, but never without a word
+  tipClose(); adultClose(); stopSound(); cancelRec(); cancelSayRec(); if (v === 'who') lockHelper(); view = v; ctx = c || {}; render(); window.scrollTo(0, 0); if (lost) toast('Recording not kept'); }
 function lockHelper() { helper = false; QUICK = false; learnOK = false; }    // the device goes to another learner: helper mode ends (issue #49)
 const VIEWS = {};
 /* screens that are not "inside a profile": the main menu, making a profile and the adults' area (issues #51, #66) */
@@ -504,7 +505,8 @@ function confirmIt(id) { S.edits[id] = {luo: luoOf(I(id)), status: 'confirmed', 
 let curEditId = null;
 function closeModal() { cancelRec(); curEditId = null; REDO = null; const m = $('modal'); if (m) m.remove(); }
 function openEdit(id, ret) {          // ret: 'km' = back to the contribution menu, 'lesson' = straight back to the lesson
-  const it = I(id); if (!it) return; closeModal(); curEditId = id; const e = S.edits[id] || {};
+  const it = I(id); if (!it) return; const lost = rec && rec.fromQueue; closeModal(); curEditId = id; const e = S.edits[id] || {};
+  if (lost) toast('Recording not kept');   // ✎ on the recorder's card while a clip waits (#177): dropped as before, with a word
   const d = document.createElement('div'); d.id = 'modal'; d.className = 'modal'; d.dataset.back = ret || '';
   d.innerHTML = `<div class="sheet"><h3>${emo(it.pic, it)} ${esc(it.en)}</h3><label>Dholuo</label><input id="eluo" value="${esc(luoOf(it))}">
     <label>Note (other word, dialect, how to say it …)</label><input id="enote" value="${esc(e.note || '')}"><div id="recbox">${recBox(id)}</div>
@@ -549,7 +551,7 @@ async function startRec(id, lang) {
     const r = {mr, stream, id, lang, state: 'recording', blob: null, timer: null, discard: false, fromQueue: view === 'recorder' && !$('modal')};
     mr.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
     mr.onstop = () => { stream.getTracks().forEach(t => t.stop()); clearTimeout(r.timer); if (r.discard || rec !== r) return;
-      r.blob = new Blob(chunks, {type: mr.mimeType || mime || 'audio/webm'}); r.state = 'pending'; refreshRec(); recPlayBack(r.blob); recCheck(r); };
+      r.blob = new Blob(chunks, {type: mr.mimeType || mime || 'audio/webm'}); r.state = 'pending'; r.at = Date.now(); refreshRec(); recPlayBack(r.blob); recCheck(r); };
     r.timer = setTimeout(() => { if (mr.state === 'recording') mr.stop(); }, 15000); rec = r; mr.start(); refreshRec();
   } catch (e) { const n = e && e.name;   // refused: micAsk() drew the card instead of "● Record" (#175), no toast
     if (n !== 'NotAllowedError') toast(n === 'NotFoundError' ? 'No microphone found on this device' : n === 'NotReadableError' ? 'The microphone is in use by another app' : 'Please allow the microphone'); }
@@ -614,10 +616,10 @@ async function recCheck(r) {
 const recWarnText = w => { const t = w.map(x => REVWARN[x].split(' – ')[0]).join(' · '); return '⚠ ' + t.charAt(0).toUpperCase() + t.slice(1) + (/\?$/.test(t) ? ' Record again?' : ' – record again?'); };
 function stopRec() { if (rec && rec.mr.state === 'recording') rec.mr.stop(); }
 function cancelRec() { if (!rec) return; rec.discard = true; clearTimeout(rec.timer); try { if (rec.mr.state === 'recording') rec.mr.stop(); } catch (e) {} try { rec.stream.getTracks().forEach(t => t.stop()); } catch (e) {} rec = null; }
-async function keepRec() {
-  if (!rec || !rec.blob) return; const {id, lang, blob, fromQueue} = rec;
+async function keepRec(main) {   // main: the big button, where "■ Stop" was – a second tap on Stop that came late is not a "✓ Keep" (#177)
+  if (!rec || !rec.blob || main && Date.now() - (rec.at || 0) < 500) return; const {id, lang, blob, fromQueue} = rec;
   const ts = stamp(); save();     // keepStorage(): ask the browser to keep the recordings (#100)
-  try { await DB.put(id + '|' + lang, {blob, mime: blob.type, ts, by: helperBy()}); haveLocal.add(id + '|' + lang); if (RECS) RECS.set(id + '|' + lang, ts); keepStorage(); rec = null; toast('Saved 🎙️ ✓'); revRedone(id + '|' + lang); if (fromQueue && view === 'recorder') { ctx.i++; render(); } else refreshRec(); }
+  try { await DB.put(id + '|' + lang, {blob, mime: blob.type, ts, by: helperBy()}); haveLocal.add(id + '|' + lang); if (RECS) RECS.set(id + '|' + lang, ts); keepStorage(); rec = null; toast('Saved 🎙️ ✓'); revRedone(id + '|' + lang); if (fromQueue && view === 'recorder') { ctx.last = id; if (ctx.back) ctx.back = false; else ctx.i++; render(); } else refreshRec(); }
   catch (e) { toast('Could not save the recording'); }
 }
 async function delAudio(id, lang) { try { await DB.del(id + '|' + lang); } catch (e) {} haveLocal.delete(id + '|' + lang); if (RECS) RECS.delete(id + '|' + lang); refreshRec(); if (view === 'recorder' || view === 'helper') render(); }
@@ -628,6 +630,18 @@ function recRow(id, lang) {
   if (st === 'pending') return `<button class="btn sm alt" onclick="playBlob(rec.blob)">▶ Listen</button><button class="btn sm" onclick="keepRec()">✓ Keep</button><button class="btn sm alt" onclick="startRec('${id}','${lang}')">↻ Again</button>`;
   return (micState() === 'denied' ? '' : `<button class="btn sm" onclick="startRec('${id}','${lang}')">● ${has ? 'Record again' : 'Record'}</button>`) + (has ? `<button class="btn sm alt" onclick="playAudio('${id}','${lang}')">▶</button>` : '') +
     (haveLocal.has(id + '|' + lang) ? `<button class="btn sm alt" onclick="delAudio('${id}','${lang}')">🗑</button>` : '');
+}
+/* The recorder's entry view (#177): one big main button in one place under the card – "● Record" → "■ Stop" → "✓ Keep";
+   after a hint of the quick check "↻ Again" (#136) – and the smaller ones in a row below it. Returns [main, row].
+   Microphone refused (#175): the card stands in the main place. The word sheet keeps recRow(). */
+function recMain(id, lang) {
+  const st = rec && rec.id === id && rec.lang === lang ? rec.state : 'idle', has = hasAudio(id, lang), again = `startRec('${id}','${lang}')`,
+    big = (t, f, c) => `<button class="btn recbig ${c || ''}" onclick="${f}">${t}</button>`, listen = `<button class="btn sm alt" onclick="playBlob(rec.blob)">▶ Listen</button>`;
+  if (st === 'recording') return [big('■ Stop', 'stopRec()', 'warn'), '<span class="note">recording…</span>'];
+  if (st === 'pending' && rec.warn && rec.warn.length) return [big('↻ Again', again), `<p class="recwarn">${esc(recWarnText(rec.warn))}</p>${listen}<button class="small-link keepany" onclick="keepRec()">Keep anyway</button>`];
+  if (st === 'pending') return [big('✓ Keep', 'keepRec(1)'), listen + `<button class="btn sm alt" onclick="${again}">↻ Again</button>`];
+  return [micState() === 'denied' ? micCard(again) : big('● ' + (has ? 'Record again' : 'Record'), again),
+    (has ? `<button class="btn sm alt" onclick="playAudio('${id}','${lang}')">▶ Listen</button>` : '') + (haveLocal.has(id + '|' + lang) ? `<button class="btn sm alt" onclick="delAudio('${id}','${lang}')">🗑</button>` : '')];
 }
 function recBox(id) { const off = micState() === 'denied';   // refused (#175): one card, the rows keep ▶ and 🗑
   return (off ? micCard('micRetry()') : '') + ['luo', 'en'].filter(l => l === 'luo' || I(id).en).map(l => [l, recRow(id, l)]).filter(x => !off || x[1])
@@ -706,10 +720,11 @@ function planView(app, chips) {
     <div class="revtop"><button class="small-link" onclick="go('helper')">‹ Helpers</button>${sendNowPill()}</div>`;
 }
 /* The end of a block: done, or what is still left (skipped). Done shows what is not sent yet (#174): only a confirmed send
-   counts, a file is a backup. N = recsUnsent() (RECS, read once); online with N > 0 sending is the main button. */
+   counts, a file is a backup. N = unsentSum() (#177: the same sum as the Helpers page – texts, new words, notes, review
+   answers and recordings; RECS read once); online with N > 0 sending is the main button. */
 function planEnd(app, top, blk, left) {
   if (!left && !RECS) { app.innerHTML = top + '<div class="card pdone"><div class="pic lg">⏳</div></div>'; recScan().then(() => { if (view === 'recorder' && !$('modal')) render(); }); return; }
-  const P = planBlocks(), more = P.B.findIndex((b, j) => j > blk && planDone(P)[j] < b.items.length), online = CONFIG.sendUrl && navigator.onLine, n = left ? 0 : recsUnsent();
+  const P = planBlocks(), more = P.B.findIndex((b, j) => j > blk && planDone(P)[j] < b.items.length), online = CONFIG.sendUrl && navigator.onLine, n = left ? 0 : unsentSum();
   const state = !n ? `<p class="psent">✓ Sent</p>` : online ? `<p class="note punsent">📤 ${n} not sent yet</p><button class="btn wide" onclick="sendAll()">📤 Send now</button>`
     : `<p class="note punsent">📤 ${n} not sent yet. They are safe on this phone – send when you have internet.</p><button class="btn alt" onclick="exportAll(false)">💾 Save a backup file</button>`;
   app.innerHTML = top + (left ? `<div class="card"><div class="tt">${left} still to record here</div><button class="btn" onclick="go('recorder',{lang:'luo',sc:'plan',blk:${blk}})">↻ Once more</button></div>`
@@ -735,12 +750,18 @@ VIEWS.recorder = app => {
     : `<p class="note">Recorded here: <b>${done}</b> of ${pool.length}</p>`);
   if (P && ctx.i >= L.length) return planEnd(app, chips, blk, pool.length - done);
   if (ctx.i >= L.length) { app.innerHTML = chips + `<div class="card"><div class="pic lg">🎉</div><div class="tt">${L.length ? 'All recorded!' : 'Everything here has a voice already.'}</div><button class="btn" onclick="go('helper')">Back to helpers</button></div>`; return; }
-  const it = L[ctx.i], other = lang === 'en' ? luoOf(it) : it.en, tip = sc === 'syl' || it.kind === 'syl' ? 'Sounds are the most important: children learn to read with them.' : sc === 'ins' || it.kind === 'ins' ? 'Children who cannot read hear this before a task. Say it kindly, like a teacher.' : lang === 'en' ? 'Speak slowly and clearly, like a good teacher. Not too loud.' : 'Wrong text? Tap ✎.';
+  const back = ctx.back && ctx.last && I(ctx.last), it = back || L[ctx.i], other = lang === 'en' ? luoOf(it) : it.en, tip = sc === 'syl' || it.kind === 'syl' ? 'Sounds are the most important: children learn to read with them.' : sc === 'ins' || it.kind === 'ins' ? 'Children who cannot read hear this before a task. Say it kindly, like a teacher.' : lang === 'en' ? 'Speak slowly and clearly, like a good teacher. Not too loud.' : 'Wrong text? Tap ✎.';
   const write = !sayText(it, lang);          // an instruction without Dholuo yet: write it first (✎), then record
-  app.innerHTML = chips + `<p class="note">${ctx.i + 1} / ${L.length} · ${write ? 'No Dholuo yet. Write it first, then record it.' : 'Say it once, clearly. ' + tip}</p>
+  /* #177: one main button in one place, the smaller ones below; no way past a clip that is recording or waiting ("Skip ›",
+     "‹ Last one", "Next ›" come back after "✓ Keep" or "↻ Again"). "‹ Last one" shows the entry kept last in this visit,
+     "Next ›" goes back to where she was (a new take kept there does the same). */
+  const busy = rec && rec.id === it.id, [main, row] = write ? [`<button class="btn recbig" onclick="openEdit('${it.id}')">✎ Write the Dholuo</button>`, ''] : recMain(it.id, lang);
+  const nav = busy ? '' : back ? `<button class="btn sm alt" onclick="ctx.back=false;render()">Next ›</button>`
+    : (ctx.last ? `<button class="small-link lastone" onclick="ctx.back=true;render()">‹ Last one</button>` : '') + `<button class="btn sm alt" onclick="cancelRec();ctx.i++;render()">Skip ›</button>`;
+  app.innerHTML = chips + `<p class="note">${back && hasAudio(it.id, lang) ? 'Kept already. ▶ Listen, or record it again.' : `${ctx.i + 1} / ${L.length} · ${write ? 'No Dholuo yet. Write it first, then record it.' : 'Say it once, clearly. ' + tip}`}</p>
     <div class="card">${['syl', 'abc'].includes(it.kind) || it.kind === 'g' && !it.luo ? '' : `<button class="pen" onclick="openEdit('${it.id}')">✎</button>`}<div class="pic lg ${it.kind === 'syl' ? 'txt' : ''}">${emo(it.pic, it)}</div>
     <div class="tt">${write ? '…' : esc(sayText(it, lang))}</div>${other ? `<div class="nt">${esc(other)}</div>` : ''}</div>
-    ${!write && micState() === 'denied' && !(rec && rec.id === it.id) ? micCard(`startRec('${it.id}','${lang}')`) : ''}<div class="recline c">${write ? `<button class="btn sm" onclick="openEdit('${it.id}')">✎ Write the Dholuo</button>` : recRow(it.id, lang)}<button class="btn sm alt" onclick="cancelRec();ctx.i++;render()">Skip ›</button></div><div class="revtop">${P ? `<button class="small-link" onclick="go('recorder',{lang:'luo',sc:'plan'})">‹ Plan</button>` : `<button class="small-link" onclick="go('helper')">‹ Helpers</button>`}${sendNowPill()}</div>`;
+    <div class="recline c recmain">${main}</div><div class="recline c recsub">${row}</div><div class="recnav">${nav}</div><div class="revtop">${P ? `<button class="small-link" onclick="go('recorder',{lang:'luo',sc:'plan'})">‹ Plan</button>` : `<button class="small-link" onclick="go('helper')">‹ Helpers</button>`}${sendNowPill()}</div>`;
 };
 const b64 = blob => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.onerror = rej; r.readAsDataURL(blob); });
 /* One file with everything from this device. tools/merge_contributions.py turns these files into the published app.

@@ -84,11 +84,11 @@ function kmPin(v) {           // wrong tries count here too (5 → 1 minute wait
   if (pinOk(v)) { helper = true; helperTouch = Date.now(); kmSheet(); return; }
   if (pinLocked()) toast('Too many tries. Please wait a minute.'); $('kmpin').value = '';
 }
-async function newCount() {
+function unsentSum() {                    // everything not sent yet; needs RECS (newCount() reads it first). Also the end of a block (#177)
   const since = S.lastSend || 0;          // not sent = newer than the last confirmed send (#174)
-  let n = Object.keys(S.edits).filter(k => (S.edits[k].at || 1) > since).length + S.added.filter(w => (w.at || 1) > since).length + (S.notes || []).filter(x => x.at > since).length + unsentAnswers().length;
-  if (!RECS) await recScan(); return n + recsUnsent();
+  return Object.keys(S.edits).filter(k => (S.edits[k].at || 1) > since).length + S.added.filter(w => (w.at || 1) > since).length + (S.notes || []).filter(x => x.at > since).length + unsentAnswers().length + recsUnsent();
 }
+async function newCount() { if (!RECS) await recScan(); return unsentSum(); }
 function kmSheet() {
   const its = fbItems();
   sheet(`<div class="tt">Help make Somo better</div><p class="note">Thank you! You cannot break anything – everything is checked first.</p>
