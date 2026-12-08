@@ -426,6 +426,10 @@ MD/                  Philipp's private notes, git-ignored
   (`qtyOf()`, `qtyH()` in app_session.js), not the digit: the stage-A lessons “Kwan”, the review 🔁 and two players.
   A task with a dots card offers only dots cards beside it (`options()`), never 12 or 500. Unchanged: the memory game
   (picture ↔ the same picture), the word after an answer (feedback), the path tiles and the dictionary.
+  **Digits as a picture fit their card** (#228): from 100 on a number word's picture is its digits (class `txt`). On a
+  choice card `picH()` sets `--n`, the number of characters, and app.css sizes the text from it (`.opts.pics .pic.txt`);
+  the two columns of picture cards never widen (`minmax(0,1fr)`). Before, 200, 500 and 1000 pushed their card out of a
+  360 px window and the page moved sideways with a tap.
 - **Lesson size grows along the course** (issue #34, decided by Philipp, 6 Dec 2026). About 4 screens per item
   (`wordsSession()`: 8 items = 31 screens), so C has 4 items per lesson (≈ 19 screens; where *Anyalo somo* children start),
   D and E 6 (≈ 25), F, G and H 8 (≈ 31, older children). The split is computed in `buildPath()`, not written by hand into
