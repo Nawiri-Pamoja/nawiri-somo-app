@@ -28,6 +28,9 @@ BOX = """()=>{const r=s=>{const e=document.querySelector(s);if(!e)return null;co
     tada:r('#app .mem~.card .pic'),again:r('#app .mem~.card .go.alt'),play:r('#app .mem~.card .go:not(.alt)'),won:ctx.matched.size===ctx.cards.length/2}}"""
 
 
+OPEN = "()=>Date.now()-ctx.wonAt>=MEM_WAIT"      # ↻ and ▶ take taps again (0.8 s after the last pair)
+
+
 def phone(browser, app_url, w, h, **kw):
     mobile = {'has_touch': True, 'is_mobile': True} if w < 700 else {}       # a phone: no scrollbar
     return open_page(browser, app_url, viewport={'width': w, 'height': h}, **mobile, **kw)
@@ -124,13 +127,37 @@ def test_again_and_play_do_what_they_did(browser, app_url):
         seeds = pg.evaluate("()=>P().seeds")
         win(pg)
         assert pg.evaluate("()=>P().seeds") == seeds + pg.evaluate("()=>SEEDS.game")      # once, as before
+        pg.wait_for_function(OPEN)
         pg.click('#app .mem~.card .go.alt'); pg.wait_for_timeout(100)               # ↻ a new game
         assert pg.evaluate("()=>view") == 'memory' and pg.locator('#app .mem~.card').count() == 0
         assert pg.evaluate("()=>ctx.matched.size===0&&ctx.cards.length===12&&scrollY===0")
         assert pg.locator('#app .mc:not(.up)').count() == 12
-        win(pg)
+        win(pg); pg.wait_for_function(OPEN)
         pg.click('#app .mem~.card .go:not(.alt)'); pg.wait_for_timeout(100)        # ▶ back to "Play"
         assert pg.evaluate("()=>view") == 'games' and pg.locator('#app .tile[data-g=memory]').count() == 1
     finally:
         assert pg.errors == [], pg.errors
         c.close()
+
+
+def test_a_second_tap_right_after_the_last_pair_does_nothing(browser, app_url):
+    """Review of #227: ↻ and ▶ come to stand where the lowest row of cards was, 0.1 to 0.2 s after the tap on the last card.
+    A tap on them in the first 0.8 s is ignored (the child sees 🎉 and hears the word); after that they work."""
+    for w, h in ((360, 560), (360, 740)):
+        c, pg = phone(browser, app_url, w, h)
+        try:
+            pg.evaluate(SETUP, LEVELS['hear']); pg.evaluate(PLAY); pg.wait_for_function(READY)
+            seeds = pg.evaluate("()=>P().seeds")
+            # the last pair, and at once a tap on ▶ and on ↻ (their own click handlers)
+            r = pg.evaluate("""()=>{flip(window._pair[0]);flip(window._pair[1]);const me=ctx;
+              document.querySelector('#app .mwon .go:not(.alt)').click();document.querySelector('#app .mwon .go.alt').click();
+              return [view,ctx===me,ctx.matched.size===ctx.cards.length/2,!!document.querySelector('#app .mwon')]}""")
+            assert r == ['memory', True, True, True], (w, h, r)
+            assert pg.evaluate("()=>P().seeds") == seeds + pg.evaluate("()=>SEEDS.game")
+            pg.wait_for_function(OPEN); pg.evaluate(SETTLE)
+            pg.click('#app .mwon .go:not(.alt)'); pg.wait_for_timeout(100)
+            assert pg.evaluate("()=>view") == 'games', (w, h)
+            assert pg.errors == [], pg.errors
+        finally:
+            c.close()
+
