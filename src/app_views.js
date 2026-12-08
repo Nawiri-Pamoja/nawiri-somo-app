@@ -53,7 +53,8 @@ function pickP(id) { lockHelper(); S.cur = id; save(); go('home'); }
    English (recording or device voice); shown only when one of them can be played.
    Each step also plays its line once by itself when it appears (#22): only the Dholuo recording (the child's language is not
    known yet, so never the device voice), else silent; once per step and visit (ctx.said), not again on a re-render; a tap
-   stops it (insPlay). The way-in step has no line of its own: it plays the three cards' lines in order.
+   stops it (insPlay). The way-in step has no line of its own: it plays only the marked card's line (#214; on arrival
+   🐣 ins_way_new), so a child who cannot read hears the sentence of the card that is marked.
    Way in (#22): a tap on a card plays its line (Dholuo recording, then English) and marks it; 🐣 Achako is marked first;
    ▶ makes the profile with the marked way (mkP). The Learners page shows the same icon and name (WAYS below). */
 const insStartBtn = k => { const it = I('ins_' + k); if (!insCan(it, 'luo') && !insCan(it, 'en')) return '';
@@ -81,7 +82,7 @@ VIEWS.newp = app => {
     <div class="starts">${WAY_CARDS.map((c, i) => `<button class="${i === w ? 'on' : ''}" aria-pressed="${i === w}" onclick="wayTap(${i})"><span>${c[1]}</span><b>${c[2]}</b><small>${c[3]}</small></button>`).join('')}</div>
     ${nextBtn('wayGo()').replace('aria-label="Next"', 'aria-label="Continue"')}
     <button class="small-link" onclick="ctx.step=2;ctx.hint=0;render()">‹</button>`;
-  insAuto(3, WAY_CARDS.map(c => c[0]));   // the way-in step has no line of its own: the three cards' lines
+  insAuto(3, [WAY_CARDS[w][0]]);   // #214: only the marked card's line (on arrival 🐣), so what is heard belongs to it
 };
 /* the name is required (#132): an empty or blank name does not go on; a friendly bubble (not red) asks for one and goes
    away when the child types; on the profile screen ▶ also plays the Dholuo recording of ins_name (#22), else nothing.
