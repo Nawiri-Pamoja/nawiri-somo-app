@@ -47,7 +47,7 @@ src/                 the app (concatenated into one index.html by build.py)
   app_nav.js         Android back button (one extra history entry, backTarget()), contribution menu “✎ Jokony” in lessons
   app.css
 HELPERS.md           guide for village helpers; build.py also converts it to HTML (GUIDE) – shown offline in Helpers → 📖
-build.py             merges contributions, builds the font, writes index.html (self-contained, ~215 KB)
+build.py             merges contributions, builds the font, writes index.html (self-contained, ~400 KB)
 tools/make_font.py   builds the NPHand font (WOFF) from data_hand.js
 tools/merge_contributions.py   contributions → review rules → src/data_community.js + audio/ + review/queue.json + report
 tools/check.json     the numbers of the automatic recording checks (#78): read by merge_contributions.py and, via build.py (CHECK), by the app (#136)
