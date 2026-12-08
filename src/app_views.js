@@ -107,16 +107,19 @@ const stageOpt = (p, id) => id !== 'H' && firstIdx(id) < firstIdx(p.start || 'A'
 const litCells = b => LIT_SEQ.map((l, i) => { const ok = passed(P(), PATH.find(u => u.kind === 'LT' && u.l === l));
   return b && ok ? `<button class="lc ok" aria-label="${esc(l)}" onclick="litSay(${i})">${H(l)}</button>` : `<span class="lc${ok ? ' ok' : ''}">${H(l)}</span>`; }).join('');
 const litRow = () => { const c = litCells(), a = 'aria-label="Letters learnt"'; return c.includes(' ok') ? `<button class="lrow tap" ${a} onclick="litSheet()">${c}</button>` : `<div class="lrow" role="img" ${a}>${c}</div>`; };
-function litSheet() { sheet(`<div class="lrow lbig">${litCells(1)}</div>`, [['✕', 'closeModal()', 'alt']]); const m = $('modal'); m.onclick = e => e.target === m && closeModal(); }
+function litSheet() { sheet(`<div class="lrow lbig">${litCells(1)}</div>`, [['✕', 'closeModal()', 'alt']]); const m = $('modal'); m.classList.add('lsh'); m.onclick = e => e.target === m && closeModal(); }   // lsh: ✕ stays at the sheet's lower edge (27 letters are higher than a 320 px wide window)
 function litSay(i) { const it = lsound(LIT_SEQ[i]); stopSound(); if (canLuo(it)) sayLuo(it); }
-/* #218: the row 1.5 s first if it does not fit with the next lesson; a touch stops it */
+/* #218: the row 1.5 s first if it does not fit with the next lesson; a touch stops it. Once per opening of the path
+   (ctx.hs): the screen is drawn again 0.8 s after the app starts and when another copy of the app saved, and that must
+   neither put the page back to the top nor start a new pause; so the node is looked up when the pause ends. */
 let homeWait = null;
 function homeScroll(n) {
-  if (homeWait) homeWait();
   if (!$('app').querySelector('.lrow') || n.getBoundingClientRect().bottom + scrollY <= innerHeight - $('nav').offsetHeight) return setTimeout(() => n.scrollIntoView({block: 'center'}), 50);
+  if (ctx.hs) return; ctx.hs = 1;
+  if (homeWait) homeWait();
   scrollTo(0, 0);
   const E = ['pointerdown', 'wheel'], stop = () => { clearTimeout(t); E.forEach(e => removeEventListener(e, stop, true)); homeWait = null; },
-    t = setTimeout(() => { stop(); if (n.isConnected && scrollY < 3) n.scrollIntoView({block: 'center', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth'}); }, 1500);
+    t = setTimeout(() => { stop(); const m = $('nownode'); if (m && view === 'home' && scrollY < 3) m.scrollIntoView({block: 'center', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth'}); }, 1500);
   E.forEach(e => addEventListener(e, stop, {capture: true, passive: true})); homeWait = stop;
 }
 VIEWS.home = app => {

@@ -222,6 +222,45 @@ def test_a_touch_or_scroll_in_the_pause_stops_the_automatic_scroll(browser, app_
         c.close()
 
 
+@pytest.mark.parametrize('w,h', [(320, 568), (320, 520), (360, 520)])
+def test_the_sheets_close_button_is_in_the_window_when_it_opens(browser, app_url, w, h):
+    # 27 big letters are higher than a small window: the sheet scrolls inside, and ✕ stays at its lower edge
+    c, page = open_page(browser, app_url, viewport={'width': w, 'height': h})
+    try:
+        make(page); page.evaluate(TWELVE); page.evaluate("go('home',{stage:'B'})")
+        page.click('.lrow'); page.wait_for_timeout(300)
+        r = page.evaluate("()=>{const b=document.querySelector('#modal .sendb button').getBoundingClientRect(); return [b.top, b.bottom, b.height, innerHeight]}")
+        assert r[0] >= 0 and r[1] <= r[3] + 0.5 and r[2] >= 48, r
+        assert page.evaluate("()=>{const b=document.querySelector('#modal .sendb button').getBoundingClientRect(), e=document.elementFromPoint(b.left+b.width/2, b.top+b.height/2); return e&&e.textContent}") == '✕'
+        # the last letter can be scrolled free above ✕
+        page.evaluate("()=>{const s=document.querySelector('#modal .sheet'); s.scrollTop=s.scrollHeight}"); page.wait_for_timeout(100)
+        assert page.evaluate("()=>{const l=[...document.querySelectorAll('#modal .lc')].pop().getBoundingClientRect(), b=document.querySelector('#modal .sendb').getBoundingClientRect(); return l.bottom<=b.top+0.5&&l.top>=0}")
+        page.click('#modal .sendb button'); page.wait_for_timeout(100)
+        assert page.locator('#modal').count() == 0 and page.errors == []
+    finally:
+        c.close()
+
+
+@pytest.mark.parametrize('touch', [False, True])
+def test_app_start_with_one_profile_one_pause_and_a_touch_stops_it(browser, app_url, touch):
+    # the app opens the path of the only profile by itself and draws it again after 0.8 s: still one pause of 1.5 s,
+    # and a touch in the first moments stops the automatic scroll
+    c, page = open_page(browser, app_url, viewport={'width': 360, 'height': 560}, has_touch=True)
+    try:
+        make(page); page.evaluate(TWELVE)
+        page.reload(); page.wait_for_timeout(300)
+        assert page.evaluate("view") == 'home' and page.evaluate("scrollY") == 0 and page.evaluate(INVIEW, '.lrow')
+        if touch: page.touchscreen.tap(180, 150)                                     # on the heading: nothing to tap there
+        page.wait_for_timeout(1000)                                                    # 1.3 s: the screen has been drawn again
+        assert page.evaluate("scrollY") == 0
+        page.wait_for_timeout(1400)                                                    # 2.7 s after the start
+        if touch: assert page.evaluate("scrollY") == 0 and not page.evaluate(INVIEW, '#nownode')
+        else: assert page.evaluate(INVIEW, '#nownode')
+        assert page.evaluate("homeWait") is None and page.errors == []
+    finally:
+        c.close()
+
+
 def test_the_pencil_tile_shows_stage_b_from_the_top_without_scrolling(browser, app_url):
     c, page = open_page(browser, app_url, viewport={'width': 360, 'height': 560})
     try:

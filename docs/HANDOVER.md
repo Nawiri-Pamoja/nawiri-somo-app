@@ -463,7 +463,8 @@ MD/                  Philipp's private notes, git-ignored
   edge), learnt ones as buttons with a press edge, the others pale `<span>`s (not focusable). A tap on a learnt letter
   says its sound (`litSay()` → `lsound()`, nothing playable → silent) and never opens a lesson. The sheet closes with ✕,
   a tap on the dimmed page (only this sheet; the others close with their buttons) and the back key first
-  (`backTarget()`); at 320×568 it scrolls inside.
+  (`backTarget()`); on a small window it scrolls inside and ✕ stays at its lower edge (`.lsh .sendb`, sticky: at
+  320×568 the 27 letters are higher than the window, and ✕ was cut in half or out of sight).
   **How the path opens** (#218): the home screen scrolled the next lesson to the middle after 50 ms, so from the fourth
   lesson of stage B on the row was above the window and the child never saw a coloured letter. Now, when the row is
   shown, no stage tile was tapped (`!ctx.stage`) and the next node does not fit in the window together with it (its
@@ -471,6 +472,9 @@ MD/                  Philipp's private notes, git-ignored
   (`homeScroll()`), then scrolls the node to the middle (`smooth`; with `prefers-reduced-motion` at once). A
   `pointerdown` (a touch, a click) or `wheel` during the pause, or a page that is no longer at the top, cancels it: the
   child is already doing something. Otherwise, on every other stage and after a tap on a stage tile nothing changed.
+  The pause runs once per opening of the path (`ctx.hs`): the screen is drawn again 0.8 s after the app starts (it opens
+  the path of an only profile by itself) and when another copy of the app saved, and such a redraw neither puts the page
+  back to the top nor starts a new pause; the node is looked up when the pause ends.
 - **Profile animals** (issue #35). 24 emoji animals (`AVS`, all familiar in Boro); a new child picks one no one has.
   When all 24 are taken, the “+” screen shows every animal again with a coloured ring (`freeAvs()`): the profile gets
   `p.ring` (1, 2, …; colours `RINGS` from `design/tokens.json`, repeating after 4), drawn by `avH(p)` wherever the animal
