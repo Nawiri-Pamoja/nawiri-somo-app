@@ -56,7 +56,7 @@ function writer(box, ex, done) {
   const pad = 16, lw = free ? Math.max(L.w + 60, 170) : L.w + 2 * pad;
   const x0 = free ? -(lw - L.w) / 2 : -pad, y0 = -16, lh = 182;
   const st = ex.st = ex.st || {cur: 0, ink: [], done: [], miss: 0, idle: 0, fails: 0, ok: false, overlay: false};
-  const maxW = Math.min(box.clientWidth || 360, 640), maxH = Math.min(window.innerHeight * (ex.small ? .3 : .44), 380);
+  const maxW = Math.min(ex.maxW || box.clientWidth || 360, 640), maxH = Math.min(ex.maxH || window.innerHeight * (ex.small ? .3 : .44), 380);   // maxW, maxH: #195
   const sc = Math.min(maxW / lw, maxH / lh), dpr = window.devicePixelRatio || 1;
   const cv = document.createElement('canvas'); cv.className = 'wcv'; cv.width = Math.round(lw * sc * dpr); cv.height = Math.round(lh * sc * dpr);
   cv.style.width = Math.round(lw * sc) + 'px'; cv.style.height = Math.round(lh * sc) + 'px'; box.innerHTML = ''; box.appendChild(cv);
@@ -386,7 +386,10 @@ function swSession(u) {
 }
 
 /* ---------- new exercise screens ---------- */
-function introDone() { const b = document.querySelector('#exb .go'); if (b) b.classList.add('pulse'); }
+/* #195: where ▶ is below the window (a digraph on a low, narrow window), the finished tracing brings it into view */
+function introDone() { const b = document.querySelector('#exb .go'); if (!b) return;
+  const d = b.getBoundingClientRect().bottom + 16 - window.innerHeight; if (d > 0) window.scrollBy({top: d, behavior: 'smooth'});
+  b.classList.add('pulse'); }
 Object.assign(EX, {
   write(ex, el) {
     const label = ex.shape ? `<div class="pic md">${SHAPES[ex.shape].e}</div>` : `<div class="wlab">${H(ex.text, ex.text.length > 4 ? 'md' : 'lg')}${ex.it ? ' ' + picH(ex.it, 'sm') : ''}</div>`;
@@ -401,11 +404,19 @@ Object.assign(EX, {
   lintro(ex, el) {
     const l = ex.l, kw = I(KEYW[l]), u = ex.u, vow = u.known.filter(isV), cons = u.known.filter(k => !isV(k));
     const syl = isV(l) ? cons.slice(-3).map(c => c + l) : vow.map(v => l + v);
-    el.innerHTML = `<div class="card">${pen(kw || {})}<div class="wbox big"></div>
-      ${kw ? `<button class="keyw" onclick="spk++;sayLuo(I('${kw.id}'))">${emo(kw.pic, kw)} <span class="hand">${hiFirst(luoOf(kw), l)}</span></button>` : ''}
+    /* #195: on a window lower than 700 px the board got 30 % of the height: a letter 7 mm high, and ▶ below the window.
+       There the board stands on the left, as tall as the window allows (208 px are the bar above, the card's padding, ▶
+       and 16 px below it; never less than the 30 % it had), and the key word and the syllables on the right (at least
+       118 px: two syllable buttons; 150 = that, the card's padding and the gap). A digraph needs the width: it takes the
+       arrangement that gives the bigger letter, on a narrow window the board above with 44 % of the height like the
+       normal board. From 700 px on nothing changes. */
+    const wh = window.innerHeight, low = wh < 700, lw = hwLayout(l).w + 32, cw = el.clientWidth || 332, sideH = Math.min(Math.max(wh - 208, wh * .3), 380),
+      side = low && (l.length < 2 || Math.min((cw - 150) / lw, sideH / 182) >= Math.min(Math.min(cw - 36, 640) / lw, wh * .44 / 182));
+    const rest = `${kw ? `<button class="keyw" onclick="spk++;sayLuo(I('${kw.id}'))">${emo(kw.pic, kw)} <span class="hand">${hiFirst(luoOf(kw), l)}</span></button>` : ''}
       <div class="syls">${[l].concat(syl).map(s => `<button class="syl" onclick="X.syl('${slug(s)}')">${H(s)}</button>`).join('')}</div>
-      ${l.length > 1 ? `<div class="note c">${H(l.split('').join(' + '))} → ${H(l)}</div>` : ''}${canSyl() ? '' : '<div class="novoice">🎙️ ?</div>'}</div>${nextBtn('exDone(true,false)')}`;
-    ex.wst = ex.wst || {}; WR = writer(el.querySelector('.wbox'), Object.assign(ex.wst, {text: l, lvl: 1, small: true}), introDone);
+      ${l.length > 1 ? `<div class="note c">${H(l.split('').join(' + '))} → ${H(l)}</div>` : ''}${canSyl() ? '' : '<div class="novoice">🎙️ ?</div>'}`;
+    el.innerHTML = `<div class="card${side ? ' lside' : ''}">${side ? '' : pen(kw || {})}<div class="wbox big"></div>${side ? `<div>${pen(kw || {})}${rest}</div>` : rest}</div>${nextBtn('exDone(true,false)')}`;
+    ex.wst = ex.wst || {}; WR = writer(el.querySelector('.wbox'), Object.assign(ex.wst, {text: l, lvl: 1, small: !low, maxW: side ? cw - 150 : 0, maxH: side ? sideH : 0}), introDone);
     if (kw) setTimeout(() => { if (view === 'ses' && cur() === ex) { ++spk; sayLuo(kw); } }, 1800);
     if (canLuo(lsound(l))) { ++spk; sayLuo(lsound(l)); }
   },
@@ -414,7 +425,8 @@ Object.assign(EX, {
     el.innerHTML = `<div class="card"><div class="erow"><div class="wbox half"></div><div class="wbox half"></div></div>
       <button class="keyw" onclick="X.elSay()">${emo(it.pic, it)} <span class="hand">${hiFirst(it.en, it.letter)}</span> 🔊</button></div>${nextBtn('exDone(true,false)')}`;
     const b = el.querySelectorAll('.wbox'); ex.w1 = ex.w1 || {}; ex.w2 = ex.w2 || {};
-    writer(b[0], Object.assign(ex.w1, {text: it.letter.toUpperCase(), lvl: 1, small: true, noDemo: true}), () => {}); WR = writer(b[1], Object.assign(ex.w2, {text: it.letter, lvl: 1, small: true}), introDone);
+    const small = window.innerHeight >= 700;   // #195: a low window gives the boards 44 % of its height, as far as their half of the width allows
+    writer(b[0], Object.assign(ex.w1, {text: it.letter.toUpperCase(), lvl: 1, small, noDemo: true}), () => {}); WR = writer(b[1], Object.assign(ex.w2, {text: it.letter, lvl: 1, small}), introDone);
     X.elSay();
   },
   ch(ex, el) {

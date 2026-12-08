@@ -126,6 +126,11 @@ input,button{font-family:inherit}
 .wtools{display:flex;gap:16px;justify-content:center;margin-top:10px}.wt{font-size:28px;background:#f3ecda;border-radius:50%;width:64px;height:64px;box-shadow:0 4px 0 var(--line)}
 .wt.wchk{background:var(--ok);color:#fff;box-shadow:0 4px 0 var(--green-d);font-size:32px}.wlab{display:flex;align-items:center;justify-content:center;gap:12px}.pic.sm{font-size:40px}
 .erow{display:flex;gap:8px}.wbox.half{flex:1;min-width:0}
+/* #195: letter introduction on a window lower than 700 px: the board on the left, key word (picture above the word) and syllables on the right */
+.lside{display:grid;grid-template-columns:auto minmax(118px,auto);justify-content:space-evenly;align-items:center;gap:8px;padding:12px}.lside>div:last-child{min-width:0}.lside .wcv{max-width:none}
+.lside .keyw{margin:0;padding:6px 8px;min-width:56px;max-width:100%;overflow-wrap:anywhere;line-height:1.15}.lside .keyw .hand{display:block;font-size:26px}
+.lside .syls{gap:10px 6px;margin:10px 0 4px}.lside .syl{min-width:56px;min-height:56px;padding:4px 6px;font-size:26px}
+.lside .pen{position:static;display:block;margin:0 0 6px auto}.lside .note,.lside .novoice{margin:8px 0 0}
 .fgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.fc{background:#fff;border:3px solid var(--line);border-radius:18px;font-size:46px;min-height:80px;box-shadow:0 4px 0 var(--line)}
 .fc.good{background:#d7f3e1;border-color:var(--ok)}.fc.bad{background:#fbdcdc;border-color:var(--bad)}
 .blend{display:flex;justify-content:center;gap:46px;font-size:76px;line-height:1.1;transition:gap .45s}.blend.on{gap:2px}
