@@ -51,6 +51,7 @@ build.py             merges contributions, builds the font, writes index.html (s
 tools/make_font.py   builds the NPHand font (WOFF) from data_hand.js
 tools/merge_contributions.py   contributions → review rules → src/data_community.js + audio/ + review/queue.json + report
 tools/check.json     the numbers of the automatic recording checks (#78): read by merge_contributions.py and, via build.py (CHECK), by the app (#136)
+tools/ui_icons.py    design/icons/ui/*.svg → the inline control icons UI for icon('name') (#58)
 tools/make_key.py    makes a super-helper key (link + line for the Worker variable SUPER_KEYS)
 tools/review_*       the independent review of a finished `@claude` run (section 6): review_prepare.sh measures, review_shot.py takes photos of a screen at fixed window sizes, review_pr.sh opens the pull request
 tools/ci_*.sh        what a job on GitHub installs: ci_install.sh (ffmpeg and Python packages; every download with a time limit, three tries and visible output), ci_browser.sh (Chrome for the tests)
@@ -248,6 +249,15 @@ MD/                  Philipp's private notes, git-ignored
   (⚙ ▶ 🔊 …, #58) nor `tone()` in UI strings. `.emo` is sized like the emoji it replaces (1.15em, negative margins), so no
   line or card grows. The service worker fills the files into the `AUDIO` media cache (#150; unchanged files are copied
   from the old cache) and serves `/pics/` cache first; the deploy fingerprints `audio/` and `pics/` together.
+- **Control icons** (#58, step 4; the icons themselves wait for the choice of the open icon set, #38): `build.py` embeds
+  every `design/icons/ui/<name>.svg` inline as `UI` (name → SVG, `tools/ui_icons.py`: only plain drawings – no script,
+  event handler, link, `<style>`, text or `url(…)`; a file it skips is named on the console, and `tests/test_ui_icons.py`
+  fails on it). `icon('name', '⚙️')` (app_core.js) shows the icon in a `<span class="ico" role="img" aria-label="⚙️">`,
+  sized like the emoji (1.15em), coloured by the control (`currentColor`); without a file it returns the emoji, so an
+  emoji without an icon stays and a new file needs no code change. Wired so far (names in `design/icons/ui-list.md`):
+  header `settings`; bottom bar `path`, `games`, `words`; lesson `close` (✕), `next` (▶ of `nextBtn()` and the result
+  screen), `again` (↻ result screen), `edit` (the ✎ of “✎ Jokony”), `listen` (🔊 in the exercises), `record`/`stop`
+  (say exercise), `show` (👀 writing board), `path` (result-screen pill). Everything else still writes its emoji.
 - **Community data – send and review (v5).** App “Send” → `worker/somo-inbox.js` (checks size/consent, verifies the
   super-helper key, writes `role` into the file, strips any role/decisions sent by normal helpers) → one pull request
   per send into `contributions/inbox/` (title and commit “From the app: a helper” / “… a super-helper (luo)”, #170) → `inbox.yml` (validate, build, all tests, squash-merge, start deploy).
@@ -648,7 +658,7 @@ answer the full sentence with all punctuation is shown. Distractors are compared
 - Syllable/word recordings do not exist yet; the Swahili TTS stand-in is rough.
 - Tested in desktop/emulated mobile Chrome with simulated touch; not yet on real low-end devices with children.
 - Learning pictures are files since #59 step 2, so they look the same everywhere. The control icons (⚙ ▶ 🔊 …, #58) are
-  still the device's emoji; they have no people, so no skin-tone squares. A picture missing from Noto stays emoji text
+  still the device's emoji until their SVGs arrive in `design/icons/ui/` (`icon()`, section 3); they have no people, so no skin-tone squares. A picture missing from Noto stays emoji text
   (`tools/vendor_pics.py` lists them). #118 swapped six pictures children misread: 😂 → 😆 *to laugh* (tears = crying),
   🧑🏿‍🎤 → 🎤 *to sing*, 🧔🏿 → 👨🏿‍🍼 *father* (no longer “father = beard”), 😫 → 🥱 *tired*, 🐛 → 🪱 *worm*, 👋🏿 → 🤝🏿 *to greet*.
   🤝🏿 is written with its skin tone in the data: 🤝 is not in `MOD_BASE`, or `tone()` would skip 🧑🏿‍🤝‍🧑🏿 *friend*.

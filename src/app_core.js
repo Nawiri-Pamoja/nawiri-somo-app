@@ -43,6 +43,12 @@ function emo(str, it) {
   return out;
 }
 
+/* ---------- control icons (issue #58, step 4) ----------
+   build.py injects UI (name → inline SVG of design/icons/ui/<name>.svg, tools/ui_icons.py). icon('settings', '⚙️')
+   shows that icon, or the emoji as before while the design system has not delivered it (an emoji without an icon
+   stays). Names: design/icons/ui-list.md. The SVG colours with currentColor follow the control's colour. */
+const icon = (name, e) => UI[name] ? `<span class="ico" role="img" aria-label="${esc(e)}">${UI[name]}</span>` : e;
+
 STAGES.forEach(st => st.e = tone(st.e));
 /* ---------- content index ---------- */
 const ITEMS = {}, TOPICS = {}, KIND = {w: [], p: [], s: [], syl: [], abc: []};

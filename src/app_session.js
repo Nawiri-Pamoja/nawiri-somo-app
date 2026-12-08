@@ -185,8 +185,8 @@ function insSay() { const l = insList(cur()); if (!l.length) return; stopSound()
 function sesView(app) {
   const ex = ses.q[ses.i], ins = insList(ex), key = ex.t === 'part' ? 'part:' + ex.name : insKey(ex), hint = tone(HINT[ex.t] || '');
   if (ses.ti !== ses.i) { ses.ti = ses.i; ses.t0 = Date.now(); window.scrollTo(0, 0); }   // a new task opens at the top (#211: after ▶ was scrolled into view the next one opened with its question cut off)
-  app.innerHTML = `<div class="sx"><div class="sxtop"><button class="x" onclick="quitSession()" aria-label="Stop">✕</button>
-    <div class="bar">${ses.chk && ses.partEnd ? `<i class="tick" style="animation-duration:${Math.max(0, (ses.partEnd - Date.now()) / 1000)}s"></i>` : `<i style="width:${Math.round(100 * ses.i / ses.q.length)}%"></i>`}</div>${ins.length ? `<button class="hint" onclick="insSay()" aria-label="What to do">${hint}</button>` : `<span class="hint">${hint}</span>`}${ses.chk ? '' : '<button class="km" onclick="kmOpen()" aria-label="Helpers">✎ Jokony</button>'}</div>
+  app.innerHTML = `<div class="sx"><div class="sxtop"><button class="x" onclick="quitSession()" aria-label="Stop">${icon('close', '✕')}</button>
+    <div class="bar">${ses.chk && ses.partEnd ? `<i class="tick" style="animation-duration:${Math.max(0, (ses.partEnd - Date.now()) / 1000)}s"></i>` : `<i style="width:${Math.round(100 * ses.i / ses.q.length)}%"></i>`}</div>${ins.length ? `<button class="hint" onclick="insSay()" aria-label="What to do">${hint}</button>` : `<span class="hint">${hint}</span>`}${ses.chk ? '' : '<button class="km" onclick="kmOpen()" aria-label="Helpers">' + icon('edit', '✎') + ' Jokony</button>'}</div>
     <div id="exb" class="exb"></div></div>`;
   if (ins.length && key && !ses.ins[key] && (!ses.chk || ex.t === 'part')) { ses.ins[key] = 1; insPlay(ins); }   // before the task: its own sounds wait
   EX[ex.t](ex, $('exb'));
@@ -206,7 +206,7 @@ const qtyH = (n, cls) => { const rows = n > 5 ? [5, n - 5] : [n];
 const picH = (it, cls) => { const txt = [...it.pic].length > 2 && /^[\w½=']+$/.test(it.pic);   // text as a picture: --n lets a choice card size it to fit
   return qtyOf(it) ? qtyH(qtyOf(it), cls) : `<div class="pic ${cls || ''} ${txt ? 'txt' : ''} ${/^[0-9]+$/.test(it.pic) ? 'dig' : ''}"${txt ? ` style="--n:${[...it.pic].length}"` : ''}>${emo(it.pic, it)}</div>`; };
 const pen = it => helper && QUICK && ITEMS[it.id] ? `<button class="pen" onclick="openEdit('${it.id}','lesson')" aria-label="Correct">✎</button>` : '';   // only with "quick edit" on
-const nextBtn = (fn, lab, cls) => `<button class="go${cls ? ' ' + cls : ''}" onclick="${fn}" aria-label="Next">${lab || '▶'}</button>`;
+const nextBtn = (fn, lab, cls) => `<button class="go${cls ? ' ' + cls : ''}" onclick="${fn}" aria-label="Next">${lab || icon('next', '▶')}</button>`;
 /* under the choices: the feedback line and ▶ (after a wrong tap) keep their place from the start, hidden (`ghost`) until
    needed, so nothing moves after a tap and a quick second tap hits the same card (#31) */
 const ansArea = (lock, good, fb) => `<div class="fbz">${fb ? `<div class="fb ${lock ? (good ? 'ok' : 'no') : 'ghost'}" ${lock ? '' : 'aria-hidden="true"'}>${fb}</div>` : ''}${lock && !good ? nextBtn('exDone(false)') : '<div class="go ghost" aria-hidden="true">▶</div>'}</div>`;
@@ -257,17 +257,17 @@ const EX = {
     const it = ex.it, both = dir() === 'en' && (ex.noText || ex.read), big = ex.read ? luoOf(it) : tText(it), small = ex.read ? it.en : nText(it);
     el.innerHTML = `<div class="card">${pen(it)}${picH(it, 'xl')}
       ${ex.noText ? '' : `<div class="tt">${esc(big)}</div><div class="nt">${esc(small)}</div>`}
-      <div class="spk2">${dir() === 'en' && canLuo(it) ? `<button class="spk luo-b" onclick="spk++;sayLuo(I2())">🔊<small>Dholuo</small></button>` : ''}
-        ${canEn(it) ? `<button class="spk" onclick="spk++;sayEn(I2())">🔊<small>English</small></button>` : ''}
-        ${dir() === 'luo' && canLuo(it) ? `<button class="spk luo-b" onclick="spk++;sayLuo(I2())">🔊<small>Dholuo</small></button>` : ''}</div>
+      <div class="spk2">${dir() === 'en' && canLuo(it) ? `<button class="spk luo-b" onclick="spk++;sayLuo(I2())">${icon('listen', '🔊')}<small>Dholuo</small></button>` : ''}
+        ${canEn(it) ? `<button class="spk" onclick="spk++;sayEn(I2())">${icon('listen', '🔊')}<small>English</small></button>` : ''}
+        ${dir() === 'luo' && canLuo(it) ? `<button class="spk luo-b" onclick="spk++;sayLuo(I2())">${icon('listen', '🔊')}<small>Dholuo</small></button>` : ''}</div>
       </div>${nextBtn('exDone(true,false)')}`;
     if (both) sayBoth(it); else sayT(it);
   },
   pick(ex, el) {
     const st = pickSt(ex), it = ex.it, lock = st.sel >= 0, good = lock && val(st.opts[st.sel], st.b) === val(it, st.b);
-    const prompt = st.a === 'a' || st.a === 'la' ? `<button class="bigspk" onclick="sayPrompt(cur())">🔊</button>` :
+    const prompt = st.a === 'a' || st.a === 'la' ? `<button class="bigspk" onclick="sayPrompt(cur())">${icon('listen', '🔊')}</button>` :
       st.a === 'p' ? picH(it, 'xl') : st.a === 'l' ? `<div class="glyph">${esc(it.letter)}</div>` :
-      `${it.picOk && st.b !== 'p' && it.kind === 'w' ? picH(it, 'md') : ''}<div class="${st.a === 't' ? 'tt' : 'nt big'}">${esc(val(it, st.a))}</div>${st.a === 't' && canT(it) ? `<button class="spk${ghostIf(ex.silent && !lock)}" onclick="sayT(I2())">🔊</button>` : ''}`;
+      `${it.picOk && st.b !== 'p' && it.kind === 'w' ? picH(it, 'md') : ''}<div class="${st.a === 't' ? 'tt' : 'nt big'}">${esc(val(it, st.a))}</div>${st.a === 't' && canT(it) ? `<button class="spk${ghostIf(ex.silent && !lock)}" onclick="sayT(I2())">${icon('listen', '🔊')}</button>` : ''}`;
     el.innerHTML = `<div class="card prompt">${pen(it)}${prompt}</div>
       <div class="opts ${st.b === 'p' || st.b === 'l' ? 'pics' : ''} n${st.opts.length}">${st.opts.map((o, i) => {
         let c = 'opt'; if (lock) { if (val(o, st.b) === val(it, st.b)) c += ' good'; else if (i === st.sel) c += ' bad'; }
@@ -278,7 +278,7 @@ const EX = {
   q(ex, el) {
     if (!ex.st) ex.st = {opts: shuffle(ex.opts), sel: -1};
     const st = ex.st, lock = st.sel >= 0, good = lock && st.opts[st.sel] === ex.a;
-    el.innerHTML = `<div class="card prompt"><div class="tt">${esc(ex.q)}</div><button class="spk" onclick="spk++;sayEn(cur().sayIt,cur().q)">🔊</button></div>
+    el.innerHTML = `<div class="card prompt"><div class="tt">${esc(ex.q)}</div><button class="spk" onclick="spk++;sayEn(cur().sayIt,cur().q)">${icon('listen', '🔊')}</button></div>
       <div class="opts">${st.opts.map((o, i) => `<button class="opt ${lock ? (o === ex.a ? 'good' : i === st.sel ? 'bad' : '') : ''}" onclick="X.q(${i})">${esc(o)}</button>`).join('')}</div>
       ${ansArea(lock, good)}`;
   },
@@ -296,7 +296,7 @@ const EX = {
     const st = ex.st, j = ex.spell ? '' : ' ';
     const prompt = ex.spell ? `${picH(it, 'lg')}${lang === 'en' && nText(it) && dir() === 'en' ? `<div class="nt big">${esc(nText(it))}</div>` : ''}${lang === 'luo' && dir() === 'luo' ? `<div class="nt big">${esc(it.en)}</div>` : ''}`
       : `${it.picOk ? picH(it, 'md') : ''}<div class="nt big">${esc(nText(it))}</div>`;
-    el.innerHTML = `<div class="card prompt">${pen(it)}${prompt}${(lang === 'en' ? canEn(it) : canLuo(it)) && ex.spell ? `<button class="spk" onclick="X.arrSay()">🔊</button>` : ''}</div>
+    el.innerHTML = `<div class="card prompt">${pen(it)}${prompt}${(lang === 'en' ? canEn(it) : canLuo(it)) && ex.spell ? `<button class="spk" onclick="X.arrSay()">${icon('listen', '🔊')}</button>` : ''}</div>
       <div class="slots ${ex.spell ? 'sp' : ''} ${st.bad ? 'shake' : ''}">${st.show || st.ok && st.full ? `<span class="ans">${esc(st.full || st.parts.join(j))}</span>` : (st.sel.map((k, n) => `<button class="tile on" onclick="X.arrOut(${n})">${esc(st.tiles[k])}</button>`).join('') || '<span class="ph">…</span>') + (st.pm ? `<span class="pm">${esc(st.pm)}</span>` : '')}</div>
       <div class="tiles ${ex.spell ? 'sp' : ''}">${st.tiles.map((t, k) => `<button class="tile ${st.sel.includes(k) ? 'used' : ''}" onclick="X.arrIn(${k})">${esc(t)}</button>`).join('')}</div>
       ${st.show ? nextBtn('exDone(false)') : ''}`;
@@ -312,14 +312,14 @@ const EX = {
     const it = ex.it; ex.st = ex.st || {state: 'idle'};
     const st = ex.st, mic = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder) && micState() !== 'denied';   // refused once: as without a microphone (#175)
     el.innerHTML = `<div class="card">${picH(it, 'lg')}${ex.noText ? '' : `<div class="tt">${esc(tText(it))}</div><div class="nt">${esc(nText(it))}</div>`}
-      <div class="sayrow"><button class="bigspk sm" onclick="sayT(I2())">🔊</button>
-      ${mic ? `<button class="bigspk sm rec ${st.state === 'rec' ? 'on' : ''}" onclick="X.sayRec()">${st.state === 'rec' ? '⏹' : '🎙️'}</button>` : ''}
+      <div class="sayrow"><button class="bigspk sm" onclick="sayT(I2())">${icon('listen', '🔊')}</button>
+      ${mic ? `<button class="bigspk sm rec ${st.state === 'rec' ? 'on' : ''}" onclick="X.sayRec()">${st.state === 'rec' ? icon('stop', '⏹') : icon('record', '🎙️')}</button>` : ''}
       ${st.blob ? `<button class="bigspk sm mine" onclick="playBlob(cur().st.blob)">▶</button>` : ''}</div></div>${nextBtn('X.sayNext()', '✓')}`;
     if (st.state === 'idle' && !st.said) { st.said = 1; sayT(it); }
   },
   type(ex, el) {
     const it = ex.it; ex.st = ex.st || {miss: 0, show: false};
-    el.innerHTML = `<div class="card prompt">${picH(it, 'lg')}<div class="nt big">${esc(nText(it) || '')}</div><button class="spk" onclick="sayT(I2())">🔊</button>
+    el.innerHTML = `<div class="card prompt">${picH(it, 'lg')}<div class="nt big">${esc(nText(it) || '')}</div><button class="spk" onclick="sayT(I2())">${icon('listen', '🔊')}</button>
       ${ex.st.show ? `<div class="tt">${esc(tText(it))}</div>` : ''}</div>
       <input id="tin" class="tin" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="⌨️" onkeydown="if(event.key==='Enter')X.type()">
       ${nextBtn('X.type()', '✓')}`;

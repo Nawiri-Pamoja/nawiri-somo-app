@@ -5,7 +5,7 @@
 import base64, hashlib, json, os, re, sys, tempfile
 here = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(here, 'tools'))
-import make_font, merge_contributions
+import make_font, merge_contributions, ui_icons
 
 merge_contributions.main(here)
 
@@ -64,8 +64,9 @@ def pictures():
     if os.path.isdir(d): json.dump(sorted(urls), open(os.path.join(d, 'manifest.json'), 'w', encoding='utf-8'), indent=0)
     return pics, own
 PICS, OWN = pictures()
+UI = ui_icons.load(os.path.join(here, 'design', 'icons', 'ui'))   # control icons (#58): name → inline SVG; none yet = the emoji stay
 guide = md_html(open(os.path.join(here, 'HELPERS.md'), encoding='utf-8').read())
-js = 'const CONFIG = %s;\nconst CHECK = %s;\nconst GUIDE = %s;\nconst PICS = %s;\nconst OWN = %s;\n' % (json.dumps(cfg), json.dumps(check, separators=(',', ':')), json.dumps(guide, ensure_ascii=False).replace('</', '<\\/'), json.dumps(PICS, ensure_ascii=False, separators=(',', ':')), json.dumps(OWN, separators=(',', ':'))) + '\n'.join(src(n) for n in ['logo.js', 'data_hand.js', 'data_words.js', 'data_talk.js', 'data_read.js', 'data_books.js', 'data_ins.js', 'data_community.js', 'app_core.js', 'app_session.js', 'app_write.js', 'app_views.js', 'app_send.js', 'app_nav.js'])
+js = 'const CONFIG = %s;\nconst CHECK = %s;\nconst GUIDE = %s;\nconst PICS = %s;\nconst OWN = %s;\nconst UI = %s;\n' % (json.dumps(cfg), json.dumps(check, separators=(',', ':')), json.dumps(guide, ensure_ascii=False).replace('</', '<\\/'), json.dumps(PICS, ensure_ascii=False, separators=(',', ':')), json.dumps(OWN, separators=(',', ':')), json.dumps(UI, separators=(',', ':')).replace('</', '<\\/')) + '\n'.join(src(n) for n in ['logo.js', 'data_hand.js', 'data_words.js', 'data_talk.js', 'data_read.js', 'data_books.js', 'data_ins.js', 'data_community.js', 'app_core.js', 'app_session.js', 'app_write.js', 'app_views.js', 'app_send.js', 'app_nav.js'])
 html = f'''<!doctype html>
 <html lang="en">
 <head>
