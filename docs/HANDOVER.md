@@ -250,9 +250,10 @@ MD/                  Philipp's private notes, git-ignored
   line or card grows. The service worker fills the files into the `AUDIO` media cache (#150; unchanged files are copied
   from the old cache) and serves `/pics/` cache first; the deploy fingerprints `audio/` and `pics/` together.
 - **Control icons** (#58, step 4; the icons themselves wait for the choice of the open icon set, #38): `build.py` embeds
-  every `design/icons/ui/<name>.svg` inline as `UI` (name → SVG, `tools/ui_icons.py`: only plain drawings – no script,
-  event handler, link, `<style>`, text or `url(…)`; a file it skips is named on the console, and `tests/test_ui_icons.py`
-  fails on it). `icon('name', '⚙️')` (app_core.js) shows the icon in a `<span class="ico" role="img" aria-label="⚙️">`,
+  every `design/icons/ui/<name>.svg` inline as `UI` (name → SVG, `tools/ui_icons.py`: only plain drawings – an allow list
+  of the elements `svg g path circle ellipse rect line polyline polygon defs title`, and no event handler, link,
+  `style`, `src` or `url(…)`: any other element would leave the inline SVG as HTML and could load something from
+  outside; a file it skips is named on the console, and `tests/test_ui_icons.py` fails on it). `icon('name', '⚙️')` (app_core.js) shows the icon in a `<span class="ico" role="img" aria-label="⚙️">`,
   sized like the emoji (1.15em), coloured by the control (`currentColor`); without a file it returns the emoji, so an
   emoji without an icon stays and a new file needs no code change. Wired so far (names in `design/icons/ui-list.md`):
   header `settings`; bottom bar `path`, `games`, `words`; lesson `close` (✕), `next` (▶ of `nextBtn()` and the result
