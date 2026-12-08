@@ -87,7 +87,7 @@ async function sendAll(pinned) {
   if (!CONFIG.sendUrl) return exportAll(false);
   if (!S.helper.ok) return agreeSheet('sendAll()', 'send');
   if (!navigator.onLine) return sheet(`<div class="pic lg">📶</div><div class="tt">No internet</div><p>Please connect to the internet first (Wi-Fi is best), then tap “Send” again. Nothing is lost: everything stays on this device until it is sent.</p>`,
-    [['OK', 'closeModal()'], ['💾 Save as a file instead', 'closeModal();exportAll(false)', 'alt']]);
+    [['OK', 'closeModal()'], ['💾 Save a backup file', 'closeModal();exportAll(false)', 'alt']]);
   if (S.sup && S.sup.pin && !pinned) return sendPin();     // a super-helper's send goes live: the PIN right before, every time (issue #49)
   sheet('<div class="pic lg">⏳</div><p>Getting everything ready …</p>', []);
   const now = stamp(), since = S.lastSend || 0; let data;      // only a confirmed send counts as sent, never a file (#174)
@@ -119,7 +119,7 @@ async function doSend() {
     if (!r || !r.ok || !j.ok) {
       const why = j && j.error === 'paused' ? 'Sending is paused at the moment.' : !navigator.onLine ? 'The internet connection was lost.' : 'The connection was too weak or the server did not answer.';
       return sheet(`<div class="pic lg">😕</div><div class="tt">Not sent yet</div><p>${why} Nothing is lost – try again later${s.i ? ' (' + s.i + ' of ' + s.parts.length + ' parts already arrived)' : ''}.</p>`,
-        [['↻ Try again', 'doSend()'], ['💾 Save as a file instead', 'closeModal();exportAll(false)', 'alt'], ['Close', 'closeModal()', 'alt']]);
+        [['↻ Try again', 'doSend()'], ['💾 Save a backup file', 'closeModal();exportAll(false)', 'alt'], ['Close', 'closeModal()', 'alt']]);
     }
   }
   s.dec.forEach(d => S.rev.sent[d.c] = 1); S.lastSend = s.now; keepSent(s.kept); dropSent(s.notes); save(); SEND = null;

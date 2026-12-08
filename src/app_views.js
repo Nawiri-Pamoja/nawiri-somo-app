@@ -624,7 +624,7 @@ function cancelRec() { if (!rec) return; rec.discard = true; clearTimeout(rec.ti
 async function keepRec(main) {   // main: the big button, where "■ Stop" was – a second tap on Stop that came late is not a "✓ Keep" (#177)
   if (!rec || !rec.blob || main && Date.now() - (rec.at || 0) < 500) return; const {id, lang, blob, fromQueue} = rec;
   const ts = stamp(); save();     // keepStorage(): ask the browser to keep the recordings (#100)
-  try { await DB.put(id + '|' + lang, {blob, mime: blob.type, ts, by: helperBy()}); haveLocal.add(id + '|' + lang); if (RECS) RECS.set(id + '|' + lang, ts); keepStorage(); rec = null; toast('Saved 🎙️ ✓'); revRedone(id + '|' + lang); if (fromQueue && view === 'recorder') { ctx.last = id; if (ctx.back) ctx.back = false; else ctx.i++; render(); } else refreshRec(); }
+  try { await DB.put(id + '|' + lang, {blob, mime: blob.type, ts, by: helperBy()}); haveLocal.add(id + '|' + lang); if (RECS) RECS.set(id + '|' + lang, ts); keepStorage(); rec = null; toast('Saved 🎙️ ✓'); revRedone(id + '|' + lang); if (fromQueue && view === 'recorder') { ctx.last = id; if (ctx.back) ctx.back = false; else if (!ctx.rd) ctx.i++; render(); } else refreshRec(); }
   catch (e) { toast('Could not save the recording'); }
 }
 async function delAudio(id, lang) { try { await DB.del(id + '|' + lang); } catch (e) {} haveLocal.delete(id + '|' + lang); if (RECS) RECS.delete(id + '|' + lang); refreshRec(); if (view === 'recorder' || view === 'helper') render(); }
@@ -653,6 +653,7 @@ function recBox(id) { const off = micState() === 'denied';   // refused (#175): 
   return (off ? micCard('micRetry()') : '') + ['luo', 'en'].filter(l => l === 'luo' || I(id).en).map(l => [l, recRow(id, l)]).filter(x => !off || x[1])
     .map(([l, h]) => `<div class="recline"><b>${l === 'luo' ? 'Dholuo' : 'English'}</b>${h}</div>`).join(''); }
 function refreshRec() { const b = $('recbox'); if (b && curEditId) b.innerHTML = recBox(curEditId); if (view === 'recorder' && !$('modal')) render(); }
+const RDSC = ['syl', 'ins'];   // the lists with "Recorded (N)" (#193): the kinds the dictionary does not have
 const RSCOPES = [['plan', '📋 Plan'], ['path', 'In lesson order'], ['syl', 'Sounds'], ['w', 'Words'], ['p', 'Phrases'], ['s', 'Sentences'], ['g', 'Built sentences, letters, names'], ['abc', 'English letters'], ['sw', 'Little words'], ['ins', 'Instructions']];
 const NUMID = ['num_zero', 'num_one', 'num_two', 'num_three', 'num_four', 'num_five', 'num_six', 'num_seven', 'num_eight', 'num_nine'];
 function lessonOrder(lang, at) {      // the order in which children meet things: record from the top
@@ -752,10 +753,18 @@ VIEWS.recorder = app => {
   if (sc === 'plan' && ctx.blk == null) return planView(app, scopes);
   const P = sc === 'plan' ? planBlocks() : null, blk = P ? Math.min(Math.max(+ctx.blk || 0, 0), P.B.length - 1) : -1;
   const pool = P ? P.B[blk].items : recPool(sc, lang), done = P ? planDone(P)[blk] : pool.filter(it => hasAudio(it.id, lang)).length;
-  if (!ctx.list) { ctx.list = pool.filter(it => !hasAudio(it.id, lang)); ctx.i = 0; }
+  /* "Recorded (N)" (#193): in "Sounds" and "Instructions" (the dictionary has neither) a switch lists the entries of the
+     list that have a recording on this device (`ctx.rd`), to listen, record again, 🗑 or ✎. Without it: as before. */
+  const mine = !P && RDSC.includes(sc) ? pool.filter(it => haveLocal.has(it.id + '|' + lang)) : [], rd = !!ctx.rd && !P && RDSC.includes(sc);
+  if (!ctx.list) { ctx.list = rd ? mine : pool.filter(it => !hasAudio(it.id, lang)); ctx.i = rd ? -1 : 0; }
+  const rdSw = mine.length || rd ? `<button class="chip ${rd ? 'on' : ''}" onclick="go('recorder',{lang:'${lang}',sc:'${sc}'${rd ? '' : ',rd:1'}})">Recorded (${mine.length})</button>` : '';
   const L = ctx.list, chips = scopes + (P ? `<p class="note ptop"><b>Block ${blk + 1} · ${P.B[blk].e} ${esc(P.B[blk].en)} · ${done} / ${pool.length}</b>${planBar(done, pool.length)}</p>`
-    : `<p class="note">Recorded here: <b>${done}</b> of ${pool.length}</p>`);
-  const back = ctx.back && ctx.last && I(ctx.last);          // "‹ Last one": also from the end of a block, where the entry kept last was its last one
+    : `<div class="recd"><p class="note">Recorded here: <b>${done}</b> of ${pool.length}</p>${rdSw}</div>`);
+  if (rd && (ctx.i < 0 || ctx.i >= L.length)) { ctx.i = -1;   // the list of what is recorded here: tap one
+    app.innerHTML = chips + (L.length ? `<p class="note">Tap one to listen, record it again or correct it.</p><div class="chips rdl">${L.map((x, k) => `<button class="chip ${x.kind === 'ins' ? 'line' : ''}" onclick="ctx.i=${k};render()">${esc(sayText(x, lang) || x.en)}</button>`).join('')}</div>`
+      : `<div class="card"><div class="tt">Nothing recorded here on this device.</div></div>`) + `<div class="revtop"><button class="small-link" onclick="go('helper')">‹ Helpers</button>${sendNowPill()}</div>`;
+    return; }
+  const back = !rd && ctx.back && ctx.last && I(ctx.last);          // "‹ Last one": also from the end of a block, where the entry kept last was its last one
   if (P && ctx.i >= L.length && !back) return planEnd(app, chips, blk, pool.length - done);
   if (ctx.i >= L.length && !back) { app.innerHTML = chips + `<div class="card"><div class="pic lg">🎉</div><div class="tt">${L.length ? 'All recorded!' : 'Everything here has a voice already.'}</div><button class="btn" onclick="go('helper')">Back to helpers</button></div>`; return; }
   const it = back || L[ctx.i], other = lang === 'en' ? luoOf(it) : it.en, tip = sc === 'syl' || it.kind === 'syl' ? 'Sounds are the most important: children learn to read with them.' : sc === 'ins' || it.kind === 'ins' ? 'Children who cannot read hear this before a task. Say it kindly, like a teacher.' : lang === 'en' ? 'Speak slowly and clearly, like a good teacher. Not too loud.' : 'Wrong text? Tap ✎.';
@@ -765,9 +774,10 @@ VIEWS.recorder = app => {
      clip without a word, and the view went on showing "✓ Keep" for a clip that was gone). "‹ Last one" shows the entry kept last in this visit,
      "Next ›" goes back to where she was (a new take kept there does the same). */
   const busy = rec && rec.id === it.id, [main, row] = write ? [`<button class="btn recbig" onclick="openEdit('${it.id}')">✎ Write the Dholuo</button>`, ''] : recMain(it.id, lang);
-  const nav = busy ? '' : back ? `<button class="btn sm alt" onclick="ctx.back=false;render()">Next ›</button>`
+  const nav = busy ? '' : rd ? `<button class="small-link" onclick="ctx.i=-1;render()">‹ All recorded</button><button class="btn sm alt" onclick="ctx.i++;render()">Next ›</button>`
+    : back ? `<button class="btn sm alt" onclick="ctx.back=false;render()">Next ›</button>`
     : (ctx.last ? `<button class="small-link lastone" onclick="ctx.back=true;render()">‹ Last one</button>` : '') + `<button class="btn sm alt" onclick="cancelRec();ctx.i++;render()">Skip ›</button>`;
-  app.innerHTML = chips + `<p class="note">${back ? (hasAudio(it.id, lang) ? 'Kept already. ▶ Listen, or record it again.' : 'Say it once, clearly.') : `${ctx.i + 1} / ${L.length} · ${write ? 'No Dholuo yet. Write it first, then record it.' : 'Say it once, clearly. ' + tip}`}</p>
+  app.innerHTML = chips + `<p class="note">${back || rd ? (hasAudio(it.id, lang) ? 'Kept already. ▶ Listen, or record it again.' : 'Say it once, clearly.') : `${ctx.i + 1} / ${L.length} · ${write ? 'No Dholuo yet. Write it first, then record it.' : 'Say it once, clearly. ' + tip}`}</p>
     <div class="card">${['syl', 'abc'].includes(it.kind) || it.kind === 'g' && !it.luo ? '' : `<button class="pen" onclick="openEdit('${it.id}')">✎</button>`}<div class="pic lg ${it.kind === 'syl' ? 'txt' : ''}">${emo(it.pic, it)}</div>
     <div class="tt">${write ? '…' : esc(sayText(it, lang))}</div>${other ? `<div class="nt">${esc(other)}</div>` : ''}</div>
     <div class="recline c recmain">${main}</div><div class="recline c recsub">${row}</div><div class="recnav">${nav}</div><div class="revtop">${P ? `<button class="small-link" onclick="go('recorder',{lang:'luo',sc:'plan'})">‹ Plan</button>` : `<button class="small-link" onclick="go('helper')">‹ Helpers</button>`}${busy ? '' : sendNowPill()}</div>`;

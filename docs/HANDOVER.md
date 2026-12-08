@@ -372,6 +372,16 @@ MD/                  Philipp's private notes, git-ignored
   shows it with “● Record again”, “▶ Listen”, 🗑 and ✎; “Next ›” or a new take kept there goes back to `ctx.list[ctx.i]`.
   The link is also on “Block done” (the entry kept last was the block's last one), and “Next ›” leads back there.
   The word sheet keeps `recRow()` unchanged.
+  **“Recorded (N)”** (#193, approved by Philipp, 7 Dec 2026; the dictionary has no sounds or instructions, so after a send
+  nothing let her record a sound again or correct an instruction's text): in the lists “Sounds” and “Instructions”
+  (`RDSC`, not in the plan's blocks or the other lists) a small switch on the line “Recorded here: …” (shown only when
+  N > 0, N = entries of the list in `haveLocal` for this language, i.e. recorded on this device; also after a reload and a
+  send). On (`ctx.rd`), `ctx.list` = those entries in list order and `ctx.i = -1` shows them as chips (instructions: the
+  written line); a tap opens the entry view of #177 (“● Record again”, “▶ Listen”, 🗑, ✎ on the card) with “‹ All
+  recorded” and “Next ›”. A new take kept there stays on the entry (`keepRec()` does not move on with `ctx.rd`); it replaces
+  the old one as anywhere (newer stamp, not sent yet); ✎ is the normal correction. The plan's counts, ▶ Continue and the
+  lists without the switch are unchanged. The send sheets “No internet” and “Not sent yet” offer “💾 Save a backup file”
+  (was “… as a file instead”: a file is not a send, #174).
 
 ## 4. Decisions and why (please keep unless there is a good reason)
 - **Dholuo literacy first, then English.** Dholuo is written almost as spoken; children learn decoding with words they
