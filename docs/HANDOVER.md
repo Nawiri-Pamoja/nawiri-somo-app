@@ -695,6 +695,15 @@ answer the full sentence with all punctuation is shown. Distractors are compared
 - No Dholuo content is checked by native speakers yet (93 entries explicitly unsure; all may contain mistakes).
 - Syllable/word recordings do not exist yet; the Swahili TTS stand-in is rough.
 - Tested in desktop/emulated mobile Chrome with simulated touch; not yet on real low-end devices with children.
+- Needs Chrome 88 (`aspect-ratio` 88, `inset` 87, `Intl.Segmenter` 87, flex `gap` 84, `clamp()`/`min()` 79); the CSS has
+  fallbacks for sheets and big letters down to about Chrome 66 (#155): every `font-size:clamp(…)` has a plain px size
+  before it (the value at 400 px width), every `width:min(…)` a plain width with a `max-width` (▶ was 26 px wide
+  without it, a sheet as narrow as its text), `.modal` uses `top/right/bottom/left` instead of `inset`. Below 84 buttons
+  touch (no flex `gap`), memory cards lose their square shape. Whether the village phones' browsers are that old is on
+  the real-device list. `tests/test_low_end_css.py` simulates an old Chrome by making those declarations invalid.
+- No endless animations (#155, battery): the pulse of the next lesson on the path (`pulse`) and of ↻ / ▶ (`.go.pulse`,
+  `gopulse`) run 6 times, then stand still; with `prefers-reduced-motion` not at all. The red 🎙️ while recording in
+  `say` pulses as long as it records (at most 8 s), not with `prefers-reduced-motion`.
 - Learning pictures are files since #59 step 2, so they look the same everywhere. The control icons (⚙ ▶ 🔊 …, #58) are
   still the device's emoji until their SVGs arrive in `design/icons/ui/` (`icon()`, section 3); they have no people, so no skin-tone squares. A picture missing from Noto stays emoji text
   (`tools/vendor_pics.py` lists them). #118 swapped six pictures children misread: 😂 → 😆 *to laugh* (tears = crying),

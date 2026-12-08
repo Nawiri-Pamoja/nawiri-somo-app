@@ -47,11 +47,11 @@ h2 .insb{font-size:22px;vertical-align:middle;margin:0 0 0 6px}
 .day{font-size:20px;display:flex;align-items:center;gap:5px}.day i{width:16px;height:16px;border-radius:50%;background:var(--line);display:inline-block}.day i.on{background:var(--sun)}
 .due{background:var(--sky);color:#fff;border-radius:999px;padding:6px 14px;font-weight:700;margin-left:8px}
 .path{display:flex;flex-direction:column;gap:14px;padding:10px 0 30px}
-.node{display:grid;grid-template-columns:84px 1fr;grid-template-rows:auto auto;column-gap:12px;align-items:center;text-align:left;width:min(100%,360px)}
+.node{display:grid;grid-template-columns:84px 1fr;grid-template-rows:auto auto;column-gap:12px;align-items:center;text-align:left;width:360px;width:min(100%,360px)}
 .node{max-width:78%}.node.z1{margin-left:10%}.node.z2{margin-left:20%}.node.z3{margin-left:10%}
 .ne{grid-row:1/3;width:84px;height:84px;border-radius:50%;background:#fff;border:5px solid var(--line);display:grid;place-items:center;font-size:42px;box-shadow:0 5px 0 var(--line)}
 .ne.txt{font-size:26px;font-weight:800;color:var(--green-d)}.nl{font-weight:700;font-size:17px;line-height:1.15;align-self:end}.ns{font-size:15px;letter-spacing:1px;align-self:start;color:#c9bfa5}
-.node.done .ne{border-color:var(--ok);background:#e4f4e9}.node.now .ne{border-color:var(--sun);animation:pulse 1.4s infinite}.node.lock{opacity:.45}.node.lock .ne{background:#eee4cc}
+.node.done .ne{border-color:var(--ok);background:#e4f4e9}.node.now .ne{border-color:var(--sun);animation:pulse 1.4s 6}.node.lock{opacity:.45}.node.lock .ne{background:#eee4cc}
 /* #201 */
 .lrow{display:flex;flex-wrap:wrap;justify-content:center;gap:3px;margin:6px 0 2px}.lc{min-width:24px;height:34px;padding:0 2px;border-radius:10px;border:2px solid var(--line);background:#eee4cc;opacity:.45;display:grid;place-items:center;font-size:20px;line-height:1;color:var(--green-d)}
 .lc.ok{opacity:1;border-color:var(--ok);background:#e4f4e9}
@@ -65,38 +65,38 @@ h2 .insb{font-size:22px;vertical-align:middle;margin:0 0 0 6px}
 .bar{flex:1;height:16px;background:var(--line);border-radius:10px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ok);border-radius:10px;transition:width .3s}
 .exb{flex:1;display:flex;flex-direction:column;justify-content:center;gap:14px;padding-top:10px}
 .card{background:var(--card);border-radius:26px;padding:18px;text-align:center;box-shadow:0 5px 0 var(--line);position:relative;margin-top:8px}
-.pic{font-size:64px;line-height:1.15}.pic.xl{font-size:clamp(96px,26vw,150px)}.pic.lg{font-size:84px}.pic.md{font-size:54px}.pic.txt{font-weight:800;color:var(--sky)}
-.tt{font-size:clamp(28px,7vw,44px);font-weight:800;color:var(--green-d);line-height:1.15}.nt{font-size:clamp(20px,5vw,28px);font-weight:700;color:var(--clay)}.nt.big{font-size:clamp(26px,6.5vw,40px)}
+.pic{font-size:64px;line-height:1.15}.pic.xl{font-size:104px;font-size:clamp(96px,26vw,150px)}.pic.lg{font-size:84px}.pic.md{font-size:54px}.pic.txt{font-weight:800;color:var(--sky)}
+.tt{font-size:28px;font-size:clamp(28px,7vw,44px);font-weight:800;color:var(--green-d);line-height:1.15}.nt{font-size:20px;font-size:clamp(20px,5vw,28px);font-weight:700;color:var(--clay)}.nt.big{font-size:26px;font-size:clamp(26px,6.5vw,40px)}
 .pen{position:absolute;right:10px;top:10px;font-size:22px;background:#fde7c7;border-radius:50%;width:42px;height:42px}
 .spk{background:#e4f4e9;border-radius:18px;padding:8px 14px;font-size:26px;margin:6px 4px 0;font-weight:700}.spk.luo-b{background:#fbe3da}.spk.sm{padding:4px 10px;font-size:20px;margin:0 0 0 4px}
 .spk2{display:flex;justify-content:center;gap:8px;flex-wrap:wrap}
 .bigspk{font-size:64px;background:#e4f4e9;border-radius:50%;width:130px;height:130px;box-shadow:0 5px 0 #bfe3cb}.bigspk.sm{font-size:38px;width:78px;height:78px}
 .bigspk.rec{background:#fbe3da;box-shadow:0 5px 0 #efc4b4}.bigspk.rec.on{background:var(--bad);animation:pulse 1s infinite}.bigspk.mine{background:#dcecf8;box-shadow:0 5px 0 #b9d6ec}
 .sayrow{display:flex;gap:16px;justify-content:center;margin-top:12px}
-.go{display:block;margin:6px auto 0;background:var(--sun);color:#fff;font-size:34px;font-weight:800;border-radius:24px;padding:10px 0;width:min(100%,300px);box-shadow:0 6px 0 #c97a1c}
+.go{display:block;margin:6px auto 0;background:var(--sun);color:#fff;font-size:34px;font-weight:800;border-radius:24px;padding:10px 0;max-width:100%;width:300px;width:min(100%,300px);box-shadow:0 6px 0 #c97a1c}
 .go.alt{background:#fff;color:var(--sun);box-shadow:0 6px 0 var(--line);width:110px}.row2 .go{margin:0;width:170px}.skip{display:block;margin:0 auto;font-size:30px;color:#9b937f;padding:6px 30px}
 .topath{display:flex;align-items:center;gap:10px;margin:30px auto 0;padding:6px 24px 6px 16px;background:#fff;border:2px solid var(--line);border-radius:999px;box-shadow:0 4px 0 var(--line);font-size:20px;font-weight:700;color:#6b665a;text-align:left}.topath span{font-size:42px;line-height:1}  /* result screen: back to the path, same 🛤️ + word as the bottom nav */
 .opts{display:grid;gap:12px}.opts.pics{grid-template-columns:1fr 1fr}.opts.n2.pics .pic{font-size:84px}
 /* two pictures in one card (plurals: 🐄🐄) stay on one line (#211): at 360 px they took two lines, the card grew by 73 px and
    ▶ went below the window. The card's inner width is 50vw - 50px, two pictures are 2.3em wide; from 412 px on 64 px as before */
 .opts.pics .pic:has(.emo+.emo){white-space:nowrap;font-size:min(64px,calc(21vw - 22px))}
-.opt{background:#fff;border:3px solid var(--line);border-radius:20px;padding:14px 12px;font-size:clamp(19px,4.6vw,26px);font-weight:700;box-shadow:0 4px 0 var(--line);min-height:62px}
+.opt{background:#fff;border:3px solid var(--line);border-radius:20px;padding:14px 12px;font-size:19px;font-size:clamp(19px,4.6vw,26px);font-weight:700;box-shadow:0 4px 0 var(--line);min-height:62px}
 .opt.luo{color:var(--clay)}.opt.good{background:#d7f3e1;border-color:var(--ok)}.opt.bad{background:#fbdcdc;border-color:var(--bad)}.opt.sel{border-color:var(--sun);background:#fff3df}.opt.dim{opacity:.3}
 .opt .lt{font-size:56px;color:var(--sky)}
 /* a number shown as a picture (200, 1000) stays inside its card (#228): the columns never widen with their content, and the
    text gets its size from --n, its number of characters (set by picH()). A wider card pushed the page sideways on a phone */
-.opts.pics{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.opts.pics .pic.txt{font-size:min(calc(44vw / var(--n,4)),64px)}
+.opts.pics{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.opts.pics .pic.txt{font-size:calc(44vw / var(--n,4));font-size:min(calc(44vw / var(--n,4)),64px)}
 .fb{text-align:center;font-size:22px;padding:10px;border-radius:16px}.fb.ok{background:#d7f3e1}.fb.no{background:#fbdcdc}
 .fbz{display:flex;flex-direction:column;gap:14px}.ghost{visibility:hidden}  /* answer area keeps its space before the tap (#31) */
 .slots{min-height:74px;background:#fff;border:3px dashed var(--line);border-radius:20px;padding:10px;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center}
 .tiles{display:flex;flex-wrap:wrap;gap:10px;justify-content:center}.tile{background:#fff;border:3px solid var(--line);border-radius:14px;padding:10px 14px;font-size:22px;font-weight:700;box-shadow:0 4px 0 var(--line)}
 .sp .tile{min-width:54px;font-size:30px}.tile.used{visibility:hidden}.tile.on{border-color:var(--sky)}.ph{color:#c9bfa5;font-size:28px}.ans{font-size:28px;font-weight:800;color:var(--green-d)}
 .shake{animation:shake .4s;border-color:var(--bad)!important}@keyframes shake{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
-.match{display:grid;grid-template-columns:1fr 1fr;gap:12px}.match>div{display:grid;gap:12px}.match .opt{font-size:clamp(17px,4vw,22px)}
-.glyph{font-size:clamp(110px,30vw,170px);font-weight:800;color:var(--sky);line-height:1}
+.match{display:grid;grid-template-columns:1fr 1fr;gap:12px}.match>div{display:grid;gap:12px}.match .opt{font-size:17px;font-size:clamp(17px,4vw,22px)}
+.glyph{font-size:120px;font-size:clamp(110px,30vw,170px);font-weight:800;color:var(--sky);line-height:1}
 .syls{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:10px 0}.syl{background:#dcecf8;border-radius:16px;padding:10px 12px;font-size:30px;font-weight:800;min-width:64px;box-shadow:0 4px 0 #b9d6ec}
 .keyw{font-size:34px;font-weight:700;background:#fff3df;border-radius:18px;padding:8px 18px;margin-top:6px}.keyw b{color:var(--bad)}.novoice{font-size:16px;color:#9b937f;margin-top:8px}
-.tr canvas{width:min(78vw,340px);height:min(78vw,340px);background:#fffdf6;border:3px dashed var(--line);border-radius:22px;touch-action:none}
+.tr canvas{max-width:78vw;max-height:78vw;width:340px;width:min(78vw,340px);height:340px;height:min(78vw,340px);background:#fffdf6;border:3px dashed var(--line);border-radius:22px;touch-action:none}
 .tin{font-size:30px;text-align:center;font-weight:700}
 .res .stars{font-size:60px}.res .off{filter:grayscale(1);opacity:.25}.sungoal{font-size:34px;font-weight:800;color:var(--sun);margin:6px 0}.sungoal .sun{display:inline-block;font-size:64px;animation:sunrise 1.6s ease-out both}@keyframes sunrise{from{transform:translateY(50px) scale(.4);opacity:0}to{transform:none;opacity:1}}
 .bookgoal{font-size:34px;margin:4px 0}.bookgoal .bk{display:inline-block;font-size:64px;animation:sunrise 1.6s ease-out both}
@@ -108,13 +108,13 @@ h2 .insb{font-size:22px;vertical-align:middle;margin:0 0 0 6px}
 /* chat, story */
 .chat{display:flex;flex-direction:column;gap:12px;margin-bottom:16px}.b{display:flex;align-items:center;gap:8px;max-width:92%;text-align:left;font-size:22px;cursor:pointer}.b.app{align-self:flex-start}.b.me{align-self:flex-end;flex-direction:row-reverse}
 .bt{padding:12px 16px;border-radius:20px;box-shadow:0 3px 0 rgba(0,0,0,.1);background:#fff}.b.me .bt{background:#d7f3e1}
-.tt2{display:block;font-size:clamp(20px,5vw,26px);font-weight:800;color:var(--green-d)}.nt2{display:block;font-size:clamp(16px,4vw,21px);font-weight:600;color:var(--clay)}
+.tt2{display:block;font-size:20px;font-size:clamp(20px,5vw,26px);font-weight:800;color:var(--green-d)}.nt2{display:block;font-size:16px;font-size:clamp(16px,4vw,21px);font-weight:600;color:var(--clay)}
 .story{display:grid;gap:10px;margin-bottom:16px}.story button{background:#fff;border-radius:18px;padding:12px 16px;text-align:left;box-shadow:0 3px 0 var(--line)}
 /* games */
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:14px}.tile.used{visibility:hidden}
 .grid .tile{background:#fff;border-radius:22px;padding:14px 8px;font-size:19px;min-height:130px;box-shadow:0 5px 0 var(--line);border:0}.grid .tile.off{opacity:.45}.grid .e{display:block;font-size:50px}
 .mem{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.mc{aspect-ratio:1;background:var(--green);color:#fff;border-radius:18px;font-size:34px;font-weight:800;display:grid;place-items:center;text-align:center;padding:4px}
-.mc.up{background:#fff;color:var(--ink);font-size:clamp(15px,4vw,22px);border:3px solid var(--line)}.mc.done{background:#d7f3e1}.mce{display:block;font-size:34px}
+.mc.up{background:#fff;color:var(--ink);font-size:16px;font-size:clamp(15px,4vw,22px);border:3px solid var(--line)}.mc.done{background:#d7f3e1}.mce{display:block;font-size:34px}
 .duel{height:100vh;display:flex;flex-direction:column}.dside{flex:1;padding:10px 14px;display:flex;flex-direction:column;justify-content:center;gap:8px;text-align:center}.dside.flip{transform:rotate(180deg);background:#eef6fb}
 .dside .opts{grid-template-columns:1fr 1fr}.dq{font-size:26px;color:var(--clay)}.dsc{font-size:22px;min-height:28px}.dmid{display:flex;justify-content:center;gap:30px;background:var(--line)}.dmid button{font-size:24px;padding:4px 20px}
 .dside .opts.pics .opt{min-height:0;padding:4px 8px}.dside .opts.pics .pic{font-size:40px}.dq .bigspk.sm{width:64px;height:64px;font-size:32px}.dq .dw{font-size:40px;color:var(--ink)}.mem.hear .mce{font-size:48px}
@@ -124,13 +124,13 @@ h2 .insb{font-size:22px;vertical-align:middle;margin:0 0 0 6px}
 .dr{display:flex;align-items:center;gap:8px;background:#fff;border-radius:14px;padding:8px 10px;margin-bottom:6px}.dp{font-size:28px;width:44px;text-align:center;flex:none}.dt{flex:1;min-width:0}.dt b{display:block}.dt i{font-style:normal;color:var(--clay);font-weight:600}.dt u{color:#b07a00;text-decoration:none;font-weight:800}
 .stats{display:flex;justify-content:space-around;font-size:24px;margin-top:10px}.stats b{display:block;font-size:20px}
 .badges{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;margin:14px 0}.badges span{background:#fff;border-radius:16px;padding:8px 4px;text-align:center;font-size:32px;filter:grayscale(1);opacity:.35}.badges span.on{filter:none;opacity:1}.badges small{font-size:11px}
-.modal{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:20;display:flex;align-items:flex-end;justify-content:center}.sheet{background:var(--cream);border-radius:24px 24px 0 0;padding:18px;width:min(100%,640px);max-height:92vh;overflow:auto}
+.modal{position:fixed;top:0;right:0;bottom:0;left:0;background:rgba(0,0,0,.45);z-index:20;display:flex;align-items:flex-end;justify-content:center}.sheet{background:var(--cream);border-radius:24px 24px 0 0;padding:18px;max-width:100%;width:640px;width:min(100%,640px);max-height:92vh;overflow:auto}
 .sheet label{font-size:14px;color:#6b665a;display:block;margin-top:8px}.recline{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:6px 0}.recline b{min-width:70px}.recline.c{justify-content:center;margin-top:14px}
 @media(min-width:700px){html,body{font-size:20px}.opts:not(.pics){grid-template-columns:1fr 1fr}.mem{grid-template-columns:repeat(4,1fr)}}
 /* ---- school font + writing course ---- */
 body{font-family:NPHand,system-ui,"Segoe UI",Roboto,sans-serif;line-height:1.3}
 input,button{font-family:inherit}
-.hand{display:inline-block;white-space:nowrap}.tfs .hand,.wlab .hand.md{white-space:normal}.hand.xl{font-size:clamp(96px,26vw,150px);line-height:1;color:var(--sky)}.hand.lg{font-size:clamp(46px,12vw,64px);line-height:1.1}.hand.md{font-size:clamp(26px,6.5vw,36px)}
+.hand{display:inline-block;white-space:nowrap}.tfs .hand,.wlab .hand.md{white-space:normal}.hand.xl{font-size:104px;font-size:clamp(96px,26vw,150px);line-height:1;color:var(--sky)}.hand.lg{font-size:48px;font-size:clamp(46px,12vw,64px);line-height:1.1}.hand.md{font-size:26px;font-size:clamp(26px,6.5vw,36px)}
 .prompt .hand.xl{padding:.12em 0 .2em}/* #112: room for ascenders, the apostrophe of ng' and descenders (g, j, p, y) inside the card */
 .hand.ans{font-size:34px;color:var(--green-d)}b.hlt{color:var(--bad);font-weight:inherit}
 /* #213: the Dholuo word to read before tapping its picture: big, dark, on one line (readFit() takes the next size where it is too wide); a line with spaces wraps */
@@ -160,7 +160,7 @@ input,button{font-family:inherit}
 /* the booklet page (#211): ▶ stays at the lower edge of the window while the lines scroll under it; at the end of the page it
    stands below the last line. Sticky needs a body that is no scroll container: overflow-x:hidden made it one (the rule
    had no effect), clip cuts the same without that. Only the booklet's ▶: elsewhere a sticky ▶ would cover a board. */
-body.full{overflow-x:clip}.sx .go.bk{position:sticky;bottom:10px;z-index:3}.go.pulse{animation:gopulse 1s infinite}@keyframes gopulse{50%{transform:scale(1.06);box-shadow:0 6px 0 #c97a1c,0 0 0 10px rgba(247,156,52,.3)}}
+body.full{overflow-x:clip}.sx .go.bk{position:sticky;bottom:10px;z-index:3}.go.pulse{animation:gopulse 1s 6}@keyframes gopulse{50%{transform:scale(1.06);box-shadow:0 6px 0 #c97a1c,0 0 0 10px rgba(247,156,52,.3)}}
 .node.again .ne{border-color:var(--sun);background:#fff3df}.bar .tick{width:100%;background:var(--sky);animation:tick linear forwards}@keyframes tick{to{width:0}}
 .bp{font-size:40px;margin-right:12px;flex:none}.story button{display:flex;align-items:center}.nt2.en{color:#8a8473;font-size:15px;font-weight:500}
 table.chk{width:100%;border-collapse:collapse;font-size:20px}table.chk td{padding:8px 4px;border-bottom:1px solid var(--line)}table.chk td:first-child{font-size:28px;width:40px}
@@ -173,7 +173,7 @@ table.chk{width:100%;border-collapse:collapse;font-size:20px}table.chk td{paddin
 .stats button{flex:1;background:none;font-size:30px;padding:6px 0;border-radius:14px;line-height:1.1}.stats button:active{background:var(--line)}.stats button b{display:block;font-size:22px}
 .badges button{background:#fff;border-radius:16px;padding:10px 4px;text-align:center;font-size:34px;filter:grayscale(1);opacity:.35}.badges button.on{filter:none;opacity:1}
 #hstat span{cursor:pointer}
-.tip{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);width:min(92%,460px);background:#fff;border-radius:22px;box-shadow:0 6px 24px rgba(0,0,0,.18),0 4px 0 var(--line);padding:14px 16px;display:flex;gap:14px;align-items:center;z-index:40;animation:tipin .18s ease-out}
+.tip{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);max-width:92%;width:460px;width:min(92%,460px);background:#fff;border-radius:22px;box-shadow:0 6px 24px rgba(0,0,0,.18),0 4px 0 var(--line);padding:14px 16px;display:flex;gap:14px;align-items:center;z-index:40;animation:tipin .18s ease-out}
 .tip .ti{font-size:44px;text-align:center;flex:none;line-height:1}.tip .ti b{display:block;font-size:22px;margin-top:2px}
 .tip .tx{font-size:18px;line-height:1.3}.tip .tx i{display:block;font-style:normal;color:var(--clay);font-weight:700;font-size:21px;margin-bottom:3px}.tip .tx u{color:#b07a00;text-decoration:none;font-weight:800}.tip .tx small{display:block;margin-top:4px;opacity:.75}
 .tip.lockd .ti{filter:grayscale(1);opacity:.5}
@@ -223,11 +223,11 @@ h2.sec{margin-top:26px;border-bottom:3px solid var(--line);padding-bottom:4px}
 /* ⚙ side menu (issue #72): slides out from the right under the header, the rest dimmed; ⚙ again, a tap outside or back closes it */
 .hgear.on{background:rgba(255,255,255,.4)}
 #amenu{position:fixed;left:0;right:0;bottom:0;top:0;z-index:15;background:rgba(0,0,0,.4);animation:afade .2s ease-out}
-.apanel{position:absolute;top:0;right:0;width:min(86vw,320px);max-height:100%;overflow:auto;background:var(--cream);border-radius:0 0 0 24px;padding:14px 12px 4px;animation:aslide .22s ease-out}
+.apanel{position:absolute;top:0;right:0;max-width:86vw;width:320px;width:min(86vw,320px);max-height:100%;overflow:auto;background:var(--cream);border-radius:0 0 0 24px;padding:14px 12px 4px;animation:aslide .22s ease-out}
 .aitem{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;background:#fff;border:3px solid var(--line);border-radius:18px;box-shadow:0 4px 0 var(--line);padding:8px 12px;margin-bottom:12px;font-size:19px;font-weight:700;text-align:left}
 .aitem .e{flex:none;width:40px;font-size:32px;text-align:center}.aitem .al{flex:1}.aitem .gbadge{position:static;flex:none}.aitem.on{border-color:var(--green);background:#e4f4e9}.aitem:active{transform:translateY(4px);box-shadow:none}
 @keyframes aslide{from{transform:translateX(100%)}}@keyframes afade{from{opacity:0}}
-@media (prefers-reduced-motion:reduce){#amenu,.apanel,.namehint.on{animation:none}}
+@media (prefers-reduced-motion:reduce){#amenu,.apanel,.namehint.on,.node.now .ne,.go.pulse,.bigspk.rec.on{animation:none}}
 .mynotes{font-size:14px;color:#6b665a;margin:10px 0}.mynotes ul{list-style:none;padding:0;margin:4px 0}.mynotes li{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:3px 0}.mynotes li span{color:var(--ink);font-weight:700}.mynotes summary{cursor:pointer;padding:4px 0}
 .keepw:empty{display:none}.revtop .sendnow{margin:4px 0;white-space:nowrap}
 .chkl .chkno,.chkl .chkg{display:block;padding-left:12px}.chkl .chkg{font-style:italic}.lrn .cdue{color:var(--clay)}
