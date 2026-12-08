@@ -161,6 +161,19 @@ MD/                  Philipp's private notes, git-ignored
   sound, no miss, the taps' ink goes), the second such replay (`st.reps`) also shows ▶. A longer pen-down sets the taps
   back, an accepted stroke taps and replays; a tap that stops a running replay is not counted. When a dot is due a tap is
   judged as before. `tests/test_writing_touch.py` covers all three.
+  **A try that did not count fades** (#183, decided by Philipp, 7 Dec 2026): while tracing (not at the free level, not
+  in “copy”), ink that changed nothing (no stroke counted, no ✗) used to stay in blue, was judged together with the next
+  try and turned green with it: two or three lines side by side shown as a correct letter (measured: every glyph). Now
+  it fades out in a second (`FADE_MS`; `st.fade` = when it began; no symbol, no sound: anything more needs a `design`
+  issue) and is dropped when the next pen-down is lifted, so the new try is judged on its own. Exception, a broken
+  stroke goes on (`goesOn()`): a pen-down within 8 mm on the screen (`CONT_PX` = 50 CSS px) of where the last one
+  ended, and nearer to that end than to the start dot of the stroke that is due, keeps the old ink (shown fully again
+  while the finger is down) and both pieces count together as before. The second condition is for round strokes (“o”,
+  the round part of “a d g q”, “0”, “8”), where a new try starts where the failed one ended. Taps fade too; `st.idle`
+  and `st.taps` count as before. No limit on the length of ink (decided in #183: it rejected 41–48 % of slow children
+  with pauses). Known cost of the rule, measured over every stroke of every glyph at 360×740 and 320×568: an “e” lifted
+  where its curve passes its own start dot (at about two thirds) and continued 2 mm or more further on is a new try,
+  so the rest alone does not count and fades. `tests/test_writing_fade.py`.
   **Letter introduction on a low window** (#195, decided by Philipp, 7 Dec 2026; `lintro`, `eintro` in app_write.js): the
   introduction's board gets 30 % of the window height, so on a window lower than 700 px (a small phone, a browser tab, a
   device held sideways) the letter was 7 mm high, a stroke 3 mm beside the line did not count (coverage, which #180 does

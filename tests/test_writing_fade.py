@@ -7,10 +7,10 @@ than to the start dot of the stroke that is due).
 
 In millimetres on the screen at 360×740 and 320×568 (1 mm = 6.3 CSS px = 6.3 / sc model units), guided and dots.
 All inputs are fixed (no random numbers); nothing waits for a moment in the fade, only for its end."""
-import math, pytest
+import math, string, pytest
 from conftest import open_page
 from test_writing_check import fine, one_go, resample
-from test_writing_mm import SIZES, GLYPHS, PX_MM, plen, moved
+from test_writing_mm import SIZES, GLYPHS, SHAPES, PX_MM, plen, moved
 from test_writing_touch import part
 
 PROBE = r"""
@@ -66,9 +66,41 @@ def board(browser, app_url, request):
 
 def pairs(glyphs=GLYPHS): return [(g, lvl) for g in glyphs for lvl in (1, 2)]
 def silent(r): return (r['cur'], r['miss'], r['ok'], r['pens']) == (0, 0, False, 0)   # a pen-down without any effect
+def alone(r): return (r['ok'] or r['cur'] >= 1) and r['pens'] == 1 and not r['miss']     # the stroke counted, and the green ink is one pen-down
 ROUND = list('oadgqOQ08') + ['sh_circle']                                             # a new try starts where the failed one ended
+LOWER = list(string.ascii_lowercase) + SHAPES                                         # what a child traces first
 
 # ================= a try that did not count is not part of the letter =================
+def test_a_try_beside_the_line_is_not_in_the_accepted_stroke(board):
+    """Every glyph, guided and dots: the first stroke once beside its line (no reaction, no ✗), then on the line. The
+    stroke is accepted and the green ink holds one pen-down. Before #183 both lines turned green, in every case.
+    Where the try "beside" counts by itself it is not this situation, and the case is left out: a line that runs across is
+    only moved along itself (T, the line across), and the guided 4 takes it. At least 140 of the 152 must be in."""
+    bad, n = [], 0
+    for g, lvl in pairs():
+        log = board.trace(g, lvl, [board.beside(g, lvl), fine(board.info(g, lvl)['m'])[0]])
+        if not silent(log[0]): continue
+        n += 1
+        if not (log[0]['ink'] == 1 and log[0]['fade'] and alone(log[1])): bad.append((g, lvl, log))
+    assert not bad, (len(bad), bad)
+    assert n >= 140, n
+
+def test_two_tries_beside_the_line_then_one_on_it(board):
+    """Left of the line, right of it, then on it (a–z and the shapes): the third try is accepted and is alone in the
+    result. Before #183: three green lines. Left out where a try beside the line counts by itself (see above). Known and
+    wanted by the rule: for e and v the second try starts within 8 mm of where the first one ended, and nearer to that
+    end than to the start dot, so it goes on with it and both are judged together, as before."""
+    bad, joined, n = [], set(), 0
+    for g, lvl in pairs(LOWER):
+        log = board.trace(g, lvl, [board.beside(g, lvl, 0, -1), board.beside(g, lvl, 0, 1), fine(board.info(g, lvl)['m'])[0]])
+        if not silent(log[0]): continue
+        if not silent(log[1]): joined.add(g); continue
+        n += 1
+        if not alone(log[2]): bad.append((g, lvl, log))
+    assert not bad, (len(bad), bad)
+    assert joined <= {'e', 'v'}, joined
+    assert n >= 55, n
+
 def test_a_new_try_of_a_round_stroke_is_not_a_continuation(board):
     """A round stroke ends where it starts, so the next try starts within 8 mm of where the failed one ended. It is nearer
     to the start dot than to that end: a new try, judged on its own (here 1 mm beside the line)."""
@@ -103,6 +135,31 @@ def test_the_stroke_goes_on_within_8_mm_of_where_it_stopped(board):
         assert log[2]['ok'] and log[2]['pens'] == 1 and not log[2]['miss'], (lvl, log)
 
 # ================= side effects: what counted before still counts =================
+def pieces(s, cuts, gap):
+    """the stroke lifted at the shares `cuts` of its length; after each lift `gap` units are missing"""
+    L = plen(s); out, a = [], 0
+    for c in cuts: out.append(part(s, a, c * L)); a = c * L + gap
+    return [p for p in out + [part(s, a, L)] if p]
+
+def test_a_broken_stroke_is_accepted_as_before(board):
+    """Every stroke of a–z and of the shapes, at dots (the stricter level), lifted once in the middle (nothing missing, 2 mm missing)
+    or twice (at one and at two thirds, 3 mm missing each time), and the round part of a d g q lifted at 65 % with 2 mm
+    missing (#181): the letter is accepted without ✗, as before #183. Each piece alone has no effect and starts to fade;
+    the next one goes on with it.
+    Known, the one case that counted before and does not now (measured over every glyph and stroke, 2,538 cases per
+    size): the e lifted at about two thirds with a gap. There its curve passes its own start dot, so the next pen-down
+    is nearer to the start dot than to where the finger lifted: a new try by the rule, and the rest alone is no e."""
+    cases = [('once', (.5,), 0), ('once 2 mm', (.5,), 2), ('twice 3 mm', (1 / 3, 2 / 3), 3)]
+    bad = []
+    for g, lvl in [(g, 2) for g in LOWER] + [('e', 1), ('a', 1)]:
+        i = board.info(g, lvl); f = fine(i['m'])
+        for k, s in enumerate(f):
+            if len(s) < 2: continue
+            for name, cuts, gap in cases + ([('at 65 %', (.65,), 2)] if k == 0 and g in 'adgq' else []):
+                r = board.trace(g, lvl, [p for n, t in enumerate(f) for p in (pieces(t, cuts, gap * i['mm']) if n == k else [t])])[-1]
+                if not r['ok'] or r['miss']: bad.append((g, lvl, k, name))
+    assert {(g, k, name) for g, lvl, k, name in bad} <= {('e', 0, 'twice 3 mm')}, bad
+
 def wriggly(s, r):
     """the stroke in one pen-down by a slow finger: at a quarter, the middle and three quarters it stops and wriggles
     within r units around the place (fixed directions)"""
