@@ -424,6 +424,11 @@ MD/                  Philipp's private notes, git-ignored
   (tile “optional”, `stageOpt()`, open, never required: the frontier and ▶ start at C). A stage tile is open when the first
   lesson of the stage is open (`stageOpen()` → `unlocked()`; H also with “Our own words”); a closed tile is dimmed, keeps its
   symbol, shows a small 🔒 in the lower right corner and cannot be tapped.
+  **Stage B shows its progress without digits** (#201, decided by Philipp in #134; the tile's “12/81” cannot be read by a
+  child who reads no digits yet): between the heading and the path a row of the 27 letters of `LIT_SEQ` in the handwriting
+  font (`litRow()`, only on stage B); a letter whose letter lesson is passed looks like a finished node, the others pale
+  like a locked one and do nothing; a tap on a learnt letter says its sound (`lsound()`, none → silent) and never opens a
+  lesson. Nothing is stored; it is a picture, not a reading task (the pale letters are not asked).
 - **Profile animals** (issue #35). 24 emoji animals (`AVS`, all familiar in Boro); a new child picks one no one has.
   When all 24 are taken, the “+” screen shows every animal again with a coloured ring (`freeAvs()`): the profile gets
   `p.ring` (1, 2, …; colours `RINGS` from `design/tokens.json`, repeating after 4), drawn by `avH(p)` wherever the animal

@@ -102,6 +102,10 @@ function ownUnit() { const ids = TOPICS.own.ids; return ids.length ? {id: 'H_own
    ways in work as for lessons. Stage H is open with "Our own words". A stage before the child's start is optional (B2 for Anyalo somo). */
 const stageOpen = (p, id) => (id === 'H' && !!ownUnit()) || (firstIdx(id) >= 0 && unlocked(p, PATH[firstIdx(id)]));
 const stageOpt = (p, id) => id !== 'H' && firstIdx(id) < firstIdx(p.start || 'A');
+/* stage B (#201): the 27 letters, learnt (letter lesson passed) like a finished node, the others pale; a tap says the sound */
+const litRow = p => `<div class="lrow" role="group" aria-label="Letters learnt">${LIT_SEQ.map((l, i) => passed(p, PATH.find(u => u.kind === 'LT' && u.l === l))
+  ? `<button class="lc ok" aria-label="${esc(l)}" onclick="litSay(${i})">${H(l)}</button>` : `<span class="lc">${H(l)}</span>`).join('')}</div>`;
+function litSay(i) { const it = lsound(LIT_SEQ[i]); stopSound(); if (canLuo(it)) sayLuo(it); }
 VIEWS.home = app => {
   const p = P(); if (!p) return go('who');
   const fr = frontier(p), sts = stagesFor(p), stage = ctx.stage || PATH[fr].stage, st = sts.find(s => s.id === stage) || sts[0];
@@ -112,6 +116,7 @@ VIEWS.home = app => {
       return `<button data-st="${s.id}" class="${on ? 'on' : ''}${open ? '' : ' lock'}" ${open ? `onclick="go('home',{stage:'${s.id}'})"` : 'disabled'}><span>${s.e}</span><small>${d}/${us.length}</small>${stageOpt(p, s.id) ? '<small class="stopt">optional</small>' : ''}${open ? '' : '<i class="lk">🔒</i>'}</button>`; }).join('')}</div>
     <div class="sthead"><h2>${st.e} ${TT(st.en, st.luo)}</h2>
       ${due ? `<div class="day"><button class="due" onclick="startReview()">🔁 ${due}<small>to review</small></button></div>` : ''}</div>
+    ${st.id === 'B' ? litRow(p) : ''}
     <div class="path">${units.map((u, n) => { const open = u.idx < 0 || unlocked(p, u), s = p.stars[u.id] || 0, now = u.idx === fr;
       const ok = u.idx < 0 ? s > 0 : passed(p, u);
       return `<button class="node z${n % 4} ${open ? '' : 'lock'} ${ok ? 'done' : s ? 'again' : ''} ${now ? 'now' : ''}" ${open ? `onclick="openUnit('${u.id}')"` : 'disabled'} ${now ? 'id="nownode"' : ''}>

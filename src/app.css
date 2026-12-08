@@ -52,6 +52,9 @@ h2 .insb{font-size:22px;vertical-align:middle;margin:0 0 0 6px}
 .ne{grid-row:1/3;width:84px;height:84px;border-radius:50%;background:#fff;border:5px solid var(--line);display:grid;place-items:center;font-size:42px;box-shadow:0 5px 0 var(--line)}
 .ne.txt{font-size:26px;font-weight:800;color:var(--green-d)}.nl{font-weight:700;font-size:17px;line-height:1.15;align-self:end}.ns{font-size:15px;letter-spacing:1px;align-self:start;color:#c9bfa5}
 .node.done .ne{border-color:var(--ok);background:#e4f4e9}.node.now .ne{border-color:var(--sun);animation:pulse 1.4s infinite}.node.lock{opacity:.45}.node.lock .ne{background:#eee4cc}
+/* #201 */
+.lrow{display:flex;flex-wrap:wrap;justify-content:center;gap:3px;margin:6px 0 2px}.lc{min-width:24px;height:34px;padding:0 2px;border-radius:10px;border:2px solid var(--line);background:#eee4cc;opacity:.45;display:grid;place-items:center;font-size:20px;line-height:1;color:var(--green-d)}
+.lc.ok{opacity:1;border-color:var(--ok);background:#e4f4e9}
 @keyframes pulse{50%{box-shadow:0 0 0 12px rgba(247,156,52,.25)}}
 /* lesson */
 .sx{min-height:100vh;display:flex;flex-direction:column;max-width:760px;margin:0 auto;padding:10px 14px 20px}
