@@ -246,6 +246,16 @@ function pickSt(ex) {
   const [a, b] = resolveMode(ex), sh = ex.la && ex.it.kind === 'w' && sharedPics(), keep = ex.only ? () => false : sh ? (b === 'p' ? x => kidPic(x, sh) : () => false) : null;   // only: choices only from the pool (#160)
   return ex.st = {a, b, opts: options(ex.it, a, b, ex.pool, ex.n, keep), sel: -1};
 }
+/* #213: the Dholuo a learner of English reads to tap its picture (a stage-B reading task, pk(…, 1): letter lessons, reviews,
+   booklets, the review 🔁, the reading check) is big and in the handwriting style, dark: a word as big as fits on one line
+   (lg, then the size of the key word 34 px, then md), a line with spaces md and wrapping, as on a writing screen. */
+const READ_SZ = ['lg', 'kw', 'md'];
+const readH = s => `<div class="rdw">${H(s, /\s/.test(s.trim()) ? 'md ln' : 'lg')}</div>`;
+function readFit(el) {
+  const w = el.querySelector('.rdw .hand'); if (!w || w.classList.contains('ln')) return;
+  for (let i = 1; i < READ_SZ.length && w.offsetWidth > w.parentNode.clientWidth; i++) w.className = 'hand ' + READ_SZ[i];
+  if (w.offsetWidth > w.parentNode.clientWidth) w.classList.add('ln');   // still too wide (none today): it wraps
+}
 function sayPrompt(ex) {
   const it = ex.it, a = ex.st.a;
   if (ex.mode === 'a>l') return sayAbc(it);
@@ -264,15 +274,16 @@ const EX = {
     if (both) sayBoth(it); else sayT(it);
   },
   pick(ex, el) {
-    const st = pickSt(ex), it = ex.it, lock = st.sel >= 0, good = lock && val(st.opts[st.sel], st.b) === val(it, st.b);
+    const st = pickSt(ex), it = ex.it, lock = st.sel >= 0, good = lock && val(st.opts[st.sel], st.b) === val(it, st.b), rd = st.a === 'n' && ex.la && dir() === 'en';   // Dholuo to read (#213)
     const prompt = st.a === 'a' || st.a === 'la' ? `<button class="bigspk" onclick="sayPrompt(cur())">🔊</button>` :
       st.a === 'p' ? picH(it, 'xl') : st.a === 'l' ? `<div class="glyph">${esc(it.letter)}</div>` :
-      `${it.picOk && st.b !== 'p' && it.kind === 'w' ? picH(it, 'md') : ''}<div class="${st.a === 't' ? 'tt' : 'nt big'}">${esc(val(it, st.a))}</div>${st.a === 't' && canT(it) ? `<button class="spk${ghostIf(ex.silent && !lock)}" onclick="sayT(I2())">🔊</button>` : ''}`;
+      `${it.picOk && st.b !== 'p' && it.kind === 'w' ? picH(it, 'md') : ''}${rd ? readH(val(it, 'n')) : `<div class="${st.a === 't' ? 'tt' : 'nt big'}">${esc(val(it, st.a))}</div>`}${st.a === 't' && canT(it) ? `<button class="spk${ghostIf(ex.silent && !lock)}" onclick="sayT(I2())">🔊</button>` : ''}`;
     el.innerHTML = `<div class="card prompt">${pen(it)}${prompt}</div>
       <div class="opts ${st.b === 'p' || st.b === 'l' ? 'pics' : ''} n${st.opts.length}">${st.opts.map((o, i) => {
         let c = 'opt'; if (lock) { if (val(o, st.b) === val(it, st.b)) c += ' good'; else if (i === st.sel) c += ' bad'; }
         return `<button class="${c}" onclick="X.pick(${i})">${st.b === 'p' ? picH(o) : st.b === 'l' ? `<span class="lt">${esc(o.letter)}</span>` : esc(val(o, st.b))}</button>`; }).join('')}</div>
       ${ansArea(lock, good, `${it.picOk ? emo(it.pic, it) + ' ' : ''}<b>${esc(it.letter ? it.letter.toUpperCase() + ' · ' + it.en : tText(it) || luoOf(it))}</b>${nText(it) && tText(it) && !it.letter ? ' = ' + esc(nText(it)) : ''}`)}`;
+    if (rd) readFit(el);
     if (!lock && !ex.silent && (st.a === 'a' || st.a === 'la' || st.a === 't')) sayPrompt(ex);
   },
   q(ex, el) {

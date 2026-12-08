@@ -424,6 +424,11 @@ MD/                  Philipp's private notes, git-ignored
   Philipp): `pick` `n>p` (the word alone, silent until the answer, 3 pictures), then `meet`, then `arr`, so the child
   decodes instead of remembering. A wrong answer on this first reading (task flag `first`) costs no star: `exDone()` does
   not count it in `ses.graded`; it is still re-asked later in the lesson (the re-ask counts) and noted in `ses.miss`.
+  **The Dholuo to read is big** (#213, approved by Philipp, 8 Dec 2026, from #143 A1c; it was 26 px in `--clay`, the
+  smallest thing on the screen): wherever a learner of English reads Dholuo and taps its picture (`EX.pick` with `st.a`
+  `n` and `ex.la`: first readings, reading reviews, booklets, the review 🔁, the reading check) it is dark, in the
+  handwriting style (`readH()`): a word as big as fits on one line (`readFit()`: `lg`, 46 px on a phone, else 34 px,
+  else `md`), a line with spaces `md` and wrapping, as on a writing screen. Learners of Dholuo keep their prompt.
 - **Picture-based checks work without audio.** Children know the Dholuo names of pictures, so first-sound and
   read-and-choose-the-picture tasks work even before recordings exist.
 - **Only clear pictures where a child reads or hears a first sound and taps a picture** (issue #25). `kidPic(it)` in
