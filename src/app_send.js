@@ -282,8 +282,9 @@ function revAnswer(kind, arg) {
   if (kind === 'fwd') item.opts.forEach(o => S.rev.ans[o.c] = {a: 'fwd', at});   // 🚩 Not OK: every suggestion of the item goes to the admin (#148)
   if (kind === 'issue') S.rev.ans[item.opts[0].c] = {a: 'issue', v: String(arg || '').trim().slice(0, 1000), at};
   if (kind === 'none' && item.kind === 'audio' && item.lang !== 'admin') revDropOwn(item);   // #176: her own rejected clip leaves the device
-  if (kind === 'fwd' || kind === 'issue') toast(kind === 'fwd' ? '🚩 Goes to the admin with your next “Send”' : '🐙 Becomes an issue with your next “Send”');
-  save(); ctx.fix = false; ctx.iss = false; ctx.open = null; stopSound(); render();
+  save(); if (SAVEFAIL) savedToast();      // #154: an answer that could not be stored says so
+  else if (kind === 'fwd' || kind === 'issue') toast(kind === 'fwd' ? '🚩 Goes to the admin with your next “Send”' : '🐙 Becomes an issue with your next “Send”');
+  ctx.fix = false; ctx.iss = false; ctx.open = null; stopSound(); render();
 }
 /* A super-helper's own flagged recording (#78) comes back in her list (#176). An option is this device's own recording when
    the recording stored here for that entry and language has the same time stamp (names do not help: senders show as
