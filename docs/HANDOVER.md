@@ -110,15 +110,17 @@ MD/                  Philipp's private notes, git-ignored
   in app.css) the prompt card (big 🔊 96 px, big letter 80 px, prompt pictures), the paddings of the cards, the gaps and
   the feedback line get smaller; the pictures on the cards keep 64 px and every card stays at least 56 px high. Two
   pictures in one card (plurals 🐄🐄) stay on one line at every height (`:has(.emo+.emo)`, at most 64 px; at 360 px they
-  took two lines and the card grew by 73 px). Where it still cannot fit (today: an English sentence → Dholuo, stage C on,
-  at 560 px), a wrong tap brings ▶ into view (`goInView()`, app_session.js, also used by `introDone()`); a right tap
-  never scrolls. From 700 px on nothing changes.
+  took two lines and the card grew by 73 px). Where it still cannot fit (today: a word with its picture, phrases and
+  sentences in both directions, `t>n` and `n>t`, stage C on, at 560 and 568 px, a few at 616), a wrong tap brings ▶
+  into view (`goInView()`, app_session.js, also used by `introDone()`); a right tap never scrolls, and the next task
+  opens at the top of the page again (`sesView()`). The one-line plural card needs `:has()` (Chrome 105+; older: two
+  lines and the scroll). From 700 px on nothing changes.
   **The booklet page** (`EX.book`, #211, decided by the coordination, 8 Dec 2026): its ▶ (`.go.bk`) is `position: sticky`
   at the lower edge of the window while the lines scroll under it; at the end of the page it stands below the last line,
   so every line can be scrolled free. Where the page fits, it keeps its place under the lines. Sticky needs a body that
   is no scroll container: `overflow-x: hidden` on `body` made it one (so the older rule `.sx .go {position: sticky}` never
-  had an effect); in lessons `body.full` has `overflow-x: clip` (cuts the same, Chrome 90+). Only the booklet's ▶ is
-  sticky: elsewhere it would cover a tracing board (#195).
+  had an effect); in lessons `body.full` has `overflow-x: clip` (cuts the same, Chrome 90+; on an older Chrome the booklet's ▶
+  stays below the window as before). Only the booklet's ▶ is sticky: elsewhere it would cover a tracing board (#195).
 - **Handwriting.** `data_hand.js` strokes (coordinates: 0 top line, 50 middle, 100 base, 150 descender) feed both
   `tools/make_font.py` (font) and `writer()` in app_write.js (tracing). Levels: 0 demo, 1 guided (start dot, arrows,
   stroke order, direction check), 2 dots, 3 free on four lines (shape + position checked), `copy` (self-compare).

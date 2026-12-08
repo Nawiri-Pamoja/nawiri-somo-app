@@ -184,7 +184,7 @@ function insList(ex) {          // [[item, languages]] that can be played for th
 function insSay() { const l = insList(cur()); if (!l.length) return; stopSound(); insPlay(l); }
 function sesView(app) {
   const ex = ses.q[ses.i], ins = insList(ex), key = ex.t === 'part' ? 'part:' + ex.name : insKey(ex), hint = tone(HINT[ex.t] || '');
-  if (ses.ti !== ses.i) { ses.ti = ses.i; ses.t0 = Date.now(); }
+  if (ses.ti !== ses.i) { ses.ti = ses.i; ses.t0 = Date.now(); window.scrollTo(0, 0); }   // a new task opens at the top (#211: after ▶ was scrolled into view the next one opened with its question cut off)
   app.innerHTML = `<div class="sx"><div class="sxtop"><button class="x" onclick="quitSession()" aria-label="Stop">✕</button>
     <div class="bar">${ses.chk && ses.partEnd ? `<i class="tick" style="animation-duration:${Math.max(0, (ses.partEnd - Date.now()) / 1000)}s"></i>` : `<i style="width:${Math.round(100 * ses.i / ses.q.length)}%"></i>`}</div>${ins.length ? `<button class="hint" onclick="insSay()" aria-label="What to do">${hint}</button>` : `<span class="hint">${hint}</span>`}${ses.chk ? '' : '<button class="km" onclick="kmOpen()" aria-label="Helpers">✎ Jokony</button>'}</div>
     <div id="exb" class="exb"></div></div>`;

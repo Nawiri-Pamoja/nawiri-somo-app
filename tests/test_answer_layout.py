@@ -98,6 +98,20 @@ def test_where_it_cannot_fit_a_wrong_tap_brings_next_into_view(small):
     small.wait_for_function("() => { const b = document.querySelector('#exb button.go'); return b && b.getBoundingClientRect().bottom <= innerHeight && b.getBoundingClientRect().top >= 0; }", timeout=5000)
     assert small.evaluate(page_boxes) == before
 
+def test_the_next_task_opens_at_the_top(small):
+    """After ▶ had to be scrolled into view, the next task opens at the top of the page again: its ✕, the progress bar and
+       the first line of the question are in the window (before: the page stayed scrolled, the question was cut off)."""
+    small.evaluate("() => { ctx = {av: '🦁'}; if (!P()) mkP('en', 'A'); ses = null; startSession(PATH[0], [pk(I('ani_dog'), 't>n'), pk(I('ani_dog'), 't>n')]); window.scrollTo(0, 0); }")
+    small.wait_for_function(READY)
+    small.locator('#exb .opt').nth(small.evaluate("() => cur().st.opts.findIndex(o => o.id !== 'ani_dog')")).click()
+    small.wait_for_function("() => { const b = document.querySelector('#exb button.go'); return b && b.getBoundingClientRect().bottom <= innerHeight; }", timeout=5000)
+    small.wait_for_timeout(700)                                                        # the smooth scroll has ended
+    scrolled = small.evaluate("() => scrollY")
+    if small.size[1] <= 568: assert scrolled > 0, small.size                          # this is the case the test is about
+    small.locator('#exb button.go').click(); small.wait_for_timeout(300)
+    assert small.evaluate("() => ses.i") == 1
+    assert small.evaluate("() => [scrollY, document.querySelector('.sxtop .x').getBoundingClientRect().top >= 0]") == [0, True]
+
 def test_a_right_tap_scrolls_nothing(small):
     ex = """{ex: pk(I('ani_dog'), 't>n'), bad: r => cur().st.opts.findIndex(o => (o.id === 'ani_dog') === r)}"""
     opened(small, ex)
