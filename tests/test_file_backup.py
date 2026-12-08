@@ -82,7 +82,7 @@ def test_not_sent_yet_then_file_instead(browser, served):
     keep(pg, 'syl_ma', 'syl_mo', 'syl_mi')
     fail['n'] = 1; pg.evaluate("()=>sendAll()")
     pg.wait_for_function("()=>(($('modal')||{}).innerText||'').includes('Not sent yet')", timeout=10000)
-    pg.click('#modal >> text=💾 Save as a file instead'); pg.wait_for_timeout(400)
+    pg.click('#modal >> text=💾 Save a backup file'); pg.wait_for_timeout(400)
     assert pg.evaluate("()=>files.length") == 1 and sent == []
     assert '(3 new)' in new_count(pg)
     send(pg); assert sorted(sent[-1]['audio']) == THREE                # the next send still sends everything
