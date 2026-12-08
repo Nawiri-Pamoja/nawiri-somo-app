@@ -50,6 +50,7 @@ function rightWay(model, ink, tol) {           // did the child start at the sta
 /* ---------- the writing board ---------- */
 const TOL = 15, END_PX = 31.5;   // END_PX (#180): a stroke's ends may be missed by 5 mm on the screen (Android: 160 CSS px per inch)
 const TAP_PX = 19;               // #181: ink shorter than 3 mm on the screen is a tap, not a stroke
+const FADE_MS = 1000, CONT_PX = 50;   // #183: ink without effect fades in a second; a pen-down within 8 mm of its end goes on with it
 function writer(box, ex, done) {
   const L = ex.shape ? hwLayout(ex.shape) : hwLayout(ex.text), lvl = ex.lvl, free = lvl === 3 || lvl === 'copy';
   const strokes = L.strokes.map(s => resample(s, 3));
@@ -83,7 +84,10 @@ function writer(box, ex, done) {
       if (lvl === 1) { line(s, 24, '#fde2b8'); arrows(s); }
       dot(s[0], 8.5, '#138a40'); g.fillStyle = '#fff'; g.font = 'bold 11px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(st.cur + 1), s[0][0], s[0][1] + .5); }
     if (!clean) { st.done.forEach(s => line(s, HW_SW, '#138a40'));
-      st.ink.forEach(s => line(s, HW_SW, st.ok ? '#138a40' : '#24508f')); }
+      // #183: ink without effect fades; while the finger is down again it is shown fully (the stroke goes on) or not at all
+      g.globalAlpha = !st.fade ? 1 : live ? +goesOn(live[0]) : Math.max(0, 1 - (performance.now() - st.fade) / FADE_MS);
+      if (g.globalAlpha) st.ink.forEach(s => line(s, HW_SW, st.ok ? '#138a40' : '#24508f'));
+      g.globalAlpha = 1; }
     if (live) line(live, HW_SW, '#24508f');
     if (extra) extra();
   }
@@ -97,6 +101,24 @@ function writer(box, ex, done) {
     anim = requestAnimationFrame(step);
   }
   const P = e => { const r = cv.getBoundingClientRect(); return [x0 + (e.clientX - r.left) / sc, y0 + (e.clientY - r.top) / sc]; };
+  /* #183: a traced stroke that did not count (no stroke accepted, no ✗) stayed on the board in blue, was judged together
+     with the next try and turned green with it: two or three lines side by side shown as a correct letter. Now the ink
+     of a pen-up that changed nothing fades out in a second (`st.fade` = when it began; no symbol, no sound) and is
+     dropped when the next pen-down is lifted: the new try is judged on its own. Exception, a broken stroke goes on: a
+     pen-down that starts within 8 mm on the screen of where the last one ended, and nearer to that end than to the start
+     dot of the stroke that is due, keeps the old ink (shown fully again) and both pieces count together as before. The
+     second condition is for round strokes (o, the round part of a d g q, 0, 8): a new try starts where the failed one
+     ended. Decided from where the pointer that draws came down (`live[0]`, #181: the pen can change hands), so it is
+     settled at the pen-up and only shown before. Only while tracing: at the free level and in "copy" the child writes
+     several strokes before ✓. */
+  function goesOn(p) { const l = st.ink[st.ink.length - 1], s = strokes[st.cur]; if (!l || !s) return false;
+    const e = l[l.length - 1], d = Math.hypot(p[0] - e[0], p[1] - e[1]);
+    return d <= CONT_PX / sc && d < Math.hypot(p[0] - s[0][0], p[1] - s[0][1]); }
+  let fadeN = 0;
+  function fadeRun() { const n = ++fadeN;   // repaints while the ink fades; a replay paints by itself, a finger that is down too
+    const step = () => { if (n !== fadeN || !st.fade || live || !cv.isConnected) return; const more = performance.now() - st.fade < FADE_MS;
+      if (!anim) paint(); if (more) requestAnimationFrame(step); };
+    requestAnimationFrame(step); }
   /* #181: one finger draws. The pointer that came down holds the pen (`pid`) until it lifts; a second finger or the palm
      is ignored meanwhile (before, every pointer started a new stroke and the ink jumped between them). A pointer that has
      not moved 3 mm from where it came down may be a hand lying on the board: a new pointer takes the pen from it, the old
@@ -114,6 +136,7 @@ function writer(box, ex, done) {
       if (t === live) paint(); } });
   const up = e => { if (!live) return; if (e.pointerId !== pid) { delete rest[e.pointerId]; return; }
     const s = resample(live, 2), was = [st.cur, st.miss], stopped = cut, tap = !free && strokes[st.cur].length > 1 && plen(live) < TAP_PX / sc;
+    if (!free && st.fade) { if (!goesOn(live[0])) st.ink = []; st.fade = 0; }           // #183: a new try is judged on its own, a broken stroke goes on
     live = null; pid = null; rest = {}; cut = false; if (tap) s.tap = 1; st.ink.push(s); check();
     if (!tap) st.taps = 0;                                                                // a stroke: the child is drawing
     if (!free && !st.ok && st.cur === was[0] && st.miss === was[1]) {                     // nothing happened
@@ -122,7 +145,8 @@ function writer(box, ex, done) {
          miss, the taps' ink goes), not ▶. ▶ comes with the second such replay, so a child who goes on tapping is never
          stuck. A tap that stopped a running replay is not counted. Only while a line is due: a dot is made with a tap. */
       else if (!stopped && (st.taps = (st.taps || 0) + 1) >= 3) { st.taps = 0; st.ink = st.ink.filter(q => !q.tap); demo(st.cur, st.cur + 1);
-        if ((st.reps = (st.reps || 0) + 1) >= 2) showNext(); } }
+        if ((st.reps = (st.reps || 0) + 1) >= 2) showNext(); }
+      if (st.ink.length) { st.fade = performance.now(); fadeRun(); } }                    // #183: the ink that changed nothing fades
     paint(); };
   cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); cv._replay = () => !!anim;
   function finish(ok) { st.ok = true; paint(); beep(true); setTimeout(() => { if (cv.isConnected) done(ok); }, 700); }
@@ -201,7 +225,7 @@ function writer(box, ex, done) {
   function showCheck() { const b = box.parentNode && box.parentNode.querySelector('.wchk'); if (b) b.style.visibility = st.ink.length && !st.ok ? 'visible' : 'hidden'; }
   const api = {
     demo: () => { if (st.ok) return; if (free) { st.overlay = true; demo(0, strokes.length, () => { st.overlay = false; paint(); }, true); } else demo(0, strokes.length, null, true); },
-    clear: () => { if (st.ok) return; cancelAnimationFrame(anim); anim = null; st.ink = []; st.done = []; st.cur = 0; paint(); showCheck(); },
+    clear: () => { if (st.ok) return; cancelAnimationFrame(anim); anim = null; st.ink = []; st.done = []; st.cur = 0; st.fade = 0; paint(); showCheck(); },
     check: () => {
       if (!st.ink.length || st.ok) return;
       if (lvl === 'copy') { st.overlay = true; paint(); finish(true); return; }
@@ -212,7 +236,7 @@ function writer(box, ex, done) {
       setTimeout(() => { if (!cv.isConnected || st.ok) return; st.ink = []; demo(0, strokes.length, () => { st.overlay = false; paint(); showCheck(); }); }, 900);
     }
   };
-  paint(); showCheck();
+  paint(); showCheck(); if (st.fade) fadeRun();   // #183: drawn again (another copy saved, quick edit) while ink fades
   if (lvl === 0) setTimeout(() => cv.isConnected && demo(0, strokes.length), 300);
   else if (lvl === 1 && !st.ink.length && !st.done.length && !ex.noDemo) setTimeout(() => cv.isConnected && demo(0, strokes.length), 250);
   return api;
