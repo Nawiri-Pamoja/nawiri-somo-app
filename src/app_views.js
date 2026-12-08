@@ -754,10 +754,13 @@ VIEWS.recorder = app => {
   const P = sc === 'plan' ? planBlocks() : null, blk = P ? Math.min(Math.max(+ctx.blk || 0, 0), P.B.length - 1) : -1;
   const pool = P ? P.B[blk].items : recPool(sc, lang), done = P ? planDone(P)[blk] : pool.filter(it => hasAudio(it.id, lang)).length;
   /* "Recorded (N)" (#193): in "Sounds" and "Instructions" (the dictionary has neither) a switch lists the entries of the
-     list that have a recording on this device (`ctx.rd`), to listen, record again, 🗑 or ✎. Without it: as before. */
-  const mine = !P && RDSC.includes(sc) ? pool.filter(it => haveLocal.has(it.id + '|' + lang)) : [], rd = !!ctx.rd && !P && RDSC.includes(sc);
+     list that have a voice (`ctx.rd`), to listen, record again, 🗑 or ✎. Without it: as before. N counts what "Recorded
+     here" counts (`hasAudio()`: on this device or published), so an entry whose take is published but no longer on this
+     device (🗑 after a send, another device, cleared browser data) can still be reached. The switch has its own line
+     from the start (pale and not a button at 0), so the main button below never moves when recordings come. */
+  const inRd = !P && RDSC.includes(sc), mine = inRd ? pool.filter(it => hasAudio(it.id, lang)) : [], rd = !!ctx.rd && inRd;
   if (!ctx.list) { ctx.list = rd ? mine : pool.filter(it => !hasAudio(it.id, lang)); ctx.i = rd ? -1 : 0; }
-  const rdSw = mine.length || rd ? `<button class="chip ${rd ? 'on' : ''}" onclick="go('recorder',{lang:'${lang}',sc:'${sc}'${rd ? '' : ',rd:1'}})">Recorded (${mine.length})</button>` : '';
+  const rdSw = !inRd ? '' : mine.length || rd ? `<button class="chip ${rd ? 'on' : ''}" onclick="go('recorder',{lang:'${lang}',sc:'${sc}'${rd ? '' : ',rd:1'}})">Recorded (${mine.length})</button>` : `<span class="chip off">Recorded (0)</span>`;
   const L = ctx.list, chips = scopes + (P ? `<p class="note ptop"><b>Block ${blk + 1} · ${P.B[blk].e} ${esc(P.B[blk].en)} · ${done} / ${pool.length}</b>${planBar(done, pool.length)}</p>`
     : `<div class="recd"><p class="note">Recorded here: <b>${done}</b> of ${pool.length}</p>${rdSw}</div>`);
   if (rd && (ctx.i < 0 || ctx.i >= L.length)) { ctx.i = -1;   // the list of what is recorded here: tap one

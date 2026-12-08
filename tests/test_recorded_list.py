@@ -98,13 +98,13 @@ def test_no_switch_without_recordings_and_fits_320(browser, served):
     c, pg, sent, fail = start(browser, served)
     try:
         pg.set_viewport_size({'width': 320, 'height': 568})
-        for sc in ('syl', 'ins'):
-            rec_view(pg, sc); assert switch(pg) == []
+        for sc in ('syl', 'ins'):                                             # nothing recorded: pale, not a button (its line is there from the start)
+            rec_view(pg, sc); assert switch(pg) == [['Recorded (0)', False]] and pg.locator('#app .recd button').count() == 0
         keep(pg, 'syl_ma', 'ani_dog')
         rec_view(pg, 'w'); assert switch(pg) == []                            # the other lists have the dictionary
         pg.evaluate("()=>go('recorder',{lang:'luo',sc:'plan',blk:0})"); pg.wait_for_timeout(200)
         assert switch(pg) == []                                               # the plan's blocks are as before
-        rec_view(pg, 'ins'); assert switch(pg) == []                          # nothing recorded among the instructions
+        rec_view(pg, 'ins'); assert switch(pg) == [['Recorded (0)', False]]   # nothing recorded among the instructions
         rec_view(pg, 'syl'); assert switch(pg) == [['Recorded (1)', False]]; fits(pg, 320)
         pg.locator('#app .recd .chip').click(); pg.wait_for_timeout(200); fits(pg, 320)
         pg.locator('#app .rdl .chip').click(); pg.wait_for_timeout(200); fits(pg, 320)
@@ -113,7 +113,42 @@ def test_no_switch_without_recordings_and_fits_320(browser, served):
         pg.locator('#app .recnav button', has_text='Next ›').click(); pg.wait_for_timeout(200)
         assert listed(pg) == [pg.evaluate("()=>I('syl_ma').luo")]               # the list keeps what was there when it opened
         pg.locator('#app .recd .chip').click(); pg.wait_for_timeout(200)
-        assert switch(pg) == []
+        assert switch(pg) == [['Recorded (0)', False]] and pg.locator('#app .recd button').count() == 0
+        assert pg.errors == [], pg.errors
+    finally: c.close()
+
+def test_the_main_button_keeps_its_place_when_recordings_come(browser, served):
+    # one main button in one place (#177): the switch must not push it down after the first or the tenth kept sound
+    c, pg, sent, fail = start(browser, served)
+    try:
+        for w in (360, 320):
+            pg.set_viewport_size({'width': w, 'height': 740})
+            pg.evaluate("async()=>{for(const k of await DB.keys()) await DB.del(k); haveLocal.clear(); RECS=null}")
+            rec_view(pg, 'syl'); _, b0 = main(pg)
+            ids = pg.evaluate("()=>KIND.syl.slice(0,12).map(i=>i.id)")
+            keep(pg, *ids[:3]); rec_view(pg, 'syl'); assert switch(pg) == [['Recorded (3)', False]]; _, b3 = main(pg)
+            keep(pg, *ids[3:]); rec_view(pg, 'syl'); assert switch(pg) == [['Recorded (12)', False]]; _, b12 = main(pg)
+            assert b0['y'] == b3['y'] == b12['y'] and b0['x'] == b3['x'] == b12['x'], (w, b0, b3, b12)
+            fits(pg, w)
+    finally: c.close()
+
+def test_a_published_take_that_is_not_on_this_device_is_in_the_list(browser, served):
+    # 🗑 after a send, another device, cleared browser data: the voice children hear can still be reached and recorded again
+    c, pg, sent, fail = start(browser, served)
+    try:
+        keep(pg, 'syl_ma')
+        pg.evaluate("()=>{hosted.luo.syl_ma='x';hosted.luo.syl_mo='x'}")          # both published; only syl_ma is on this device
+        rec_view(pg, 'syl'); assert switch(pg) == [['Recorded (2)', False]]
+        assert 'Recorded here: 2 of' in pg.inner_text('#app .recd .note')         # the two numbers count the same
+        pg.locator('#app .recd .chip').click(); pg.wait_for_timeout(200)
+        assert listed(pg) == pg.evaluate("()=>['syl_ma','syl_mo'].map(i=>I(i).luo)")
+        pg.locator('#app .rdl .chip').first.click(); pg.wait_for_timeout(200)
+        pg.locator('#app .recsub button', has_text='🗑').click(); pg.wait_for_timeout(300)   # the device copy goes, the published voice stays
+        assert not pg.evaluate("()=>haveLocal.has('syl_ma|luo')") and main(pg)[0] == '● Record again'
+        rec_view(pg, 'syl'); assert switch(pg) == [['Recorded (2)', False]]       # still reachable on the next visit
+        pg.locator('#app .recd .chip').click(); pg.wait_for_timeout(200)
+        pg.locator('#app .rdl .chip').nth(1).click(); pg.wait_for_timeout(200)     # the one that never was on this device
+        assert main(pg)[0] == '● Record again' and pg.locator('#app .recsub button', has_text='🗑').count() == 0
         assert pg.errors == [], pg.errors
     finally: c.close()
 
