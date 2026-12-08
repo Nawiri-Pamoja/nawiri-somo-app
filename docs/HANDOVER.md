@@ -303,7 +303,8 @@ MD/                  Philipp's private notes, git-ignored
   overwrote the other's answers and notes.
   The key is stored per device (`S.sup`), not per learner profile: children may learn on a super-helper's shared device.
   So on such a device the helper area opens only with a 4-digit PIN (`VIEWS.pin`, chosen right after the key is
-  verified; the key is not saved without it), 5 wrong tries → 1 minute wait, helper mode closes after 10 minutes
+  verified; the key is not saved without it), 5 wrong tries → 1 minute wait (a lock that ends more than a minute from
+  now came from a clock that jumped back and counts as none, `pinLocked()`, #152: offline the key link cannot help), helper mode closes after 10 minutes
   without a touch (`helperIdle`) and whenever the learner changes (`go('who')`, `pickP` → `lockHelper()`, on every
   device), and “Send” on a super-helper device asks for the PIN again right before sending (`sendPin`, issue #49:
   a child must not send live changes after the PIN was entered). Forgotten PIN: open the key link again. The PIN only keeps children out; the key
@@ -460,6 +461,8 @@ MD/                  Philipp's private notes, git-ignored
   the helper area has “‹ Helpers” (`tests/test_header_adults.py` checks every screen).
 - **Spaced repetition** for words and letters: box 0–6, intervals 0/1/2/4/8/16/32 days, right → up, wrong → down.
   A review takes the most overdue first (#159, `reviewPick()`: oldest date `p.prog[id].d`, then the lower box; ties in random order), not a random pick: with more than 12 due, a random pick let some items wait far longer than 32 days.
+  A date more than 32 days ahead (the largest interval: the clock was ahead when it was set) counts as today for `dueItems()`
+  and the order of `reviewPick()` (`dueDay()`, #152); the stored date stays until the next answer sets a normal one.
 - **The review 🔁 only asks what the child can already do** (issue #20), never by the item alone. One rule,
   `reviewModes(p, it)` in app_session.js (`canDo(p)` says what the child can do): a learner of English before stage C
   (B2 not passed) gets hear → tap the picture (`a>p`) and, for words made of letters whose lesson it passed, the Dholuo

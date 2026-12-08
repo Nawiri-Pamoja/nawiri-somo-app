@@ -390,7 +390,10 @@ function countSkill(ex, ok) {
   p.skill = p.skill || {}; const r = p.skill[s] = p.skill[s] || {ok: 0, n: 0, last: ''};
   r.n++; if (ok) r.ok++; r.last = (r.last + (ok ? '1' : '0')).slice(-SKILL_LAST);
 }
-const dueItems = p =>Object.keys(p.prog).filter(id => ITEMS[id] && p.prog[id].d <= dayN()).map(I);
+/* the due day of an item (#152): a date more than 32 days ahead (the largest interval) came from a clock that was ahead
+   and counts as today, so the item is due and sorts with today's items; the stored date stays until the next grade() */
+function dueDay(p, id, t) { const d = p.prog[id].d; t = t === undefined ? dayN() : t; return d > t + IV[IV.length - 1] ? t : d; }
+const dueItems = p => { const t = dayN(); return Object.keys(p.prog).filter(id => ITEMS[id] && dueDay(p, id, t) <= t).map(I); };
 const mastered = p => Object.keys(p.prog).filter(id => ITEMS[id] && p.prog[id].b >= 3).length;
 /* Seeds 🌱 pay for effort, not for right answers (issue #63, decided in #39). All numbers in one place, to tune.
    lesson: every finished lesson (also 🔁 review) · first: extra the first time a lesson is finished ·
