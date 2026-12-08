@@ -7,7 +7,10 @@
    - notes for the admin (✎ in a lesson → "Something else", or "Feedback" in the helper area) → one issue each
    - "🐙 Make an issue" answers of an admin (a super-helper key with "admin") → an issue for that note,
      with the admin's comment
-   An issue is never made twice: each carries the note's id ("Somo note abc123…") and is looked up first.
+   - "🐙 Make an issue" answers of an admin on an edit, word or recording a super-helper passed on with 🚩 (#166)
+     → one issue per entry, label "passed-on" (quieter, not "feedback": not a helper's note, no "Your notes" state)
+   An issue is never made twice: each carries the note's id ("Somo note abc123…") or, for a passed-on entry, the id of
+   its oldest suggestion ("Somo passed-on abc123…") and is looked up first.
    Issues are public like the repository: the note's text, never a name (issue #149): "From: Helper N" (one number
    per device, merge_contributions.helper()), "From: a super-helper", and the admin's comment as "Admin".
 
@@ -36,6 +39,85 @@ def wanted(files, root=ROOT):
             if isinstance(x, dict) and x.get('a') == 'issue' and x.get('c') in notes:
                 out.append((notes[x['c']], M.txt(x.get('v'), 1000), 'Admin'))
     return out
+
+def passed_on(files, root=ROOT):
+    """One entry per passed-on edit, word or recording an admin answered "issue" in these files (#166): only while
+       that answer is the one that counts (merge_contributions.decide(): it came after a 🚩 of that language)."""
+    cands, decs, _, _ = M.read_all(root)
+    sugg = {cd['c']: cd for (kind, _), cs in cands.items() if kind != 'note' for cd in cs.values()}
+    asked = {}                                       # c -> (the admin's comment, its date)
+    for f in files:
+        try: d = json.load(open(f, encoding='utf-8-sig'))
+        except Exception: continue
+        r = d.get('role') if isinstance(d, dict) else None
+        if not (isinstance(r, dict) and 'admin' in (r.get('langs') or [])): continue
+        for x in d.get('decisions') or []:
+            if isinstance(x, dict) and x.get('a') == 'issue' and x.get('c') in sugg:
+                v, at = M.txt(x.get('v'), 1000), x.get('at') if isinstance(x.get('at'), int) else 0
+                if x['c'] not in asked or (v and not asked[x['c']][0]): asked[x['c']] = (v, at)
+    out = {}
+    for c, (v, at) in asked.items():
+        cd, dec = sugg[c], M.decide(sugg[c], decs)
+        if not dec or dec['a'] != 'issue': continue
+        e = out.setdefault((cd['kind'], cd['key']), {'kind': cd['kind'], 'key': cd['key'], 'lang': cd['lang'], 'cds': [], 'comment': '', 'at': 0, 'fwd': ''})
+        e['cds'].append(cd); e['comment'] = e['comment'] or v; e['at'] = max(e['at'], at)
+        fw = [h for h in (decs.get(c) or {}).get('hist') or [] if h['a'] == 'fwd' and cd['lang'] in h['langs']]
+        if fw and not e['fwd']: e['fwd'] = M.sh_role(cd['lang'], max(fw, key=lambda h: h['at'])['langs'])
+    for e in out.values(): e['cds'].sort(key=lambda cd: (cd['ts'], cd['c'])); e['id'] = e['cds'][0]['c']
+    return sorted(out.values(), key=lambda e: (e['kind'], e['key']))
+
+def english(root=ROOT):
+    """Entry id → English for words, phrases, sentences and instructions, as app_core.js makes the ids (best effort:
+       other ids, e.g. syllables, get none)."""
+    slug = lambda s: re.sub(r'[^a-z0-9]+', '-', s.lower()).strip('-')[:44]
+    res = {}
+    for f, const, en in (('data_words.js', 'WORD_BLOCKS', 1), ('data_talk.js', 'PHRASE_BLOCKS', 0), ('data_talk.js', 'SENT_BLOCKS', 0)):
+        try: src = open(os.path.join(root, 'src', f), encoding='utf-8').read()
+        except Exception: continue
+        m = re.search(r'^const %s = \[(.*?)^\];' % const, src, re.M | re.S)
+        for b in re.findall(r'`([^`]*)`', m.group(1) if m else ''):
+            lines = b.split('\n'); code = lines[0].split('|')[0]
+            for l in lines[1:]:
+                x = l.split('|')
+                if len(x) <= en or not x[en].strip(): continue
+                keep = next((v[1:] for v in x[3:] if v.startswith('#')), '') if en else ''
+                res.setdefault(keep or code + '_' + slug(x[en]), x[en])
+    try:
+        m = re.search(r'^const INS_LINES = `([^`]*)`', open(os.path.join(root, 'src', 'data_ins.js'), encoding='utf-8').read(), re.M)
+        for l in (m.group(1) if m else '').split('\n'):
+            x = l.split('|')
+            if len(x) > 2: res.setdefault('ins_' + x[0], x[2])
+    except Exception: pass
+    return res
+
+KINDS = {'edit': 'correction', 'word': 'new word', 'audio': 'recording'}
+LANGS = {'luo': 'Dholuo', 'en': 'English'}
+
+def day(ms):
+    try:
+        from datetime import datetime, timezone
+        return datetime.fromtimestamp(ms / 1000, timezone.utc).strftime('%Y-%m-%d') if ms else ''
+    except Exception: return ''
+
+def passed_issue(e, eng=None):
+    """Title and body of the issue for a passed-on entry (#166). No names: "Helper N", "the Dholuo super-helper"."""
+    code = lambda t: '`%s`' % str(t).replace('`', "'").replace('\n', ' ')    # untrusted text: no markdown, no @mentions
+    kind, cds = e['kind'], e['cds']
+    eid = e['key'].split('|')[0]
+    what = KINDS.get(kind, kind) + ' ' + (eid if kind != 'word' else cds[-1]['val'].get('en') or eid).replace('\n', ' ')[:80]
+    title = 'Passed on as not OK: ' + what + (' (%s)' % LANGS.get(e['lang'], e['lang']) if kind == 'audio' else '')
+    en = cds[-1]['val'].get('en') if kind == 'word' else (eng if eng is not None else english()).get(eid)
+    body = ['A %s was passed on to the admin as not OK in the Somo app, and the admin made this issue of it. It never goes live.' % KINDS.get(kind, kind), '']
+    body.append('- What: %s%s' % (KINDS.get(kind, kind), ' (%s)' % LANGS.get(e['lang'], e['lang']) if kind == 'audio' else ''))
+    body.append('- Entry: %s%s' % ('new word, no id yet' if kind == 'word' else code(eid), ' · English: ' + code(en) if en else ''))
+    for cd in cds:
+        s = ('a recording (not attached; it stays in the public `contributions/%s` file)' % cd['src'].replace(os.sep, '/')) if kind == 'audio' else 'Dholuo ' + code(cd['val'].get('luo', ''))
+        body.append('- Suggested: %s · from %s, %s' % (s, cd.get('who') or 'a helper', day(cd['ts']) or '?'))
+    body.append('- Passed on by: %s' % (e.get('fwd') or 'the super-helper'))
+    if e.get('at'): body.append('- Answered by the admin: %s' % day(e['at']))
+    body += ['', '**Admin:** %s' % (e.get('comment') or '(no comment)')]
+    body += ['', '<sub>Somo passed-on %s · %s:%s · answer here; the helper does not see GitHub.</sub>' % (e['id'], kind, code(e['key'])[1:-1])]
+    return title, '\n'.join(body)
 
 def issue(cd, comment, admin=''):
     v, when = cd['val'], ''
@@ -73,26 +155,34 @@ def closed(run=None):
     r = (run or gh)('issue', 'list', '--state', 'closed', '--label', 'feedback', '--limit', '1000', '--json', 'body,stateReason')
     return parse_closed(r.stdout) if r.returncode == 0 else {}
 
-def main(argv):
+def main(argv, root=ROOT):
     if '--closed' in argv:
         try: res = closed()
         except Exception: res = {}
         print(json.dumps(res, sort_keys=True)); return res
     dry = '--dry-run' in argv
     files = [f for f in argv if not f.startswith('--') and f.endswith(('.json', '.txt')) and os.path.exists(f)]
-    todo = wanted(files)
+    todo, seen = [], set()
+    for cd, comment, admin in wanted(files, root):
+        if cd['c'] not in seen: seen.add(cd['c']); todo.append(('feedback', 'Somo note ' + cd['c'], issue(cd, comment, admin)))
+    passed = passed_on(files, root)
+    eng = english(root) if passed else {}
+    for e in passed:
+        if e['id'] not in seen: seen.add(e['id']); todo.append(('passed-on', 'Somo passed-on ' + e['id'], passed_issue(e, eng)))
     if not todo: print('no issues to make'); return []
     made = []
-    if not dry: gh('label', 'create', 'feedback', '--color', '1A8A44', '--description', 'Sent from the Somo app', '--force')
-    for cd, comment, admin in todo:
-        title, body = issue(cd, comment, admin)
-        if dry: print('---', title, '\n', body); made.append((title, body)); continue
-        found = gh('issue', 'list', '--state', 'all', '--search', '"Somo note %s" in:body' % cd['c'], '--json', 'number', '--jq', 'length')
-        if found.returncode == 0 and found.stdout.strip() not in ('', '0'): print('exists:', cd['c']); continue
+    if not dry:
+        for label in sorted({t[0] for t in todo}):
+            gh('label', 'create', label, '--force', *{'feedback': ('--color', '1A8A44', '--description', 'Sent from the Somo app'),
+               'passed-on': ('--color', 'C5C5C5', '--description', 'Passed on as not OK in the Somo app (not a helper\'s note)')}[label])
+    for label, mark, (title, body) in todo:
+        if dry: print('---', '[%s]' % label, title, '\n', body); made.append((title, body, label)); continue
+        found = gh('issue', 'list', '--state', 'all', '--search', '"%s" in:body' % mark, '--json', 'number', '--jq', 'length')
+        if found.returncode == 0 and found.stdout.strip() not in ('', '0'): print('exists:', mark); continue
         with tempfile.NamedTemporaryFile('w', suffix='.md', delete=False) as t: t.write(body)
-        r = gh('issue', 'create', '--title', title, '--body-file', t.name, '--label', 'feedback')
+        r = gh('issue', 'create', '--title', title, '--body-file', t.name, '--label', label)
         os.unlink(t.name)
-        print(r.stdout.strip() or r.stderr.strip()); made.append((title, body))
+        print(r.stdout.strip() or r.stderr.strip()); made.append((title, body, label))
     return made
 
 if __name__ == '__main__':

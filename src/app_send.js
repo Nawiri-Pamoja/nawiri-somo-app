@@ -280,7 +280,8 @@ function revAnswer(kind, arg) {
   if (kind === 'pick') S.rev.ans[arg] = {a: 'ok', at};
   if (kind === 'fix') { const v = String(arg || '').trim().slice(0, 300); if (!v) return; S.rev.ans[item.opts[item.opts.length - 1].c] = {a: 'fix', v, at}; }
   if (kind === 'fwd') item.opts.forEach(o => S.rev.ans[o.c] = {a: 'fwd', at});   // 🚩 Not OK: every suggestion of the item goes to the admin (#148)
-  if (kind === 'issue') S.rev.ans[item.opts[0].c] = {a: 'issue', v: String(arg || '').trim().slice(0, 1000), at};
+  if (kind === 'issue') { const v = String(arg || '').trim().slice(0, 1000);    // a passed-on edit, word or recording: every suggestion (#166)
+    (item.kind === 'note' ? item.opts.slice(0, 1) : item.opts).forEach(o => S.rev.ans[o.c] = {a: 'issue', v, at}); }
   if (kind === 'none' && item.kind === 'audio' && item.lang !== 'admin') revDropOwn(item);   // #176: her own rejected clip leaves the device
   save(); if (SAVEFAIL) savedToast();      // #154: an answer that could not be stored says so
   else if (kind === 'fwd' || kind === 'issue') toast(kind === 'fwd' ? '🚩 Goes to the admin with your next “Send”' : '🐙 Becomes an issue with your next “Send”');
@@ -314,18 +315,20 @@ VIEWS.rev = app => {
   const base = it.id ? I(it.id) : null, o0 = it.opts[0], many = it.opts.length > 1, when = t => t ? new Date(t).toLocaleDateString() : '';
   const pic = emo((base && base.pic) || o0.pic || '⭐', base), en = esc((base && base.en) || o0.en || it.id);
   // Issue #148: nothing plays by itself here (▶ only), notes are folded, and 🚩 passes any item on to the admin.
-  // A forwarded edit, word or recording in the admin's list (gone) can only be removed: only a super-helper of its language makes it live.
+  // A forwarded edit, word or recording in the admin's list (gone) can only be removed, or removed as a GitHub issue (#166):
+  // only a super-helper of its language makes it live.
   const adm = it.lang === 'admin', gone = adm && it.kind !== 'note';
-  const later = `<button class="btn alt" onclick="ctx.skip=(ctx.skip||[]).concat(ctx.q);render()">Later ›</button>`;
+  const later = `<button class="btn alt" onclick="ctx.skip=(ctx.skip||[]).concat(ctx.q);ctx.iss=false;render()">Later ›</button>`;
   const flag = adm ? '' : `<button class="btn alt" onclick="revAnswer('fwd')">🚩 Not OK – to the admin</button>`;
-  const btns = gone ? `<div class="row3"><button class="btn warn" onclick="revAnswer('none')">✗ Remove</button>${later}</div>` : '';
+  const issCard = adm && ctx.iss ? `<div class="card"><label class="note">Your comment for the issue (optional, e.g. a translation):</label><textarea id="riss" rows="3"></textarea><button id="rissgo" class="btn wide" onclick="revAnswer('issue',$('riss').value)">🐙 Make the issue</button></div>` : '';
+  const btns = gone ? `${issCard}<div class="row3"><button class="btn warn" onclick="revAnswer('none')">✗ Remove</button>${ctx.iss ? '' : `<button class="btn alt" onclick="ctx.iss=true;render()">🐙 Make an issue</button>`}${later}</div>` : '';
   let body = '';
   if (it.kind === 'note') {
     const lesson = o0.unit && PATH.find(u => u.id === o0.unit), open = ctx.open === it.q;
     body = `<p class="note">${adm ? (o0.fwd ? 'Passed on to you by ' + esc(o0.fwd) + '.' : 'Feedback for the admin.') + ' Make a GitHub issue of it, or mark it done.' : (open && lesson ? 'In the lesson “' + esc(lesson.en) + '”. ' : '') + 'Do what is needed, then tap “Done”. Not about ' + langName(it.lang) + ', or not OK? 🚩 to the admin.'}</p>
       ${base ? `<div class="card"><div class="pic lg">${pic}</div><div class="tt">${en}</div><div class="nt">${esc(luoOf(base))}</div>${hasAudio(base.id, 'en') || hasAudio(base.id, 'luo') ? `<button class="chip" onclick="playAudio('${base.id}','luo')">▶ Dholuo</button> <button class="chip" onclick="playAudio('${base.id}','en')">▶ English</button>` : ''}</div>` : ''}
       ${open ? it.opts.map(o => `<div class="ropt"><span class="rtx"><b>💬 ${esc(o.text)}</b><small>${esc(o.by || '?')} · ${when(o.at)}${o.ctx ? ' · ' + esc(o.ctx) : ''}</small></span></div>`).join('') : `<button class="ropt fbit rfold" onclick="ctx.open=ctx.q;render()"><span class="rtx">💬 A note from a helper – tap to read</span></button>`}
-      ${adm && ctx.iss ? `<div class="card"><label class="note">Your comment for the issue (optional, e.g. a translation):</label><textarea id="riss" rows="3"></textarea><button id="rissgo" class="btn wide" onclick="revAnswer('issue',$('riss').value)">🐙 Make the issue</button></div>` : ''}
+      ${issCard}
       <div class="row3">${adm ? (ctx.iss ? '' : `<button class="btn" onclick="ctx.iss=true;render()">🐙 Make an issue</button>`) : base ? `<button class="btn alt" onclick="openEdit('${base.id}')">✎ Fix it now</button>` : ''}<button class="btn ${adm ? 'alt' : ''}" onclick="revAnswer('pick','${o0.c}')">✓ Done</button><button class="btn warn" onclick="revAnswer('none')">✗ Dismiss</button>${flag}${later}</div>`;
   } else if (it.kind === 'audio') {
     const al = it.q.split('|')[1] || it.lang, text = base ? (al === 'en' ? base.en : luoOf(base)) : it.id;   // the recording's language (also in the admin's list)

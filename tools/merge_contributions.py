@@ -26,7 +26,7 @@
    - Everything else waits in review/queue.json. Super-helpers answer yes / no / "correct is: …" / pick the
      better recording, or pass it on with 🚩 "Not OK – to the admin" (fwd). A super-helper's own work and decisions win over normal helpers.
    - A passed-on edit, word or recording never goes live: it waits in the admin's list, and the admin can only remove
-     it (no); an admin's ok or fix there is ignored (issue #148).
+     it (no) or make a GitHub issue of it (issue, removed the same way, #166); an admin's ok or fix there is ignored (issue #148).
    - Among accepted versions of the same entry the newest wins. Suggestions older than the live version, or
      equal to it, are dropped as superseded.
 
@@ -198,11 +198,12 @@ def read_all(root=ROOT):
 
 def decide(cd, decs):
     """The answer that counts for an edit, word or recording: the newest of the super-helpers of its language (ok, no,
-       fix, or fwd = 🚩 not OK, to the admin), or an admin's ✗ (no) once it was passed on to the admin (#148).
+       fix, or fwd = 🚩 not OK, to the admin), or an admin's ✗ (no) or 🐙 (issue: removed like ✗, and a GitHub issue,
+       #166) once it was passed on to the admin (#148).
        An admin never makes another language's suggestion live: an admin's ok or fix is ignored."""
     hist = (decs.get(cd['c']) or {}).get('hist') or []
     mine = [d for d in hist if cd['lang'] in d['langs'] and d['a'] in ('ok', 'no', 'fix', 'fwd')]
-    if any(d['a'] == 'fwd' for d in mine): mine += [d for d in hist if 'admin' in d['langs'] and cd['lang'] not in d['langs'] and d['a'] == 'no']
+    if any(d['a'] == 'fwd' for d in mine): mine += [d for d in hist if 'admin' in d['langs'] and (d['a'] == 'issue' or (d['a'] == 'no' and cd['lang'] not in d['langs']))]
     return max(mine, key=lambda d: d['at']) if mine else None
 
 def closed_notes(root=ROOT):
@@ -265,7 +266,7 @@ def main(root=ROOT, quiet=False):
                 if kind == 'edit': f2['val']['status'] = 'corrected'
                 acc.append(f2)
             elif dec and dec['a'] == 'fwd': cd['fwd'] = sh_role(cd['lang'], dec['langs']); fwd.append(cd)   # 🚩 never live; waits in the admin's list (#148)
-            elif dec: rejected.append((cd, 'a super-helper' if cd['lang'] in dec['langs'] else 'the admin'))   # a role, never a name (#149)
+            elif dec: rejected.append((cd, 'the admin (→ GitHub issue)' if dec['a'] == 'issue' else 'a super-helper' if cd['lang'] in dec['langs'] else 'the admin'))   # a role, never a name (#149)
             else: wait.append(cd)
         best = max(acc, key=lambda x: x['ts']) if acc else None
         if best:
