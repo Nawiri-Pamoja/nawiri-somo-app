@@ -42,8 +42,7 @@ jobs:
           done
       - name: Install
         run: |
-          command -v ffmpeg >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg; }   # recording checks (#78) need it
-          pip install --quiet pytest playwright fonttools
+          bash tools/ci_install.sh pytest playwright fonttools   # with ffmpeg for the recording checks (#78); every download has a time limit
           bash tools/ci_browser.sh
       - name: Build and run all tests
         run: |
