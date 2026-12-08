@@ -635,10 +635,10 @@ function recBox(id) { const off = micState() === 'denied';   // refused (#175): 
 function refreshRec() { const b = $('recbox'); if (b && curEditId) b.innerHTML = recBox(curEditId); if (view === 'recorder' && !$('modal')) render(); }
 const RSCOPES = [['plan', '📋 Plan'], ['path', 'In lesson order'], ['syl', 'Sounds'], ['w', 'Words'], ['p', 'Phrases'], ['s', 'Sentences'], ['g', 'Built sentences, letters, names'], ['abc', 'English letters'], ['sw', 'Little words'], ['ins', 'Instructions']];
 const NUMID = ['num_zero', 'num_one', 'num_two', 'num_three', 'num_four', 'num_five', 'num_six', 'num_seven', 'num_eight', 'num_nine'];
-function lessonOrder(lang) {          // the order in which children meet things: record from the top
-  const out = [], seen = new Set(), add = id => { if (id && ITEMS[id] && !seen.has(id)) { seen.add(id); out.push(ITEMS[id]); } };
-  if (lang === 'luo') KIND.syl.forEach(it => add(it.id));
+function lessonOrder(lang, at) {      // the order in which children meet things: record from the top
   let later = [], stage = null;                          // built sentences come after the words of the same stage
+  const out = [], seen = new Set(), add = id => { if (id && ITEMS[id] && !seen.has(id)) { seen.add(id); out.push(ITEMS[id]); if (at && stage) at.set(id, stage); } };
+  if (lang === 'luo') KIND.syl.forEach(it => add(it.id));
   PATH.forEach(u => {
     if (u.stage !== stage) { later.forEach(add); later = []; stage = u.stage; }
     if (u.kind === 'LT') add(KEYW[u.l]);
@@ -651,22 +651,27 @@ function lessonOrder(lang) {          // the order in which children meet things
     if (u.kind === 'ST') u.story.qs.forEach(x => add(x.say));
     if (u.kind === 'SW') later.push(...u.sw.tf);
   });
-  later.forEach(add);
+  later.forEach(add); stage = null;                      // at (a Map, optional): id → stage of the first unit that uses it
   ['w', 'p', 's', 'g', 'sw', 'abc'].forEach(k => (KIND[k] || []).forEach(it => add(it.id)));
   return out;
 }
 /* The recording plan (#136, Dholuo only): the blocks in the order the Dholuo super-helper records them (her list in
-   Todoist). Reordering, adding or splitting a block is a change to this table only: e icon, en name, items() the entries
-   in their order inside the block. An entry already in an earlier block is left out of later ones, so the last block
-   simply takes everything in lesson order. Entries without Dholuo text are left out, except instructions (she writes
-   them first, ✎). An empty block is not shown. */
+   Todoist). Reordering, adding or splitting a block is a change to this table only: e icon, en name, items(o) the entries
+   in their order inside the block (o = lessonOrder('luo') once: o.list, o.at id → stage). An entry already in an earlier
+   block is left out of later ones. After the first five: one block per stage of the path, in path order (#179; made from
+   PATH and ALL_STAGES, so a new stage gets its block by itself), each with the entries whose first unit is in that stage;
+   entries in no unit last. Entries without Dholuo text are left out, except instructions (she writes them first, ✎).
+   An empty block is not shown. */
+const PLAN_INTO = {A: 'Listening words', B: 'Reading words'};   // what is left of these stages joins their own block (today one word: num_zero)
 const RPLAN = [
   {e: '🔤', en: 'Sounds', items: () => KIND.syl},                       // the syllables and vowels of stage B: children learn to read with them
   {e: '🗣️', en: 'Instructions', items: () => ['ins_animal', 'ins_name', 'ins_way_new', 'ins_way_read', 'ins_way_luo'].map(id => ITEMS[id]).concat(KIND.ins || [])},   // the start screens first (until then: English there)
-  {e: '👂', en: 'First words', items: () => planUnits(u => u.stage === 'A')},
+  {e: '👂', en: 'Listening words', items: () => planUnits(u => u.stage === 'A')},
   {e: '✏️', en: 'Reading words', items: planReadWords},                  // key word and picture words of each letter lesson of stage B
   {e: '📖', en: 'Booklets', items: () => planUnits(u => u.stage === 'B' && u.kind === 'BK')},
-  {e: '🎙️', en: 'Everything else', items: () => lessonOrder('luo')}
+  ...[...new Set(PATH.map(u => u.stage))].map(id => ALL_STAGES.find(s => s.id === id) || {id, e: '🎙️', en: id})
+    .map(s => ({e: s.e, en: s.en, st: s.id, into: PLAN_INTO[s.id], items: o => o.list.filter(it => o.at.get(it.id) === s.id)})),
+  {e: '🎙️', en: 'Everything else', items: o => o.list.filter(it => !o.at.has(it.id))}
 ];
 const planUnits = f => [].concat(...PATH.filter(f).map(u => (u.ids || []).map(id => ITEMS[id])));
 function planReadWords() { const out = [];
@@ -678,9 +683,11 @@ let planMemo = null;
 function planBlocks() {          // [{e, en, items}] + at: id → block; computed again only when entries or texts change
   const key = Object.keys(ITEMS).length + ':' + Object.keys(S.edits).length + ':' + S.added.length;
   if (planMemo && planMemo.key === key) return planMemo;
-  const seen = new Set(), at = new Map(), B = [];
-  RPLAN.forEach(r => { const items = r.items().filter(it => it && !seen.has(it.id) && (it.kind === 'ins' || luoOf(it)) && seen.add(it.id));
-    if (items.length) { items.forEach(it => at.set(it.id, B.length)); B.push({e: r.e, en: r.en, items}); } });
+  const seen = new Set(), at = new Map(), B = [], o = {at: new Map()};
+  o.list = lessonOrder('luo', o.at);
+  RPLAN.forEach(r => { const items = r.items(o).filter(it => it && !seen.has(it.id) && (it.kind === 'ins' || luoOf(it)) && seen.add(it.id));
+    if (!items.length) return; const j = r.into ? B.findIndex(b => b.en === r.into) : -1, k = j < 0 ? B.length : j;
+    items.forEach(it => at.set(it.id, k)); if (j < 0) B.push({e: r.e, en: r.en, st: r.st, items}); else B[j].items.push(...items); });
   return planMemo = {key, B, at};
 }
 function planDone(P) {           // recorded entries per block: one pass over what is recorded (this device + published), not per entry

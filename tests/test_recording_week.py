@@ -9,7 +9,9 @@ sys.path.insert(0, str(ROOT / 'tools'))
 import merge_contributions as M
 
 HELPER = "()=>{S.helper={name:'Mary',ok:true};save();helper=true;go('recorder',{lang:'luo'})}"
-NAMES = ['Sounds', 'Instructions', 'First words', 'Reading words', 'Booklets', 'Everything else']
+FIRST = ['Sounds', 'Instructions', 'Listening words', 'Reading words', 'Booklets']
+# then one block per later stage of the path (#179); what is left of stage B (num_zero, from its digits lesson) joins “Reading words”
+NAMES = FIRST + ['English letters', 'First words', 'Talk', 'Sentences', 'School and world', 'Computer', 'Treasure of words']
 
 # a 1.6 s WAV made in the browser: silent, quiet, short (0.1 s), normal (1 s) or clipped (1 s, twice full scale)
 CLIP = """async kind=>{const sr=48000, oc=new OfflineAudioContext(1, sr*1.6, sr);
@@ -62,6 +64,38 @@ def test_plan_blocks_in_order_counts_continue_and_done(page):
     t = page.inner_text('#app')
     assert 'Block done – Erokamano!' in t and 'Block 2 · Instructions' in t
     assert '✓ Sent' in t and '📤 Send now' not in t and 'backup' not in t
+
+def test_plan_one_block_per_stage_in_path_order(page):         # #179: no block of 1,261 without a visible end
+    B = page.evaluate("()=>planBlocks().B.map(b=>({e:b.e,en:b.en,st:b.st||null,ids:b.items.map(i=>i.id)}))")
+    assert [b['en'] for b in B[:5]] == FIRST and not any(b['st'] for b in B[:5])
+    later, path = B[5:], page.evaluate("()=>[...new Set(PATH.map(u=>u.stage))]")
+    sts = [b['st'] for b in later if b['st']]
+    assert len(sts) == len(set(sts)) and sts == [s for s in path if s in sts]  # path order, no stage twice
+    assert sts == ['B2', 'C', 'D', 'E', 'F', 'G', 'H']                          # A and B have their blocks among the first five
+    assert len({b['en'] for b in B}) == len(B)                                 # no two blocks share a name
+    stages = page.evaluate("()=>Object.fromEntries(ALL_STAGES.map(s=>[s.id,[s.e,s.en]]))")
+    assert all([b['e'], b['en']] == stages[b['st']] for b in later if b['st'])  # the stage's sign and English name
+    assert all(b['st'] for b in later[:-1]) and (later[-1]['st'] or later[-1]['en'] == 'Everything else')
+    # every entry in one block only, and together exactly the entries of the plan before #179
+    ids = [i for b in B for i in b['ids']]
+    assert len(ids) == len(set(ids))
+    first = [i for b in B[:5] for i in b['ids']]
+    before = first + page.evaluate("f=>{f=new Set(f);return lessonOrder('luo').filter(i=>!f.has(i.id)&&luoOf(i)).map(i=>i.id)}", first)
+    assert sorted(ids) == sorted(before)
+    # an entry's stage: never later than the first unit that lists it (it may come earlier: a key word, a digit, a story question)
+    rank = {s: k for k, s in enumerate(path)}
+    unit = page.evaluate("()=>{const m={};PATH.forEach(u=>(u.ids||[]).forEach(id=>{if(!(id in m))m[id]=u.stage}));return m}")
+    assert all(rank[b['st']] <= rank[unit[i]] for b in later if b['st'] for i in b['ids'] if i in unit)
+    assert B[3]['ids'][-1] == 'num_zero' and not any('num_zero' in b['ids'] for b in later)   # digits lesson of stage B: no block of one word, it closes “Reading words”
+    # ▶ Continue opens the first block not finished, also among the new ones
+    page.evaluate(HELPER); page.wait_for_timeout(200)
+    page.evaluate("()=>{const B=planBlocks().B;B.slice(0,6).forEach(b=>b.items.forEach(i=>haveLocal.add(i.id+'|luo')));"
+                  "B[6].items.slice(0,3).forEach(i=>haveLocal.add(i.id+'|luo'));hosted.luo={[B[6].items[3].id]:'m4a:1'};render()}")
+    r = rows(page)
+    assert all(x[2] for x in r[:6]) and r[6][1] == f"4 / {len(B[6]['ids'])}" and not r[6][2]
+    page.click('.pgo'); page.wait_for_timeout(100)
+    assert page.evaluate("()=>[ctx.blk, ctx.list[ctx.i].id]") == [6, B[6]['ids'][4]]
+    assert f"Block 7 · {B[6]['e']} {B[6]['en']} · 4 / {len(B[6]['ids'])}" in page.inner_text('#app .ptop')
 
 def test_plan_without_instructions_and_not_for_english(page):
     page.evaluate("""()=>{KIND.ins.forEach(i=>delete ITEMS[i.id]);KIND.ins=[];planMemo=null}""")
