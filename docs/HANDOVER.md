@@ -118,8 +118,14 @@ MD/                  Philipp's private notes, git-ignored
   at all. So the end rule allows at least 5 mm on the screen (`endTol()`: `max(tol, END_PX / sc)`, `END_PX` = 31.5 CSS
   px, Android has 160 px per inch; `sc` = px per model unit). Only the end rule (coverage, precision and direction keep
   their tolerances), while tracing only for the stroke that is due (a further stroke counted in the same movement keeps
-  the old tolerance: otherwise the stem of a “t” drawn a little too long is also its crossbar), and at the free level
+  the old tolerance unless the ink runs along it, #194 below: otherwise the stem of a “t” drawn a little too long is also its crossbar), and at the free level
   through `allEnds()`. `tests/test_writing_mm.py` disturbs in millimetres at 360×740 and 320×568.
+  **One movement: the 5 mm also where the ink runs along a further stroke** (#194, decided by Philipp, 7 Dec 2026): a
+  further stroke of the same movement (“m”, “n”, “a” without lifting) gets `endTol()` for its ends when the ink runs
+  along it (`along()`: every ink point marks the nearest point of the stroke if it is within `tol`; at least 60 % of the
+  stroke's points are marked) – the long stem of a “t” only crosses the crossbar, which keeps `tol`. The direction of a
+  stroke that counts only through these wider ends is looked for with them too (`et` in `wayOk()`; otherwise the
+  movement drawn backwards from 4 mm beside its start counted). Tests at 360×740, 320×568 and 360×560.
   **One finger draws** (#181, decided by Philipp, 7 Dec 2026): the pointer that came down holds the pen (`pid`) until it
   lifts; `pointerdown`, `pointermove`, `pointerup` and `pointercancel` of any other pointer (a second finger, the palm)
   are ignored meanwhile. A pointer that has not moved 3 mm from where it came down may be a hand lying on the board: a

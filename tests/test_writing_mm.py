@@ -5,7 +5,7 @@ model units, where sc is the board's scale in px per model unit. The other writi
 412×860, where a letter is 16.5 mm high. All disturbances here are fixed (no random numbers)."""
 import math, string, pytest
 from conftest import open_page
-from test_writing_check import fine
+from test_writing_check import fine, one_go, resample
 
 SIZES = [(360, 740), (320, 568)]
 SHAPES = ['sh_down', 'sh_across', 'sh_slant', 'sh_circle', 'sh_hump', 'sh_cup', 'sh_wave', 'sh_zigzag']
@@ -71,6 +71,14 @@ def longer(s, d):
     def out(p, q): l = math.dist(p, q); return [p[0] + (p[0] - q[0]) * d / l, p[1] + (p[1] - q[1]) * d / l]
     return [out(s[0], s[1])] + list(s) + [out(s[-1], s[-2])]
 def moved(s, dx, dy=0): return [[x + dx, y + dy] for x, y in s]
+def cut_end(s, d):
+    """the line without its last d units"""
+    out, t, L = [list(s[0])], 0, plen(s) - d
+    for a, b in zip(s, s[1:]):
+        l = math.dist(a, b)
+        if t + l >= L: f = (L - t) / l if l else 0; out.append([a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f]); break
+        out.append(list(b)); t += l
+    return out
 def all_pairs(): return [(g, lvl) for g in GLYPHS for lvl in (1, 2)]
 
 # ================= correct strokes that miss their ends by a few millimetres =================
@@ -103,6 +111,54 @@ def test_a_long_stem_of_t_is_not_also_its_crossbar(board):
     for lvl in (1, 2):
         m, mm = board.info('th', lvl); r = board.end('th', lvl, fine([longer(s, 1 * mm) for s in m]))
         assert r['ok'] and not r['miss'], (lvl, r)
+
+# ================= #194: one movement – the later strokes get the 5 mm at their ends too =================
+# The strokes joined by straight lines, never lifting (as in the tests of #84). The board's scale depends on the height
+# of the window too, so a small phone in a browser tab (360×560) belongs to the sizes.
+LOW = (360, 560)
+three = pytest.mark.parametrize('board', SIZES + [LOW], indirect=True, ids=lambda s: f'{s[0]}x{s[1]}')
+ONE = 'abghmnpqr'   # not d and u: with a short last end their stem fails on coverage, not on its ends (still open, #194)
+
+@three
+def test_one_movement_with_the_last_end_4_mm_short_is_accepted(board):   # before #194: d g h m n q r u failed at 320×568 and 360×560
+    bad = []
+    for g in ONE:
+        for lvl in (1, 2):
+            m, mm = board.info(g, lvl); r = board.end(g, lvl, [resample(cut_end(one_go(m), 4 * mm))])
+            if not r['ok'] or r['miss']: bad.append((g, lvl, r))
+    assert not bad, (len(bad), bad)
+
+@three
+def test_one_movement_beside_the_line_and_short_is_accepted(board):   # 2 mm to the right, the last end 2.5 mm short; before #194: g, n (m) failed
+    bad = []
+    for g in ONE:
+        for lvl in (1, 2):
+            m, mm = board.info(g, lvl); r = board.end(g, lvl, [resample(moved(cut_end(one_go(m), 2.5 * mm), 2 * mm))])
+            if not r['ok'] or r['miss']: bad.append((g, lvl, r))
+    assert not bad, (len(bad), bad)
+
+@three
+def test_one_movement_backwards_is_not_accepted(board):
+    bad = []
+    for lvl in (1, 2):
+        for g in 'mn':
+            if board.end(g, lvl, [resample(one_go(board.info(g, lvl)[0])[::-1])])['ok']: bad.append((g, lvl, 'exact'))
+        # started 4 mm beside the last end: the last stroke counts only through the wider ends, so its direction is judged
+        # with them too (without that, n and r were accepted here). Not p: its round part ends on its stem, so it counts
+        # with the narrow ends and was accepted before #194 as well
+        for g in 'abdghmnqru':
+            m, mm = board.info(g, lvl)
+            if board.end(g, lvl, [resample(cut_end(one_go(m), 4 * mm)[::-1])])['ok']: bad.append((g, lvl, '4 mm short'))
+    assert not bad, bad
+
+@three
+def test_one_movement_without_its_last_stroke_is_not_accepted(board):   # not a: its round part alone counts for two (#82)
+    bad = [(g, lvl) for g in 'bdghmnpqru' for lvl in (1, 2) if board.end(g, lvl, [resample(one_go(board.info(g, lvl)[0][:-1]))])['ok']]
+    assert not bad, bad
+
+@pytest.mark.parametrize('board', [LOW], indirect=True, ids=['360x560'])
+def test_a_long_stem_of_t_is_one_stroke_in_a_low_window_too(board):   # the stem only crosses the crossbar: no wider ends for it
+    test_a_long_stem_of_t_is_not_also_its_crossbar(board)
 
 # ================= still not accepted while tracing =================
 def test_last_stroke_missing_is_not_accepted(board):

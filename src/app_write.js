@@ -154,7 +154,7 @@ function writer(box, ex, done) {
     // how many of the next strokes does the ink cover? (children often write "a" in one go, without lifting)
     const drawn = list.reduce((t, q) => t + plen(q), 0);
     let k = 0, need = 0;
-    while (st.cur + k < strokes.length && strokes[st.cur + k].length > 1 && coverage(strokes[st.cur + k], ink, tol) >= .8 && ends(strokes[st.cur + k], ink, k ? tol : endTol(tol)) &&
+    while (st.cur + k < strokes.length && strokes[st.cur + k].length > 1 && coverage(strokes[st.cur + k], ink, tol) >= .8 && ends(strokes[st.cur + k], ink, k && !along(strokes[st.cur + k], ink, tol) ? tol : endTol(tol)) &&
       (k === 0 || drawn >= .8 * (need + plen(strokes[st.cur + k])))) { need += plen(strokes[st.cur + k]); k++; }   // a later stroke counts only if it was really drawn too
     const target = [].concat(...strokes.slice(st.cur, st.cur + Math.max(k, 1)));
     if (!k) return ink.length > 6 && precision(ink, s, tol * 1.8) < .55 ? -1 : 0;
@@ -167,11 +167,14 @@ function writer(box, ex, done) {
      Not found that way, but backwards: the wrong way. Neither (e.g. split over two pen-downs): the first stroke is judged
      on the first pen-down, as before, later ones count as fine. */
   function wayOk(s, j, tol, list) {
-    for (const q of list) { const seg = span(s, q, tol); if (seg) return rightWay(s, seg, tol); }
-    if (s.length >= 6 && list.some(q => span(s.slice().reverse(), q, tol))) return false;
+    /* #194: a later stroke that counts only through the wider ends is looked for with them (`et`). Otherwise its ink is
+       not near its ends, neither way is found, and the whole movement drawn backwards from 4 mm beside its start counts. */
+    const et = j && !ends(s, [].concat(...list), tol) ? endTol(tol) : tol;
+    for (const q of list) { const seg = span(s, q, tol, et); if (seg) return rightWay(s, seg, tol); }
+    if (s.length >= 6 && list.some(q => span(s.slice().reverse(), q, tol, et))) return false;
     return j ? true : rightWay(s, list[0], tol); }
-  function span(s, ink, tol) {   // the ink from a point near the start of s to a later point near its end that covers s
-    const runs = p => { const o = []; ink.forEach((x, i) => { if (!near(x, [p], tol)) return; if (i && near(ink[i - 1], [p], tol)) o[o.length - 1][1] = i; else o.push([i, i]); }); return o; };
+  function span(s, ink, tol, et) {   // the ink from a point near (et) the start of s to a later point near its end that covers s
+    const runs = p => { const o = []; ink.forEach((x, i) => { if (!near(x, [p], et)) return; if (i && near(ink[i - 1], [p], et)) o[o.length - 1][1] = i; else o.push([i, i]); }); return o; };
     const a = runs(s[0]), b = runs(s[s.length - 1]);
     for (const [i] of a) for (const [, k] of b) if (k > i && coverage(s, ink.slice(i, k + 1), tol) >= .8) return ink.slice(i, k + 1);
     return null; }
@@ -179,9 +182,17 @@ function writer(box, ex, done) {
   function ends(s, ink, tol) { return near(s[0], ink, tol) && near(s[s.length - 1], ink, tol); }
   /* #180: a finger is off in millimetres, not in model units: on a small board (a word, a 320 px screen) the tolerance was
      under 2 mm and a correct stroke got no reaction at all. So the ends may be missed by at least 5 mm on the screen.
-     Only the end rule, and while tracing only for the stroke that is due: with the wider ends on a further stroke of the
-     same movement, the stem of a "t" drawn a little too long would also count as its crossbar. */
+     Only the end rule, and while tracing only for the stroke that is due (and, #194, a further stroke the ink runs along):
+     with the wider ends on every further stroke of the same movement, the stem of a "t" drawn a little too long would
+     also count as its crossbar. */
   function endTol(tol) { return Math.max(tol, END_PX / sc); }
+  /* #194: a further stroke of the same movement ("m", "n", "a" without lifting) gets the 5 mm at its ends too, but only
+     when the ink really runs along it: every ink point marks the stroke point nearest to it (if within tol), and at least
+     60 % of the stroke's points are marked. The stem of a "t" drawn too long only crosses the crossbar: all its points
+     mark the few stroke points in the middle, so the crossbar keeps the narrow ends. */
+  function along(s, ink, tol) { const met = new Set();
+    ink.forEach(p => { let b = 0, bd = 1e9; s.forEach((q, i) => { const d = (p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2; if (d < bd) { bd = d; b = i; } }); if (bd <= tol * tol) met.add(b); });
+    return met.size >= .6 * s.length; }
   function allEnds(dx, ink, tol) { return strokes.every(s => s.length === 1 || ends(s.map(p => [p[0] + dx, p[1]]), ink, endTol(tol))); }
   function acceptStroke(k) { st.done.push(...st.ink); st.ink = []; st.cur += k; st.acc = k; st.idle = st.taps = st.reps = 0; beep(true);
     if (st.cur >= strokes.length) { st.ink = st.done; st.done = []; finish(st.miss === 0); } }
