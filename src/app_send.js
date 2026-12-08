@@ -278,11 +278,27 @@ function revAnswer(kind, arg) {
   if (kind === 'fix') { const v = String(arg || '').trim().slice(0, 300); if (!v) return; S.rev.ans[item.opts[item.opts.length - 1].c] = {a: 'fix', v, at}; }
   if (kind === 'fwd') item.opts.forEach(o => S.rev.ans[o.c] = {a: 'fwd', at});   // 🚩 Not OK: every suggestion of the item goes to the admin (#148)
   if (kind === 'issue') S.rev.ans[item.opts[0].c] = {a: 'issue', v: String(arg || '').trim().slice(0, 1000), at};
+  if (kind === 'none' && item.kind === 'audio' && item.lang !== 'admin') revDropOwn(item);   // #176: her own rejected clip leaves the device
   if (kind === 'fwd' || kind === 'issue') toast(kind === 'fwd' ? '🚩 Goes to the admin with your next “Send”' : '🐙 Becomes an issue with your next “Send”');
   save(); ctx.fix = false; ctx.iss = false; ctx.open = null; stopSound(); render();
 }
+/* A super-helper's own flagged recording (#78) comes back in her list (#176). An option is this device's own recording when
+   the recording stored here for that entry and language has the same time stamp (names do not help: senders show as
+   roles, #149). Then the row says “Your recording”, “↻ Record again” opens the entry's sheet, and “✗ Not good” also removes
+   the rejected clip from the device, so the plan counts the entry as open again. A newer take (another stamp) stays. */
+function revKey(it) { return it.id + '|' + (it.q.split('|')[1] || it.lang); }
+function revOwn(it, o) { return it.kind === 'audio' && it.lang !== 'admin' && !!RECS && RECS.get(revKey(it)) === o.at; }
+function revDropOwn(item) { const k = revKey(item), j = k.lastIndexOf('|');
+  (RECS ? Promise.resolve(RECS) : recScan()).then(m => { if (item.opts.some(o => m.get(k) === o.at)) delAudio(k.slice(0, j), k.slice(j + 1)); }); }
+var REDO = null;              // “↻ Record again”: the list item whose own clip is being replaced (cleared when the sheet closes)
+function revRedo() { const item = (REVQ || []).find(i => i.q === ctx.q && i.lang === ctx.ql); if (!item) return; stopSound(); openEdit(item.id); REDO = {q: item.q, ql: item.lang}; }
+function revRedone(key) {     // keepRec(): a new recording of that entry was kept → the old one is answered “not good”, the item leaves the list
+  const r = REDO, item = r && (REVQ || []).find(i => i.q === r.q && i.lang === r.ql); if (!item || revKey(item) !== key) return;
+  REDO = null; const at = stamp(); item.opts.forEach(o => S.rev.ans[o.c] = {a: 'no', at}); save(); if (view === 'rev') render();
+}
 function revUndo() { const last = Object.keys(S.rev.ans).filter(c => !S.rev.sent[c]).sort((a, b) => S.rev.ans[b].at - S.rev.ans[a].at)[0]; if (!last) return;
   const at = S.rev.ans[last].at; Object.keys(S.rev.ans).forEach(c => { if (S.rev.ans[c].at === at && !S.rev.sent[c]) delete S.rev.ans[c]; }); save(); render(); }
+var revScan = null;
 VIEWS.rev = app => {
   if (!S.sup) return go('helper');
   const items = openItems().filter(i => !(ctx.skip || []).includes(i.q)), it = items[0], unsent = unsentAnswers().length;
@@ -309,10 +325,12 @@ VIEWS.rev = app => {
       <div class="row3">${adm ? (ctx.iss ? '' : `<button class="btn" onclick="ctx.iss=true;render()">🐙 Make an issue</button>`) : base ? `<button class="btn alt" onclick="openEdit('${base.id}')">✎ Fix it now</button>` : ''}<button class="btn ${adm ? 'alt' : ''}" onclick="revAnswer('pick','${o0.c}')">✓ Done</button><button class="btn warn" onclick="revAnswer('none')">✗ Dismiss</button>${flag}${later}</div>`;
   } else if (it.kind === 'audio') {
     const al = it.q.split('|')[1] || it.lang, text = base ? (al === 'en' ? base.en : luoOf(base)) : it.id;   // the recording's language (also in the admin's list)
-    body = `<p class="note">${gone ? 'Passed on as not OK.' : many ? 'Several recordings – which one sounds right and clear?' : 'Is this recording right and clear?'}</p>
+    if (!RECS && !adm) revScan = revScan || recScan().then(() => { revScan = null; if (view === 'rev') render(); });   // which clip is this device's own (#176)
+    const own = it.opts.map(o => revOwn(it, o));
+    body = `<p class="note">${gone ? 'Passed on as not OK.' : many ? 'Several recordings – which one sounds right and clear?' : own[0] ? 'Your own recording was marked. Listen: keep it (✓ Good) or record it again.' : 'Is this recording right and clear?'}</p>
       <div class="card"><div class="pic lg">${pic}</div><div class="tt">${esc(text)}</div>${it.now ? `<button class="chip" onclick="playAudio('${it.id}','${al}')">▶ the one in the app now</button>` : ''}</div>
-      ${it.opts.map((o, n) => `<div class="ropt"><button class="bigspk sm" onclick="playUrl('${o.url}')">▶</button><span class="rby">${many ? '<b>' + 'ABCDEFGH'[n] + '</b> · ' : ''}${esc(o.by || '?')} · ${when(o.at)}${revWarn(o)}</span>
-        ${gone ? '' : `<button class="btn" onclick="revAnswer('pick','${o.c}')">✓ ${many ? 'This one' : 'Good'}</button>`}</div>`).join('')}
+      ${it.opts.map((o, n) => `<div class="ropt${own[n] ? ' own' : ''}"><button class="bigspk sm" onclick="playUrl('${o.url}')">▶</button><span class="rby">${many ? '<b>' + 'ABCDEFGH'[n] + '</b> · ' : ''}${own[n] ? 'Your recording' : esc(o.by || '?')} · ${when(o.at)}${revWarn(o)}</span>
+        ${gone ? '' : `<span class="rown"><button class="btn" onclick="revAnswer('pick','${o.c}')">✓ ${many ? 'This one' : 'Good'}</button>${own[n] ? `<button class="btn alt" onclick="revRedo()">↻ Record again</button>` : ''}</span>`}</div>`).join('')}
       ${btns || `<div class="row3"><button class="btn warn" onclick="revAnswer('none')">✗ ${many ? 'None of them' : 'Not good'}</button>${flag}${later}</div>`}`;
   } else {
     const now = it.kind === 'edit' ? (it.now || (base ? luoOf(base) : '')) : '';
