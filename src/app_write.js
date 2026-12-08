@@ -398,9 +398,7 @@ function swSession(u) {
 
 /* ---------- new exercise screens ---------- */
 /* #195: where ▶ is below the window (a digraph on a low, narrow window), the finished tracing brings it into view */
-function introDone() { const b = document.querySelector('#exb .go'); if (!b) return;
-  const d = b.getBoundingClientRect().bottom + 16 - window.innerHeight; if (d > 0) window.scrollBy({top: d, behavior: 'smooth'});
-  b.classList.add('pulse'); }
+function introDone() { const b = goInView(); if (b) b.classList.add('pulse'); }
 Object.assign(EX, {
   write(ex, el) {
     const label = ex.shape ? `<div class="pic md">${SHAPES[ex.shape].e}</div>` : `<div class="wlab">${H(ex.text, ex.text.length > 4 ? 'md' : 'lg')}${ex.it ? ' ' + picH(ex.it, 'sm') : ''}</div>`;
@@ -489,7 +487,7 @@ Object.assign(X, {
   chSay(i) { const ex = cur(); if (ex.kind === 'first') { ++spk; if (canLuo(lsound(ex.l))) sayLuo(lsound(ex.l)); } },
   ch(i) {
     const ex = cur(), st = ex.st; if (st.sel >= 0) return; st.sel = i; const opts = ex.kind === 'first' ? ex.opts.map(o => ({v: o.id})) : ex.opts, ok = opts[i].v === ex.ans, me = ses, at = ses.i;
-    tapped(ok); beep(ok); render(); ++spk;
+    tapped(ok); beep(ok); render(); if (!ok) goInView(); ++spk;
     if (ex.kind === 'first') { const it = I(ex.ans); if (canLuo(it)) sayLuo(it); }
     else if (ex.kind === 'count') { const it = I(['', 'num_one', 'num_two', 'num_three', 'num_four', 'num_five', 'num_six', 'num_seven', 'num_eight', 'num_nine'][ex.num]) || I('num_zero'); if (it) sayBoth(it); }
     else if (ex.kind === 'name') sayEn(ex.sayIt, ex.ans.replace("'", ''));
@@ -516,7 +514,7 @@ Object.assign(X, {
   },
   kbDel() { const st = cur().st; if (!st.show) { st.typed.pop(); render(); } },
   tfSay() { const ex = cur(); ++spk; if (ex.lang === 'en') sayEn(ex.sayIt, ex.text); else sayLuo(ex.sayIt); },
-  tf(v) { const ex = cur(), st = ex.st; if (st.sel !== null) return; st.sel = v; const ok = v === ex.truth, me = ses, at = ses.i; tapped(ok); beep(ok); render();
+  tf(v) { const ex = cur(), st = ex.st; if (st.sel !== null) return; st.sel = v; const ok = v === ex.truth, me = ses, at = ses.i; tapped(ok); beep(ok); render(); if (!ok) goInView();
     if (ex.lang === 'en') { ++spk; sayEn(ex.sayIt, ex.text); }
     if (ok || ses.chk) ses.timer = setTimeout(() => { if (ses === me && ses.i === at && view === 'ses') exDone(ok); }, ok ? 1300 : 900); }
 });
@@ -533,7 +531,7 @@ EX.book = (ex, el) => {
   const its = ex.u.ids.map(I);
   el.innerHTML = `<div class="card"><div class="pic md">${emo(ex.u.e)}</div><div class="tt">${H(ex.u.book.luo)}</div></div>
     <div class="story">${its.map(it => `<button onclick="spk++;sayLuo(I('${it.id}'))"><span class="bp">${emo(it.pic, it)}</span><span><span class="tt2">${H(luoOf(it))}</span><span class="nt2 en">${esc(it.en)}</span></span></button>`).join('')}</div>
-    ${nextBtn('exDone(true,false)')}`;
+    ${nextBtn('exDone(true,false)', '', 'bk')}`;   // bk: ▶ stays at the lower edge of the window (#211, app.css)
 };
 
 /* ================= READING CHECK (short, timed – like the EGRA test used in Kenyan schools) ================= */
