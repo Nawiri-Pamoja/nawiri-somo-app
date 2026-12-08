@@ -20,7 +20,7 @@ About 95 different symbols in all (with the rewards in section 4, without the an
 | Emoji | Name | Means | Where | Places | Who · seen |
 |---|---|---|---|---|---|
 | 🛤️ | `path` | the learning path (“Yo / Path”) | bottom bar tab; on the result screen the white pill “🛤️ Yo / Path” back to the path (`.topath`) | 2 | 👧 every screen with the bar |
-| 🎲 | `play` | games (“Tugo / Play”) | bottom bar tab | 1 | 👧 every screen with the bar |
+| 🎲 | `games` | games (“Tugo / Play”) | bottom bar tab | 1 | 👧 every screen with the bar |
 | 📖 | `words` | the dictionary (“Weche / Words”) | bottom bar tab (📖 has other jobs too, see below) | 1 | 👧 every screen with the bar |
 | *animal* | – | “An / Me” | the 4th tab shows the child's own animal (picture icon, see the end) | – | 👧 |
 
@@ -149,6 +149,11 @@ For the designer: today one emoji often does two jobs. Each job may need its own
 - **Text characters:** · … → – “ ” × = (e.g. the helper sum “3 × 4 = ?”, “c + h → ch” in the letter intro).
 
 ## For step 4 (into the app)
+
+`icon('name', 'emoji')` (`src/app_core.js`) shows `ui/<name>.svg` where it is called and the emoji while that file is missing.
+Called today (8 Dec 2026): `settings`, `path`, `games` (renamed from `play`, which stays for ▶ play a recording), `words`,
+`close`, `next`, `again`, `edit`, `listen`, `record`, `stop`, `show`. Every other place still writes its emoji.
+
 
 Tests that find buttons by their emoji text and must change with them:
 `test_guide.py` (📖), `test_header_adults.py` (🔥 ☀ ⚙ 🔁 📏 ‹), `test_nav_feedback.py` (💬 ✓ ✎ ↪ 🐙), `test_send.py` (📤 ✓ ✗ ☑ 🔔).

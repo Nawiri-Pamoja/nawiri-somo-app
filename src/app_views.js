@@ -17,10 +17,10 @@ function render() {
   $('hdr').className = kid ? 'kid' : '';
   $('hme').innerHTML = kid ? avH(p) : '';
   $('hstat').innerHTML = (kid ? `<span onclick="tip('seeds')">${Array.from(plantOf(p.seeds || 0)[1])[0]}${p.seeds || 0}</span><span class="hday" onclick="tip('day')">☀️${sunDots(todayN(p))}</span>` : '') +
-    `<button class="hgear" onclick="adultOpen()" aria-expanded="false" aria-label="For adults: helpers, learners, what things mean${nb ? ' · new things to check' : ''}">⚙️${nb ? GDOT : ''}</button>`;
+    `<button class="hgear" onclick="adultOpen()" aria-expanded="false" aria-label="For adults: helpers, learners, what things mean${nb ? ' · new things to check' : ''}">${icon('settings', '⚙️')}${nb ? GDOT : ''}</button>`;
   adultMenuDraw();                                                    // the ⚙ menu, if open: dot and the active page
   const tab = {list: 'games', memory: 'games'}[view] || view;          // games inside "Play" keep the bottom bar
-  $('nav').innerHTML = p && ['home', 'games', 'dict', 'me'].includes(tab) ? [['home', '🛤️', 'Path', 'Yo'], ['games', '🎲', 'Play', 'Tugo'], ['dict', '📖', 'Words', 'Weche'], ['me', avH(p), 'Me', 'An']]
+  $('nav').innerHTML = p && ['home', 'games', 'dict', 'me'].includes(tab) ? [['home', icon('path', '🛤️'), 'Path', 'Yo'], ['games', icon('games', '🎲'), 'Play', 'Tugo'], ['dict', icon('words', '📖'), 'Words', 'Weche'], ['me', avH(p), 'Me', 'An']]
     .map(n => `<button class="${tab === n[0] ? 'on' : ''}" onclick="go('${n[0]}')"><span>${n[1]}</span>${TT(n[2], n[3])}</button>`).join('') : '';
   $('nav').style.display = $('nav').innerHTML ? 'flex' : 'none';
   (VIEWS[view] || VIEWS.who)($('app'));
@@ -157,14 +157,14 @@ VIEWS.res = app => {
   const r = ses.res, p = P(), pl = plantOf(p.seeds), u = ses.u && ses.u.id && PATH.find(x => x.id === ses.u.id), again = u && gated(u) && !passed(p, u);
   const redo = `${ses.u && ses.u.id ? `openUnit('${ses.u.id}')` : 'startReview()'}`;
   const nx = u && !again && PATH[u.idx + 1], more = nx && unlocked(p, nx);      // ▶ = go on: the next lesson, as in every exercise
-  const two = r.firstBook && r.goal, pill = `<button class="topath" onclick="go('home')"><span>🛤️</span>${TT('Path', 'Yo')}</button>`;
+  const two = r.firstBook && r.goal, pill = `<button class="topath" onclick="go('home')"><span>${icon('path', '🛤️')}</span>${TT('Path', 'Yo')}</button>`;
   const sun = r.goal ? '<div class="sungoal"><span class="sun">☀️</span><span>🎉 3/3</span></div>' : '';
   app.innerHTML = `<div class="card res${two ? ' two' : ''}">${r.firstBook ? '<div class="bookgoal" role="img" aria-label="Your first little book!"><span class="bk">📖</span><span>🎉</span></div>' : ''}${two ? sun : ''}<div class="stars">${'⭐'.repeat(r.stars)}<span class="off">${'⭐'.repeat(3 - r.stars)}</span></div>
     ${two ? '' : sun}
     <div class="tt">${again ? 'Tem kendo! ' + tone('💪') : dir() === 'en' ? 'Ber ahinya!' : 'Well done!'}</div>${again ? '<div class="nt">Once more – you are getting it!</div>' : ''}<div class="gain">+${r.gain} 🌱${r.kept ? ` <span class="kept" onclick="tip('kept')">💧 +${r.kept} 🌱</span>` : ''}</div>
     <div class="seeds"><span class="plant">${pl[1]}</span> <span class="nt">${p.seeds} 🌱</span></div></div>
-    ${again ? `<div class="row2"><button class="go pulse" onclick="${redo}">↻</button></div>${pill}`
-      : `<div class="row2 rbtn"><button class="go alt" onclick="${redo}">↻</button><button class="go" onclick="${more ? `openUnit('${nx.id}')` : "go('home')"}">▶</button></div>
+    ${again ? `<div class="row2"><button class="go pulse" onclick="${redo}">${icon('again', '↻')}</button></div>${pill}`
+      : `<div class="row2 rbtn"><button class="go alt" onclick="${redo}">${icon('again', '↻')}</button><button class="go" onclick="${more ? `openUnit('${nx.id}')` : "go('home')"}">${icon('next', '▶')}</button></div>
         ${more ? pill : ''}`}`;
   /* one spoken line once per result, in the home language (dir 'en': only the Dholuo recording; none → silent; a tap
      stops it): the first booklet (#162) its own line, not passed yet “try once more”, otherwise “well done” (#29) */

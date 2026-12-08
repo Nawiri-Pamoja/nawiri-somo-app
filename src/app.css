@@ -19,7 +19,7 @@ header.kid h1{display:none}
 main{max-width:760px;margin:0 auto;padding:14px 14px 96px}
 body.full header,body.full #nav{display:none!important}body.full main{padding:0;max-width:none}
 #nav{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:2px solid var(--line);justify-content:space-around;z-index:5;padding:4px 0}
-#nav button{flex:1;padding:4px;font-size:14px;font-weight:700;opacity:.55}#nav button.on{opacity:1;color:var(--green-d)}#nav span{display:block;font-size:28px}
+#nav button{flex:1;padding:4px;font-size:14px;font-weight:700;opacity:.55}#nav button.on{opacity:1;color:var(--green-d)}#nav button>span{display:block;font-size:28px}
 #toast{display:none;position:fixed;left:50%;bottom:100px;transform:translateX(-50%);background:#2b2a26;color:#fff;padding:10px 18px;border-radius:20px;z-index:30;max-width:90%;text-align:center}
 .logo-lg{display:block;width:96px;height:96px;margin:6px auto}
 .note{color:#6b665a;font-size:15px;margin:8px 0}.tag{display:inline-block;background:#fde7c7;color:#8a4b00;border-radius:10px;padding:2px 10px;font-size:14px;margin-top:6px}
@@ -131,6 +131,8 @@ input,button{font-family:inherit}
 .hand{display:inline-block;white-space:nowrap}.tfs .hand,.wlab .hand.md{white-space:normal}.hand.xl{font-size:clamp(96px,26vw,150px);line-height:1;color:var(--sky)}.hand.lg{font-size:clamp(46px,12vw,64px);line-height:1.1}.hand.md{font-size:clamp(26px,6.5vw,36px)}
 .prompt .hand.xl{padding:.12em 0 .2em}/* #112: room for ascenders, the apostrophe of ng' and descenders (g, j, p, y) inside the card */
 .hand.ans{font-size:34px;color:var(--green-d)}b.hlt{color:var(--bad);font-weight:inherit}
+/* #213: the Dholuo word to read before tapping its picture: big, dark, on one line (readFit() takes the next size where it is too wide); a line with spaces wraps */
+.rdw{max-width:100%}.rdw .hand.kw{font-size:34px}.rdw .hand.ln{white-space:normal;overflow-wrap:anywhere}
 .avs{display:flex;flex-wrap:wrap;justify-content:center}.av{width:112px}
 /* a second child with the same animal: a coloured ring (issue #35), thin white gap so it shows on the green header too */
 .ring{font-style:normal;display:inline-grid;place-items:center;width:1.3em;height:1.3em;line-height:1;vertical-align:middle;border-radius:50%;box-shadow:0 0 0 2px #fff,0 0 0 5px var(--rc);box-shadow:0 0 0 min(.05em,3px) #fff,0 0 0 clamp(3px,.13em,8px) var(--rc)}
@@ -228,6 +230,7 @@ h2.sec{margin-top:26px;border-bottom:3px solid var(--line);padding-bottom:4px}
 .keepw:empty{display:none}.revtop .sendnow{margin:4px 0;white-space:nowrap}
 .chkl .chkno,.chkl .chkg{display:block;padding-left:12px}.chkl .chkg{font-style:italic}.lrn .cdue{color:var(--clay)}
 .emo{width:1.15em;height:1.15em;margin:-.2em 0;vertical-align:-.025em;-webkit-user-select:none;user-select:none}   /* learning pictures as files (#59): drawn like the emoji they replace (centred, the line does not grow) */
+.ico{display:inline-block;width:1.15em;height:1.15em;margin:-.2em 0;vertical-align:-.2em;line-height:0}.ico svg{width:100%;height:100%;display:block}   /* control icons (#58): the size of the emoji they replace */
 /* recording plan and the quick check of one's own clip (#136) */
 .plan{display:flex;flex-direction:column;gap:8px;margin:8px 0}.prow{display:flex;align-items:center;gap:12px;background:#fff;border:2px solid var(--line);border-radius:16px;padding:12px 14px;text-align:left;width:100%;font-size:17px}
 .prow .pe{font-size:30px;flex:none}.prow .pn{flex:1;min-width:0;font-weight:700}.prow b{flex:none;font-size:16px;white-space:nowrap}.prow .pk{flex:none;width:1.2em;color:var(--ok);font-weight:800;font-size:22px}.prow.ok{border-color:var(--ok)}

@@ -428,8 +428,8 @@ Object.assign(EX, {
     const label = ex.shape ? `<div class="pic md">${SHAPES[ex.shape].e}</div>` : `<div class="wlab">${H(ex.text, ex.text.length > 4 ? 'md' : 'lg')}${ex.it ? ' ' + picH(ex.it, 'sm') : ''}</div>`;
     const free = ex.lvl === 3 || ex.lvl === 'copy', said = ex.it || ex.eng || /^[A-Z]$/.test(ex.text || '') || (ex.text && I('name_' + ex.text.charAt(0).toLowerCase()) && I('name_' + ex.text.charAt(0).toLowerCase()).en === ex.text) || (ex.text && ex.text.length <= 3 && /^[a-z']+$/.test(ex.text) && sylItem(ex.text));
     el.innerHTML = `<div class="card wcard">${free || ex.lvl === 2 ? label : ''}<div class="wbox"></div>
-      <div class="wtools"><button class="wt" onclick="WR&&WR.demo()" aria-label="Show me">👀</button><button class="wt" onclick="WR&&WR.clear()" aria-label="Clear">↺</button>
-      ${said ? `<button class="wt" onclick="X.wsay()">🔊</button>` : ''}${free ? `<button class="wt wchk" onclick="WR&&WR.check()">✓</button>` : ''}</div>
+      <div class="wtools"><button class="wt" onclick="WR&&WR.demo()" aria-label="Show me">${icon('show', '👀')}</button><button class="wt" onclick="WR&&WR.clear()" aria-label="Clear">↺</button>
+      ${said ? `<button class="wt" onclick="X.wsay()">${icon('listen', '🔊')}</button>` : ''}${free ? `<button class="wt wchk" onclick="WR&&WR.check()">✓</button>` : ''}</div>
       <button class="skip wnext" style="display:none" onclick="exDone(true,false)">▶</button></div>`;
     WR = writer(el.querySelector('.wbox'), ex, ok => exDone(ok, ex.lvl === 3 ? true : false));
     if (said && !ex.st.said) { ex.st.said = 1; X.wsay(); }
@@ -456,7 +456,7 @@ Object.assign(EX, {
   eintro(ex, el) {
     const it = ex.it;
     el.innerHTML = `<div class="card"><div class="erow"><div class="wbox half"></div><div class="wbox half"></div></div>
-      <button class="keyw" onclick="X.elSay()">${emo(it.pic, it)} <span class="hand">${hiFirst(it.en, it.letter)}</span> 🔊</button></div>${nextBtn('exDone(true,false)')}`;
+      <button class="keyw" onclick="X.elSay()">${emo(it.pic, it)} <span class="hand">${hiFirst(it.en, it.letter)}</span> ${icon('listen', '🔊')}</button></div>${nextBtn('exDone(true,false)')}`;
     const b = el.querySelectorAll('.wbox'); ex.w1 = ex.w1 || {}; ex.w2 = ex.w2 || {};
     const small = window.innerHeight >= 700;   // #195: a low window gives the boards 44 % of its height, as far as their half of the width allows
     writer(b[0], Object.assign(ex.w1, {text: it.letter.toUpperCase(), lvl: 1, small, noDemo: true}), () => {}); WR = writer(b[1], Object.assign(ex.w2, {text: it.letter, lvl: 1, small}), introDone);
@@ -465,7 +465,7 @@ Object.assign(EX, {
   ch(ex, el) {
     if (!ex.st) ex.st = {sel: -1};
     const st = ex.st, lock = st.sel >= 0, opts = ex.kind === 'first' ? ex.opts.map(o => ({v: o.id, h: picH(o)})) : ex.opts, good = lock && opts[st.sel].v === ex.ans;
-    const prompt = ex.kind === 'first' ? `${H(ex.l, 'xl')}<button class="spk" onclick="X.chSay(0)">🔊</button>` : ex.prompt;
+    const prompt = ex.kind === 'first' ? `${H(ex.l, 'xl')}<button class="spk" onclick="X.chSay(0)">${icon('listen', '🔊')}</button>` : ex.prompt;
     el.innerHTML = `<div class="card prompt">${prompt}</div>
       <div class="opts pics n${opts.length}">${opts.map((o, i) => `<button class="opt ${lock ? (o.v === ex.ans ? 'good' : i === st.sel ? 'bad' : '') : ''}" onclick="X.ch(${i})">${o.h}${ex.kind === 'first' ? `<span class="under hand${ghostIf(!lock)}">${hiFirst(luoOf(I(o.v)), ex.l)}</span>` : ''}</button>`).join('')}</div>
       ${ansArea(lock, good)}`;
@@ -488,7 +488,7 @@ Object.assign(EX, {
   kb(ex, el) {
     const it = ex.it, target = LG(luoOf(it)); if (!ex.st) ex.st = {typed: [], miss: 0, bad: false, show: false};
     const st = ex.st, keys = ex.keys.filter((k, i, a) => a.indexOf(k) === i && k !== "'");
-    el.innerHTML = `<div class="card prompt">${pen(it)}${picH(it, 'lg')}${canLuo(it) ? `<button class="spk" onclick="spk++;sayLuo(I2())">🔊</button>` : ''}</div>
+    el.innerHTML = `<div class="card prompt">${pen(it)}${picH(it, 'lg')}${canLuo(it) ? `<button class="spk" onclick="spk++;sayLuo(I2())">${icon('listen', '🔊')}</button>` : ''}</div>
       <div class="slots sp ${st.bad ? 'shake' : ''}">${st.show ? H(luoOf(it), 'ans') : target.map((g, i) => `<span class="slot ${st.typed[i] ? 'full' : ''}">${H(st.typed[i] || '')}</span>`).join('')}</div>
       <div class="kbd">${keys.map(k => `<button class="key" onclick="X.kb('${k.replace(/'/g, "\\'")}')">${H(k)}</button>`).join('')}<button class="key del" onclick="X.kbDel()">⌫</button></div>
       ${st.show ? nextBtn('exDone(false)') : ''}`;
@@ -496,7 +496,7 @@ Object.assign(EX, {
   tf(ex, el) {
     if (!ex.st) ex.st = {sel: null};
     const st = ex.st, lock = st.sel !== null, good = lock && st.sel === ex.truth;
-    el.innerHTML = `<div class="card prompt"><div class="pic xl">${emo(ex.pic)}</div><div class="tfs">${H(ex.text, 'md')}</div><button class="spk${ghostIf(!lock)}" onclick="X.tfSay()">🔊</button></div>
+    el.innerHTML = `<div class="card prompt"><div class="pic xl">${emo(ex.pic)}</div><div class="tfs">${H(ex.text, 'md')}</div><button class="spk${ghostIf(!lock)}" onclick="X.tfSay()">${icon('listen', '🔊')}</button></div>
       <div class="opts pics n2"><button class="opt tfb ${lock && ex.truth ? 'good' : ''} ${lock && st.sel === true && !ex.truth ? 'bad' : ''}" onclick="X.tf(true)">✅</button>
       <button class="opt tfb ${lock && !ex.truth ? 'good' : ''} ${lock && st.sel === false && ex.truth ? 'bad' : ''}" onclick="X.tf(false)">❌</button></div>
       ${ansArea(lock, good)}`;
