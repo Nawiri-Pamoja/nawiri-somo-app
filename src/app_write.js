@@ -220,7 +220,13 @@ function writer(box, ex, done) {
   function allEnds(dx, ink, tol) { return strokes.every(s => s.length === 1 || ends(s.map(p => [p[0] + dx, p[1]]), ink, endTol(tol))); }
   function acceptStroke(k) { st.done.push(...st.ink); st.ink = []; st.cur += k; st.acc = k; st.idle = st.taps = st.reps = 0; beep(true);
     if (st.cur >= strokes.length) { st.ink = st.done; st.done = []; finish(st.miss === 0); } }
-  function showNext() { const nb = box.parentNode && box.parentNode.querySelector('.wnext'); if (nb) nb.style.display = 'block'; }   // never stuck: ▶ goes on
+  /* never stuck: ▶ goes on. A writing screen shows its `.wnext`. #212: a letter introduction has none, its ▶ stands below
+     the card from the start, and with a digraph on a low, narrow window (#195) that is below the window: there the way
+     out brings ▶ into view, the same scrolling as after a finished tracing (`introDone()`), but without the pulse, which
+     stays the sign of a finished tracing. Once per board (`st.out`), as `.wnext` appears once: after the scrolling the
+     upper part of the board is above the window, and a child who scrolls back to try again keeps the page where it is. */
+  function showNext() { const nb = box.parentNode && box.parentNode.querySelector('.wnext'); if (nb) nb.style.display = 'block';
+    else if (cv.isConnected && !st.out) { st.out = 1; goInView(); } }
   function wrong() { st.miss++; st.ink = []; beep(false); demo(st.cur, st.cur + 1); if (st.miss >= 3) showNext(); }
   function showCheck() { const b = box.parentNode && box.parentNode.querySelector('.wchk'); if (b) b.style.visibility = st.ink.length && !st.ok ? 'visible' : 'hidden'; }
   const api = {

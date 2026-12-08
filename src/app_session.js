@@ -211,7 +211,8 @@ const nextBtn = (fn, lab, cls) => `<button class="go${cls ? ' ' + cls : ''}" onc
    needed, so nothing moves after a tap and a quick second tap hits the same card (#31) */
 const ansArea = (lock, good, fb) => `<div class="fbz">${fb ? `<div class="fb ${lock ? (good ? 'ok' : 'no') : 'ghost'}" ${lock ? '' : 'aria-hidden="true"'}>${fb}</div>` : ''}${lock && !good ? nextBtn('exDone(false)') : '<div class="go ghost" aria-hidden="true">▶</div>'}</div>`;
 /* #211: where the place of ▶ is still below the window (a lower window than the layout is made for, a long feedback line),
-   ▶ is brought into view when it appears: after a wrong tap on a choice, after a finished letter introduction (#195) */
+   ▶ is brought into view when it appears: after a wrong tap on a choice, after a finished letter introduction (#195)
+   or one the child cannot finish (#212, `showNext()` in app_write.js) */
 function goInView() { const b = document.querySelector('#exb button.go'); if (!b) return null;
   const r = b.getBoundingClientRect(); if (r.bottom > window.innerHeight) window.scrollBy({top: r.bottom + 16 - window.innerHeight, behavior: 'smooth'});
   return b; }
