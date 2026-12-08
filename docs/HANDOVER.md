@@ -557,6 +557,13 @@ MD/                  Philipp's private notes, git-ignored
   (at least 4 met picture words made of letters it passed): memory picture ↔ Dholuo word, two players read the Dholuo word
   and tap the picture. Level `en` (stage C on, and learners of Dholuo): as before. Dialogues, stories and typing are
   🔒 and greyed (not hidden) until the course stage of their first lesson is reached (`stageReached`, or “all lessons open”).
+  **The end of the memory game** (#227, decided by Philipp, 8 Dec 2026): after the last pair the card with 🎉, ↻ (a new
+  game) and ▶ (back to “Play”) was under or behind the bottom bar at every window size, so a child who did not scroll
+  saw no button. Now the card is low (`.mwon`: 🎉 40 px, little padding) and ↻ and ▶ stand side by side at every width
+  (`.row2.rbtn`, as on the result screen); 12 cards and the card fit above the bar from about 740 px window height
+  (360×740, 412×915: nothing moves). Where they do not fit (360×616, 360×560, 320×568, 1024×768) the page moves the card
+  above the bar once, right after the last pair (`memEnd()`, smooth; at once with `prefers-reduced-motion`); the upper
+  rows of the board may leave the window. The board while the game is played is unchanged.
 - **Reading check** modelled on EGRA (the Early Grade Reading Assessment used in Kenya): correct per minute for letter
   sounds, words, sentences, plus 4 spelling words. Stored per child with date (`p.checks`: `{at, r: {part: {ok, n}}}`).
   Issue #110 (decided by Philipp): **the material stays fixed, not tied to the path** (comparable over time; a child

@@ -118,6 +118,8 @@ h2 .insb{font-size:22px;vertical-align:middle;margin:0 0 0 6px}
 .duel{height:100vh;display:flex;flex-direction:column}.dside{flex:1;padding:10px 14px;display:flex;flex-direction:column;justify-content:center;gap:8px;text-align:center}.dside.flip{transform:rotate(180deg);background:#eef6fb}
 .dside .opts{grid-template-columns:1fr 1fr}.dq{font-size:26px;color:var(--clay)}.dsc{font-size:22px;min-height:28px}.dmid{display:flex;justify-content:center;gap:30px;background:var(--line)}.dmid button{font-size:24px;padding:4px 20px}
 .dside .opts.pics .opt{min-height:0;padding:4px 8px}.dside .opts.pics .pic{font-size:40px}.dq .bigspk.sm{width:64px;height:64px;font-size:32px}.dq .dw{font-size:40px;color:var(--ink)}.mem.hear .mce{font-size:48px}
+/* #227: the end of the memory game, low enough to stand under the board above the bottom bar */
+.card.mwon{margin-top:6px;padding:6px 18px}.mwon .pic{font-size:40px;line-height:1}.mwon .row2{margin-top:6px}
 /* lists */
 .dr{display:flex;align-items:center;gap:8px;background:#fff;border-radius:14px;padding:8px 10px;margin-bottom:6px}.dp{font-size:28px;width:44px;text-align:center;flex:none}.dt{flex:1;min-width:0}.dt b{display:block}.dt i{font-style:normal;color:var(--clay);font-weight:600}.dt u{color:#b07a00;text-decoration:none;font-weight:800}
 .stats{display:flex;justify-content:space-around;font-size:24px;margin-top:10px}.stats b{display:block;font-size:20px}

@@ -224,13 +224,19 @@ VIEWS.memory = app => {
     : lv === 'read' ? esc(luoOf(c.w)) : c.t === 'a' ? `<span class="mce">${emo(c.w.pic, c.w)}</span>${esc(luoOf(c.w))}` : esc(c.w.en);
   app.innerHTML = `<div class="mem ${lv}">${ctx.cards.map((c, i) => { const m = ctx.matched.has(c.id), up = m || ctx.up.includes(i);
     return up ? `<div class="mc up ${m ? 'done' : ''}">${face(c)}</div>` : `<button class="mc" onclick="flip(${i})">?</button>`; }).join('')}</div>
-    ${won ? `<div class="card"><div class="pic lg">🎉</div><div class="row2"><button class="go alt" onclick="go('memory',{})">↻</button><button class="go" onclick="go('games')">▶</button></div></div>` : ''}`;
+    ${won ? `<div class="card mwon"><div class="pic">🎉</div><div class="row2 rbtn"><button class="go alt" onclick="go('memory',{})">↻</button><button class="go" onclick="go('games')">▶</button></div></div>` : ''}`;
 };
+/* the end of the game (#227): a low card (small 🎉, ↻ and ▶ side by side, .mwon) right under the board. Where board and card
+   do not fit above the bottom bar together, the page moves the card above the bar once, after the last pair (the upper
+   rows may leave the window); where they fit, nothing moves. */
+function memEnd() { const c = document.querySelector('#app .mwon'), n = $('nav'); if (!c) return;
+  const lim = n.offsetHeight ? n.getBoundingClientRect().top : innerHeight, d = c.getBoundingClientRect().bottom + 6 - lim;
+  if (d > 0) scrollBy({top: d, behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth'}); }
 function flip(i) {
   if (ctx.up.length >= 2 || ctx.up.includes(i)) return; ctx.up.push(i); const me = ctx;
   if (ctx.up.length === 2) { ctx.moves++; const [a, b] = ctx.up.map(k => ctx.cards[k]), ok = a.id === b.id;
     if (ok) { ctx.matched.add(a.id); ctx.up = []; beep(true); if (ctx.lv === 'en') { ++spk; sayEn(a.w); } else sayBoth(a.w);      // before English text: Dholuo, then English
-      if (ctx.matched.size === ctx.cards.length / 2) { const p = P(); p.seeds += SEEDS.game; save(); } }
+      if (ctx.matched.size === ctx.cards.length / 2) { const p = P(); p.seeds += SEEDS.game; save(); render(); return memEnd(); } }
     else { beep(false); setTimeout(() => { if (ctx === me && view === 'memory') { ctx.up = []; render(); } }, 1100); } }
   render();
 }
