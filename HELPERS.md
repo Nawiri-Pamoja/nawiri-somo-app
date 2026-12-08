@@ -52,8 +52,10 @@ Tap **Record Dholuo** or **Record English**.
   child), the app shows how to switch it on again: tap the lock or ⓘ next to the address at the top (or ⋮ → Settings →
   Site settings → Microphone), choose **Allow**, then **↻ Try again** (installed app: hold the Somo icon → App info →
   Permissions → Microphone → Allow).
-- Say each one clearly, once, not too fast, in a quiet place. The app plays it back once by itself (a tap stops it),
-  then **Keep** or **Again**.
+- Say each one clearly, once, not too fast, in a quiet place. The big button under the card is always in the same
+  place: **● Record**, then **■ Stop**, then **✓ Keep**. The app plays the clip back once by itself (a tap stops it);
+  **▶ Listen** and **↻ Again** are the smaller buttons below. **Skip ›** is there only before you record. If you leave
+  while a clip waits (‹ Plan, another list, the back key), it is not kept, and the app says “Recording not kept”.
 - If the app hears a problem, one line appears under the clip, for example “⚠ Very quiet – record again?”. Tap the
   big **↻ Again**. If it sounds fine to you, **Keep anyway**. No line = all good.
 - For **English**, choose **In lesson order**: what children hear first comes first. Speak slowly and clearly,
@@ -82,8 +84,10 @@ Many recordings in a few days, one block at a time. **Record Dholuo → 📋 Pla
    block of the stage where children first meet it, so each block has an end.
 
 Each block shows “40 / 115” and a bar; ✓ = done. **▶ Continue** always starts at the next sound or word not recorded
-yet, also after a break. **Skip ›** leaves one out for later. At the end of a block: “✓ Block done – Erokamano!” and
-what is not sent yet (“📤 115 not sent yet”). With internet: **📤 Send now**, then it says “✓ Sent”. Without internet
+yet, also after a break. **Skip ›** leaves one out for later. A slip of the tongue or a typing mistake in the one you just
+kept? Tap **‹ Last one** (also on “Block done”): record it again (the new one replaces the old one) or correct the text with ✎, then **Next ›**.
+At the end of a block: “✓ Block done – Erokamano!” and what is not sent yet (“📤 115 not sent yet”: recordings, and also
+texts you corrected, notes and review answers). With internet: **📤 Send now**, then it says “✓ Sent”. Without internet
 your recordings are safe on the phone: send them when you have internet. **💾 Save a backup file** keeps an extra copy,
 but it is not a send. A short break, then the next block. Every clip is checked right away on the phone (no internet needed); the final check happens after sending.
 

@@ -79,8 +79,10 @@ def test_build_writes_maps_and_manifest_not_the_files(app_url):
     for u in man:
         f, v = u.split('?v=')
         assert hashlib.sha1((ROOT / f).read_bytes()).hexdigest()[:8] == v, u
-    # the pictures stay files: not inlined into the page
-    assert '<svg xmlns' not in html and len(html.encode()) < 400_000
+    # the pictures stay files: not inlined into the page. The size is a second guard against inlining (the picture files
+    # are 4 MB, as data URIs more), not a limit for the app's own code: that reached the first bound of 400,000 bytes on
+    # 8 Dec 2026, when three pull requests that each passed alone would have failed this test together on main.
+    assert '<svg xmlns' not in html and len(html.encode()) < 600_000
 
 
 def test_an_own_picture_wins(browser, tmp_path):
