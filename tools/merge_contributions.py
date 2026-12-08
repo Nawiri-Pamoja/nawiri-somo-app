@@ -29,6 +29,9 @@
      it (no); an admin's ok or fix there is ignored (issue #148).
    - Among accepted versions of the same entry the newest wins. Suggestions older than the live version, or
      equal to it, are dropped as superseded.
+   - Dholuo that arrives (the luo of an edit or a new word, a super-helper's "Correct is:") has the typographic
+     apostrophes ’ ‘ ʼ ` ´ turned into ' (APOS, like the app since #226), so ng' stays one letter and texts that differ
+     only in the kind of apostrophe are the same text (#231). Change ids are made from the text as sent.
 
    Nobody is named in public except in the thank-you list (issue #149, decided by Philipp, 6 Dec 2026): in
    review/queue.json, the report and feedback issues a normal helper is "Helper N" (one number per device, helper()),
@@ -116,6 +119,14 @@ def audio_flags(m, item, words):
     return f
 
 def txt(v, n): return str(v or '').strip()[:n]
+# Dholuo needs the apostrophe for the letter ng'. Some keyboards write a typographic one instead (#226): the app turns
+# these five characters into ' before a helper's Dholuo is compared or stored (apos() in src/). Texts from an older app or
+# a backup file may still hold them, so the check does the same for Dholuo that arrives (#231): the luo of an edit and of
+# a new word and a super-helper's "Correct is:" (fix). Notes, English, names and the admin's comment stay as typed.
+# tests/test_apostrophe_server.py compares this list with the app's.
+APOS = '\u2019\u2018\u02bc\u0060\u00b4'            # ’ ‘ ʼ ` ´
+APOS_MAP = str.maketrans({ch: "'" for ch in APOS})
+def luo_txt(v, n): return txt(v, n).translate(APOS_MAP)
 def ms(iso):
     try: return int(datetime.fromisoformat(str(iso).replace('Z', '+00:00')).timestamp() * 1000)
     except Exception: return 0
@@ -165,12 +176,12 @@ def read_all(root=ROOT):
         who = 'Nawiri Pamoja' if sname == 'maintainer' else 'a super-helper' if langs else helper(dev, nums)
         for k, e in (d.get('edits') or {}).items():
             if not IDRE.match(str(k)) or not isinstance(e, dict) or not txt(e.get('luo'), 300): continue
-            v = {'luo': txt(e['luo'], 300), 'status': 'corrected' if e.get('status') == 'corrected' else 'confirmed', 'note': txt(e.get('note'), 300)}
-            add('edit', k, 'luo', int(e.get('at') or fat or 0), txt(e.get('by'), 40) or fby, dev, langs, v, v['luo'], rel)
+            v = {'luo': luo_txt(e['luo'], 300), 'status': 'corrected' if e.get('status') == 'corrected' else 'confirmed', 'note': txt(e.get('note'), 300)}
+            add('edit', k, 'luo', int(e.get('at') or fat or 0), txt(e.get('by'), 40) or fby, dev, langs, v, txt(e['luo'], 300), rel)   # c from the text as sent: ids never change (#231)
         for w in d.get('added') or []:
             if not isinstance(w, dict) or not txt(w.get('en'), 80) or not txt(w.get('luo'), 80): continue
-            v = {'en': txt(w['en'], 80), 'luo': txt(w['luo'], 80), 'pic': txt(w.get('pic'), 8)}
-            add('word', v['en'].lower(), 'luo', int(w.get('at') or fat or 0), txt(w.get('by'), 40) or fby, dev, langs, v, v['luo'], rel)
+            v = {'en': txt(w['en'], 80), 'luo': luo_txt(w['luo'], 80), 'pic': txt(w.get('pic'), 8)}
+            add('word', v['en'].lower(), 'luo', int(w.get('at') or fat or 0), txt(w.get('by'), 40) or fby, dev, langs, v, txt(w['luo'], 80), rel)
         for k, v in (d.get('audio') or {}).items():
             m = re.match(r'^([a-z0-9_-]{1,80})\|(luo|en)$', str(k))
             if not m or not isinstance(v, dict) or not isinstance(v.get('data'), str) or len(v['data']) > MAX_AUDIO: continue
@@ -189,7 +200,7 @@ def read_all(root=ROOT):
             for x in d.get('decisions') or []:
                 if not isinstance(x, dict) or not re.match(r'^[0-9a-f]{12}$', str(x.get('c', ''))) or x.get('a') not in ('ok', 'no', 'fix', 'fwd', 'issue'): continue
                 at = int(x.get('at') or fat or 0)
-                new = {'a': x['a'], 'v': txt(x.get('v'), 300), 'at': at, 'by': sname or fby, 'langs': langs}
+                new = {'a': x['a'], 'v': (luo_txt if x['a'] == 'fix' else txt)(x.get('v'), 300), 'at': at, 'by': sname or fby, 'langs': langs}   # fix = "Correct is:" (Dholuo)
                 hist = decs[x['c']]['hist'] if x['c'] in decs else []
                 hist.append(new)                    # every answer to this suggestion (#148: an admin's ✗ counts only after a 🚩)
                 if x['c'] not in decs or at >= decs[x['c']]['at']:
