@@ -3,7 +3,7 @@
 ```
 pip install pytest playwright fonttools          # and Node 22 for the Worker tests
 python -m playwright install chromium
-python -m pytest -q tests          # about 3 minutes
+python -m pytest -q tests          # about 14 minutes
 ```
 
 | File | What it checks |
@@ -41,7 +41,8 @@ python -m pytest -q tests          # about 3 minutes
 | `test_note_answers.py` | #79: sent notes stay in “Your notes” as ⏳, the published `done` turns them into ✓ / 👀 with one toast, the app's note id equals the build's, no queue request without notes waiting |
 | `test_keep_recordings.py` | #100: `navigator.storage.persist()` (stubbed) asked in the helper area and after keeping a recording, no error without `navigator.storage`; “⚠ Send soon” only when the storage is not kept or nearly full; “📤 Send now” in the recorder at 30 unsent recordings, not at 29, not offline |
 | `test_worker.py` | the receiving Worker alone (`worker/test_worker.mjs`): roles, limits, CORS, errors |
+| `test_review_shot.py` | the photo tool of the review (`tools/review_shot.py`): one PNG per window size with the window's size, and its measurements name a button below the window, a small one, squeezed text and something beyond the right edge; a JavaScript error of the page is reported and gives exit code 1 |
 | `test_send.py` | the full path with the real Worker: send on mobile data / offline → Dholuo and English super-helpers review (A/B recordings) → only approved things go live |
 
-`.github/workflows/tests.yml` runs them on every push and pull request. `CHROME=/path/to/chrome` uses an installed browser.
+`.github/workflows/tests.yml` runs them on every push and pull request (not for the app's own `inbox/…` pull requests: `inbox.yml` runs them there, #209). `CHROME=/path/to/chrome` uses an installed browser.
 `js/play_all.js` is the lesson player used by `test_lessons.py`.
