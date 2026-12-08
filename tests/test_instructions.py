@@ -171,10 +171,10 @@ def test_go_without_a_tap_makes_an_achako_profile(page):
 def test_start_steps_play_their_dholuo_line_once_by_themselves(page):
     """#22: the animal, name and way-in steps play their line once by themselves, only the Dholuo recording (never the
     device voice: the child's language is not known yet); not again on a re-render or after ‹; a tap stops it.
-    The way-in step has no line of its own: it plays the cards' lines in order (only those with a Dholuo recording).
-    ▶ with an empty name plays ins_name too."""
+    ▶ with an empty name plays ins_name too. #214 (decided by Philipp, 8 Dec 2026; replaces “the way-in step plays the
+    three cards' lines in order” of #22): the way-in step plays only the line of the marked card, on arrival 🐣."""
     page.evaluate("()=>{S.profiles=[];S.cur=null;save();go('who')}"); page.evaluate(SPY)
-    for k in ['ins_animal|luo', 'ins_name|luo', 'ins_way_new|luo', 'ins_way_luo|luo']:
+    for k in ['ins_animal|luo', 'ins_name|luo', 'ins_way_new|luo', 'ins_way_read|luo', 'ins_way_luo|luo']:
         page.evaluate(REC, k)
     log = lambda: page.evaluate("()=>LOG")
     page.click('.av.new'); page.wait_for_timeout(200)
@@ -190,18 +190,31 @@ def test_start_steps_play_their_dholuo_line_once_by_themselves(page):
     assert page.evaluate("()=>[view, ctx.step, $('namehint').classList.contains('on')]") == ['newp', 2, True]
     assert log()[4:] == ['ins_name|luo', 'play']
     page.fill('#pname', 'Kid'); page.click('#app .go'); page.wait_for_timeout(200)
-    assert log()[6:] == ['ins_way_new|luo', 'play']
-    page.evaluate("()=>FAKE[FAKE.length-1].onended()"); page.wait_for_timeout(200)
-    assert log()[8:] == ['ins_way_luo|luo', 'play']                              # no recording of way_read: left out
-    page.evaluate("()=>FAKE[FAKE.length-1].onended()"); page.wait_for_timeout(200)
+    assert log()[6:] == ['ins_way_new|luo', 'play']                              # only the marked card: 🐣
+    page.evaluate("()=>FAKE[FAKE.length-1].onended()"); page.wait_for_timeout(300)
+    assert log()[6:] == ['ins_way_new|luo', 'play'] and page.evaluate("()=>insNow") is None   # nothing follows
     page.evaluate("()=>render()"); page.wait_for_timeout(200)
     page.click('#app .small-link'); page.wait_for_timeout(200)                    # ‹ to the name step and on again
     page.click('#app .go'); page.wait_for_timeout(200)
-    assert len(log()) == 10 and not any(x.startswith('tts:') for x in log()), log()
+    assert len(log()) == 8 and not any(x.startswith('tts:') for x in log()), log()
     assert page.evaluate("()=>S.profiles.length") == 0
     # a new visit of the profile screen plays again
     page.evaluate("()=>{LOG.length=0;go('who')}"); page.click('.av.new'); page.wait_for_timeout(200)
     assert log() == ['ins_animal|luo', 'play']
+    assert page.errors == [], page.errors
+
+
+def test_way_in_step_is_silent_without_the_marked_cards_recording(page):
+    """#214: with Dholuo recordings of 📖 and 🔁 only, the way-in step plays nothing by itself (🐣 is marked, it has none);
+    a tap on 📖 still plays its line and marks it."""
+    page.evaluate("()=>{S.profiles=[];S.cur=null;save();go('newp',{step:2,av:'🦁',ring:0})}"); page.evaluate(SPY)
+    for k in ['ins_way_read|luo', 'ins_way_luo|luo']:
+        page.evaluate(REC, k)
+    page.fill('#pname', 'Kid'); page.click('#app .go'); page.wait_for_timeout(300)
+    assert page.locator('.starts button').count() == 3 and page.evaluate("()=>LOG") == []
+    page.click('.starts button >> nth=1'); page.wait_for_timeout(200)
+    assert page.evaluate("()=>LOG")[:2] == ['ins_way_read|luo', 'play']
+    assert page.evaluate("()=>ctx.way") == 1 and page.evaluate("()=>S.profiles.length") == 0
     assert page.errors == [], page.errors
 
 
