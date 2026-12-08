@@ -454,8 +454,23 @@ MD/                  Philipp's private notes, git-ignored
   **Stage B shows its progress without digits** (#201, decided by Philipp in #134; the tile's “12/81” cannot be read by a
   child who reads no digits yet): between the heading and the path a row of the 27 letters of `LIT_SEQ` in the handwriting
   font (`litRow()`, only on stage B); a letter whose letter lesson is passed looks like a finished node, the others pale
-  like a locked one and do nothing; a tap on a learnt letter says its sound (`lsound()`, none → silent) and never opens a
-  lesson. Nothing is stored; it is a picture, not a reading task (the pale letters are not asked).
+  like a locked one. Nothing is stored; it is a picture, not a reading task (the pale letters are not asked).
+  **One tap opens the letters big** (#218, decided by Philipp, 8 Dec 2026, after the review of #201: a cell of 24 × 34 px
+  with 3 px to its neighbour was too small for a child's finger): the cells of the small row are `<span>`s and say
+  nothing. With no letter learnt the row is a picture (`role="img"`, no edge, does nothing); from the first learnt letter
+  the whole row is **one** button with a press edge (`press-line`, `aria-label="Letters learnt"`). It opens a sheet
+  (`litSheet()` → `sheet()`): the same 27 letters at least 56 × 56 px, `space-sm` apart (the rows 12 px: 8 + the press
+  edge), learnt ones as buttons with a press edge, the others pale `<span>`s (not focusable). A tap on a learnt letter
+  says its sound (`litSay()` → `lsound()`, nothing playable → silent) and never opens a lesson. The sheet closes with ✕,
+  a tap on the dimmed page (only this sheet; the others close with their buttons) and the back key first
+  (`backTarget()`); at 320×568 it scrolls inside.
+  **How the path opens** (#218): the home screen scrolled the next lesson to the middle after 50 ms, so from the fourth
+  lesson of stage B on the row was above the window and the child never saw a coloured letter. Now, when the row is
+  shown, no stage tile was tapped (`!ctx.stage`) and the next node does not fit in the window together with it (its
+  bottom below `innerHeight` minus the bottom bar with the page at the top), the page stays at the top for 1.5 s
+  (`homeScroll()`), then scrolls the node to the middle (`smooth`; with `prefers-reduced-motion` at once). A
+  `pointerdown` (a touch, a click) or `wheel` during the pause, or a page that is no longer at the top, cancels it: the
+  child is already doing something. Otherwise, on every other stage and after a tap on a stage tile nothing changed.
 - **Profile animals** (issue #35). 24 emoji animals (`AVS`, all familiar in Boro); a new child picks one no one has.
   When all 24 are taken, the “+” screen shows every animal again with a coloured ring (`freeAvs()`): the profile gets
   `p.ring` (1, 2, …; colours `RINGS` from `design/tokens.json`, repeating after 4), drawn by `avH(p)` wherever the animal

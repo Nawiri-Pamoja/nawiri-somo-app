@@ -55,6 +55,8 @@ h2 .insb{font-size:22px;vertical-align:middle;margin:0 0 0 6px}
 /* #201 */
 .lrow{display:flex;flex-wrap:wrap;justify-content:center;gap:3px;margin:6px 0 2px}.lc{min-width:24px;height:34px;padding:0 2px;border-radius:10px;border:2px solid var(--line);background:#eee4cc;opacity:.45;display:grid;place-items:center;font-size:20px;line-height:1;color:var(--green-d)}
 .lc.ok{opacity:1;border-color:var(--ok);background:#e4f4e9}
+.tap{width:100%;padding:4px;border-radius:16px;background:#fff;box-shadow:0 4px 0 var(--line)}.lbig{gap:12px 8px}
+.lbig .lc{min-width:56px;height:56px;padding:0 6px;border-radius:16px;font-size:32px}.lbig .ok{box-shadow:0 4px 0 var(--line)}.tap:active,.lbig .ok:active{transform:translateY(4px);box-shadow:none}
 @keyframes pulse{50%{box-shadow:0 0 0 12px rgba(247,156,52,.25)}}
 /* lesson */
 .sx{min-height:100vh;display:flex;flex-direction:column;max-width:760px;margin:0 auto;padding:10px 14px 20px}
