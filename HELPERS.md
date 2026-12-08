@@ -85,7 +85,7 @@ Many recordings in a few days, one block at a time. **Record Dholuo → 📋 Pla
 
 Each block shows “40 / 115” and a bar; ✓ = done. **▶ Continue** always starts at the next sound or word not recorded
 yet, also after a break. **Skip ›** leaves one out for later. A slip of the tongue or a typing mistake in the one you just
-kept? Tap **‹ Last one**: record it again (the new one replaces the old one) or correct the text with ✎, then **Next ›**.
+kept? Tap **‹ Last one** (also on “Block done”): record it again (the new one replaces the old one) or correct the text with ✎, then **Next ›**.
 At the end of a block: “✓ Block done – Erokamano!” and what is not sent yet (“📤 115 not sent yet”: recordings, and also
 texts you corrected, notes and review answers). With internet: **📤 Send now**, then it says “✓ Sent”. Without internet
 your recordings are safe on the phone: send them when you have internet. **💾 Save a backup file** keeps an extra copy,

@@ -638,11 +638,12 @@ function recMain(id, lang) {
   const st = rec && rec.id === id && rec.lang === lang ? rec.state : 'idle', has = hasAudio(id, lang), again = `startRec('${id}','${lang}')`,
     big = (t, f, c) => `<button class="btn recbig ${c || ''}" onclick="${f}">${t}</button>`, listen = `<button class="btn sm alt" onclick="playBlob(rec.blob)">▶ Listen</button>`;
   if (st === 'recording') return [big('■ Stop', 'stopRec()', 'warn'), '<span class="note">recording…</span>'];
-  if (st === 'pending' && rec.warn && rec.warn.length) return [big('↻ Again', again), `<p class="recwarn">${esc(recWarnText(rec.warn))}</p>${listen}<button class="small-link keepany" onclick="keepRec()">Keep anyway</button>`];
+  if (st === 'pending' && rec.warn && rec.warn.length) return [big('↻ Again', `recAgain('${id}','${lang}')`), `<p class="recwarn">${esc(recWarnText(rec.warn))}</p>${listen}<button class="small-link keepany" onclick="keepRec()">Keep anyway</button>`];
   if (st === 'pending') return [big('✓ Keep', 'keepRec(1)'), listen + `<button class="btn sm alt" onclick="${again}">↻ Again</button>`];
   return [micState() === 'denied' ? micCard(again) : big('● ' + (has ? 'Record again' : 'Record'), again),
     (has ? `<button class="btn sm alt" onclick="playAudio('${id}','${lang}')">▶ Listen</button>` : '') + (haveLocal.has(id + '|' + lang) ? `<button class="btn sm alt" onclick="delAudio('${id}','${lang}')">🗑</button>` : '')];
 }
+function recAgain(id, lang) { if (rec && Date.now() - (rec.at || 0) < 500) return; startRec(id, lang); }   // as "✓ Keep": a late second tap on Stop does not throw the clip away
 function recBox(id) { const off = micState() === 'denied';   // refused (#175): one card, the rows keep ▶ and 🗑
   return (off ? micCard('micRetry()') : '') + ['luo', 'en'].filter(l => l === 'luo' || I(id).en).map(l => [l, recRow(id, l)]).filter(x => !off || x[1])
     .map(([l, h]) => `<div class="recline"><b>${l === 'luo' ? 'Dholuo' : 'English'}</b>${h}</div>`).join(''); }
@@ -730,6 +731,7 @@ function planEnd(app, top, blk, left) {
   app.innerHTML = top + (left ? `<div class="card"><div class="tt">${left} still to record here</div><button class="btn" onclick="go('recorder',{lang:'luo',sc:'plan',blk:${blk}})">↻ Once more</button></div>`
     : `<div class="card pdone"><div class="pic lg">✓</div><div class="tt">Block done – Erokamano!</div>${state}</div>`)
     + (more >= 0 ? `<button class="btn wide pgo ${n && online ? 'alt' : ''}" onclick="go('recorder',{lang:'luo',sc:'plan',blk:${more}})">▶ Block ${more + 1} · ${esc(P.B[more].en)}</button>` : '')
+    + (!left && ctx.last && I(ctx.last) ? `<div class="recnav"><button class="small-link lastone" onclick="ctx.back=true;render()">‹ Last one</button></div>` : '')
     + `<div class="revtop"><button class="small-link" onclick="go('recorder',{lang:'luo',sc:'plan'})">‹ Plan</button></div>`;
 }
 const sayText = (it, lang) => lang === 'en' ? (it.letter ? it.letter.toUpperCase() + ' … ' + it.en : it.en) : luoOf(it);
@@ -748,20 +750,22 @@ VIEWS.recorder = app => {
   if (!ctx.list) { ctx.list = pool.filter(it => !hasAudio(it.id, lang)); ctx.i = 0; }
   const L = ctx.list, chips = scopes + (P ? `<p class="note ptop"><b>Block ${blk + 1} · ${P.B[blk].e} ${esc(P.B[blk].en)} · ${done} / ${pool.length}</b>${planBar(done, pool.length)}</p>`
     : `<p class="note">Recorded here: <b>${done}</b> of ${pool.length}</p>`);
-  if (P && ctx.i >= L.length) return planEnd(app, chips, blk, pool.length - done);
-  if (ctx.i >= L.length) { app.innerHTML = chips + `<div class="card"><div class="pic lg">🎉</div><div class="tt">${L.length ? 'All recorded!' : 'Everything here has a voice already.'}</div><button class="btn" onclick="go('helper')">Back to helpers</button></div>`; return; }
-  const back = ctx.back && ctx.last && I(ctx.last), it = back || L[ctx.i], other = lang === 'en' ? luoOf(it) : it.en, tip = sc === 'syl' || it.kind === 'syl' ? 'Sounds are the most important: children learn to read with them.' : sc === 'ins' || it.kind === 'ins' ? 'Children who cannot read hear this before a task. Say it kindly, like a teacher.' : lang === 'en' ? 'Speak slowly and clearly, like a good teacher. Not too loud.' : 'Wrong text? Tap ✎.';
+  const back = ctx.back && ctx.last && I(ctx.last);          // "‹ Last one": also from the end of a block, where the entry kept last was its last one
+  if (P && ctx.i >= L.length && !back) return planEnd(app, chips, blk, pool.length - done);
+  if (ctx.i >= L.length && !back) { app.innerHTML = chips + `<div class="card"><div class="pic lg">🎉</div><div class="tt">${L.length ? 'All recorded!' : 'Everything here has a voice already.'}</div><button class="btn" onclick="go('helper')">Back to helpers</button></div>`; return; }
+  const it = back || L[ctx.i], other = lang === 'en' ? luoOf(it) : it.en, tip = sc === 'syl' || it.kind === 'syl' ? 'Sounds are the most important: children learn to read with them.' : sc === 'ins' || it.kind === 'ins' ? 'Children who cannot read hear this before a task. Say it kindly, like a teacher.' : lang === 'en' ? 'Speak slowly and clearly, like a good teacher. Not too loud.' : 'Wrong text? Tap ✎.';
   const write = !sayText(it, lang);          // an instruction without Dholuo yet: write it first (✎), then record
   /* #177: one main button in one place, the smaller ones below; no way past a clip that is recording or waiting ("Skip ›",
-     "‹ Last one", "Next ›" come back after "✓ Keep" or "↻ Again"). "‹ Last one" shows the entry kept last in this visit,
+     "‹ Last one", "Next ›" and the "📤 Send now" pill come back after "✓ Keep" or "↻ Again": the send sheet dropped the
+     clip without a word, and the view went on showing "✓ Keep" for a clip that was gone). "‹ Last one" shows the entry kept last in this visit,
      "Next ›" goes back to where she was (a new take kept there does the same). */
   const busy = rec && rec.id === it.id, [main, row] = write ? [`<button class="btn recbig" onclick="openEdit('${it.id}')">✎ Write the Dholuo</button>`, ''] : recMain(it.id, lang);
   const nav = busy ? '' : back ? `<button class="btn sm alt" onclick="ctx.back=false;render()">Next ›</button>`
     : (ctx.last ? `<button class="small-link lastone" onclick="ctx.back=true;render()">‹ Last one</button>` : '') + `<button class="btn sm alt" onclick="cancelRec();ctx.i++;render()">Skip ›</button>`;
-  app.innerHTML = chips + `<p class="note">${back && hasAudio(it.id, lang) ? 'Kept already. ▶ Listen, or record it again.' : `${ctx.i + 1} / ${L.length} · ${write ? 'No Dholuo yet. Write it first, then record it.' : 'Say it once, clearly. ' + tip}`}</p>
+  app.innerHTML = chips + `<p class="note">${back ? (hasAudio(it.id, lang) ? 'Kept already. ▶ Listen, or record it again.' : 'Say it once, clearly.') : `${ctx.i + 1} / ${L.length} · ${write ? 'No Dholuo yet. Write it first, then record it.' : 'Say it once, clearly. ' + tip}`}</p>
     <div class="card">${['syl', 'abc'].includes(it.kind) || it.kind === 'g' && !it.luo ? '' : `<button class="pen" onclick="openEdit('${it.id}')">✎</button>`}<div class="pic lg ${it.kind === 'syl' ? 'txt' : ''}">${emo(it.pic, it)}</div>
     <div class="tt">${write ? '…' : esc(sayText(it, lang))}</div>${other ? `<div class="nt">${esc(other)}</div>` : ''}</div>
-    <div class="recline c recmain">${main}</div><div class="recline c recsub">${row}</div><div class="recnav">${nav}</div><div class="revtop">${P ? `<button class="small-link" onclick="go('recorder',{lang:'luo',sc:'plan'})">‹ Plan</button>` : `<button class="small-link" onclick="go('helper')">‹ Helpers</button>`}${sendNowPill()}</div>`;
+    <div class="recline c recmain">${main}</div><div class="recline c recsub">${row}</div><div class="recnav">${nav}</div><div class="revtop">${P ? `<button class="small-link" onclick="go('recorder',{lang:'luo',sc:'plan'})">‹ Plan</button>` : `<button class="small-link" onclick="go('helper')">‹ Helpers</button>`}${busy ? '' : sendNowPill()}</div>`;
 };
 const b64 = blob => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.onerror = rej; r.readAsDataURL(blob); });
 /* One file with everything from this device. tools/merge_contributions.py turns these files into the published app.

@@ -358,11 +358,12 @@ MD/                  Philipp's private notes, git-ignored
   under the card (`recMain()` → `.recmain`, `.recbig` 220 × 60 px): “● Record” → “■ Stop” → “✓ Keep”; after a hint
   “↻ Again”, with the ⚠ line, “▶ Listen” and the small “Keep anyway” in the row below (`.recsub`, nothing above the main
   button changes). Microphone refused (#175): `micCard()` stands in the main place. “✓ Keep” there ignores a tap in the
-  first 0.5 s of the waiting clip (`keepRec(1)`, `rec.at`: a late second tap on “■ Stop”). “Skip ›” only while no clip
-  is recording or waiting for this entry. Leaving with a clip (`go()`: ‹ Plan, a chip, ⚙, the back key; ✎ on the card
+  first 0.5 s of the waiting clip (`keepRec(1)`, `rec.at`: a late second tap on “■ Stop”), and so does “↻ Again” there (`recAgain()`). “Skip ›” and the “📤 Send now” pill only while no clip
+  is recording or waiting for this entry (the send sheet would drop the clip without a word). Leaving with a clip (`go()`: ‹ Plan, a chip, ⚙, the back key; ✎ on the card
   via `openEdit()`) drops it as before and says “Recording not kept” (only for `rec.fromQueue`). **“‹ Last one”**
   (small link, same rule as “Skip ›”): `ctx.last` = the entry kept last in this visit (set by `keepRec()`), `ctx.back`
   shows it with “● Record again”, “▶ Listen”, 🗑 and ✎; “Next ›” or a new take kept there goes back to `ctx.list[ctx.i]`.
+  The link is also on “Block done” (the entry kept last was the block's last one), and “Next ›” leads back there.
   The word sheet keeps `recRow()` unchanged.
 
 ## 4. Decisions and why (please keep unless there is a good reason)

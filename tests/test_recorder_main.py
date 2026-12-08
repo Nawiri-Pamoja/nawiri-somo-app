@@ -8,19 +8,27 @@ from test_note_answers import served          # noqa: F401  (fixture: the app ov
 from test_recording_week import CLIP, PENDING
 from test_file_backup import start, keep, send, note, block_end
 from test_mic_refused import opened as mic_opened
+from test_keep_recordings import fake_recs
 
 HELPER = "()=>{S.helper={name:'Mary',ok:true};save();helper=true;go('recorder',{lang:'luo',sc:'plan',blk:0})}"
 NOCHECK = "()=>{clipMeasure=async()=>null}"     # the quick check finds nothing to say
 
+def helper(pg):
+    """Open the recorder's first block and wait until it is drawn for good: the first time, the view draws itself once
+    more when the recordings on the device have been counted (sendNowPill(): recScan().then(render)), after 50 ms or
+    after 400. A test that reads the screen before that holds buttons that are gone a moment later."""
+    pg.evaluate(HELPER); pg.wait_for_function("()=>!!RECS"); pg.wait_for_timeout(100)
+
 def opened(browser, url, w=360, h=740):
     c, pg = open_page(browser, url, viewport={'width': w, 'height': h})
-    pg.evaluate(HELPER); pg.wait_for_timeout(200)
+    helper(pg)
     return c, pg
 
-def main(pg):                                    # the main button: [text, box]
-    b = pg.locator('#app .recmain button')
-    assert b.count() == 1                        # the box in page coordinates (a click may scroll)
-    return b.inner_text(), b.evaluate("e=>{const r=e.getBoundingClientRect();return {x:r.left+scrollX,y:r.top+scrollY,width:r.width,height:r.height}}")
+def main(pg):                                    # the main button: [text, box], read in one step (the view may be drawn again between two)
+    n, t, b = pg.evaluate("""()=>{const a=[...document.querySelectorAll('#app .recmain button')], e=a[0], r=e&&e.getBoundingClientRect();
+      return [a.length, e&&e.innerText, e&&{x:r.left+scrollX,y:r.top+scrollY,width:r.width,height:r.height}]}""")     # the box in page coordinates (a click may scroll)
+    assert n == 1
+    return t, b
 
 def has(pg, text): return pg.locator('#app button', has_text=text).count()
 def toasts(pg): return pg.evaluate("()=>{const t=$('toast');return t.style.display==='block'?t.textContent:''}")
@@ -69,7 +77,7 @@ def test_a_second_tap_on_stop_does_not_keep(browser, app_url):
 
 def test_quiet_clip_puts_again_in_the_main_place(page):
     page.set_viewport_size({'width': 320, 'height': 568})
-    page.evaluate(HELPER); page.wait_for_timeout(200)
+    helper(page)
     _, b0 = main(page)
     page.evaluate(CLIP, 'silent'); page.evaluate(PENDING, 'syl_a'); page.wait_for_timeout(100)
     t, b = main(page); assert t == '↻ Again' and abs(b['x'] - b0['x']) <= 2 and abs(b['y'] - b0['y']) <= 2
@@ -80,13 +88,34 @@ def test_quiet_clip_puts_again_in_the_main_place(page):
     page.click('.keepany'); page.wait_for_timeout(300)
     assert page.evaluate("()=>[haveLocal.has('syl_a|luo'), ctx.list[ctx.i].id]") == [True, 'syl_e']
 
+def test_a_second_tap_on_stop_does_not_start_again(page):
+    # the quick check has put "↻ Again" where "■ Stop" was: a late second tap on Stop must not throw the clip away
+    helper(page)
+    page.evaluate(CLIP, 'silent'); page.evaluate(PENDING, 'syl_a'); page.evaluate("()=>{rec.at=Date.now();render()}")
+    assert main(page)[0] == '↻ Again'
+    page.locator('#app .recmain button').click(); page.wait_for_timeout(100)
+    assert page.evaluate("()=>[rec&&rec.state, !!(rec&&rec.blob)]") == ['pending', True] and main(page)[0] == '↻ Again'
+    page.wait_for_timeout(500); page.locator('#app .recmain button').click()
+    page.wait_for_function("()=>rec&&rec.state==='recording'")              # after half a second it records again, as asked
+    page.evaluate("()=>cancelRec()")
+
+def test_no_send_pill_while_a_clip_waits(page):
+    # "📤 Send now (N)" opens the send sheet, which drops a waiting clip without a word: like "Skip ›", not while a clip waits
+    helper(page)
+    fake_recs(page, 30); page.evaluate("()=>{RECS=null;render()}"); page.wait_for_function("()=>!!RECS"); page.wait_for_timeout(100)
+    assert page.locator('#app button.sendnow').count() == 1 and page.inner_text('#app button.sendnow') == '📤 Send now (30)'
+    page.evaluate(CLIP, 'normal'); page.evaluate(PENDING, 'syl_a'); page.wait_for_timeout(100)
+    assert main(page)[0] == '✓ Keep' and page.locator('#app button.sendnow').count() == 0
+    page.evaluate("()=>{cancelRec();render()}"); page.wait_for_timeout(100)
+    assert page.locator('#app button.sendnow').count() == 1
+
 def test_leaving_with_a_waiting_clip_says_so(page):
     page.evaluate(CLIP, 'normal')
     for leave in ["()=>$('app').querySelector('.revtop .small-link').click()",                       # ‹ Plan
                   "()=>backTarget()()",                                                               # the back key
                   "()=>[...document.querySelectorAll('#app .chip')].find(b=>b.textContent==='Sounds').click()",   # a chip
                   "()=>openEdit('syl_a')"]:                                                           # ✎ on the card
-        page.evaluate("()=>closeModal()"); page.evaluate(HELPER); page.wait_for_timeout(100)
+        page.evaluate("()=>closeModal()"); helper(page)
         assert toasts(page) in ('', 'Recording not kept')
         page.evaluate("()=>{const t=$('toast');t.style.display='none'}")
         page.evaluate(PENDING, 'syl_a'); page.wait_for_timeout(100)
@@ -95,14 +124,14 @@ def test_leaving_with_a_waiting_clip_says_so(page):
         assert toasts(page) == 'Recording not kept', leave
         assert page.evaluate("async()=>[rec, haveLocal.size, (await DB.keys()).length]") == [None, 0, 0]
     # leaving without a clip: no toast
-    page.evaluate("()=>{closeModal();const t=$('toast');t.style.display='none'}"); page.evaluate(HELPER); page.wait_for_timeout(100)
+    page.evaluate("()=>{closeModal();const t=$('toast');t.style.display='none'}"); helper(page)
     page.evaluate("()=>backTarget()()"); page.wait_for_timeout(100)
     assert toasts(page) == ''
 
 def test_microphone_refused_card_stands_in_the_main_place(browser, app_url):   # #175: the card in the main place, Skip stays
     c, pg = mic_opened(browser, app_url, {'err': 'NotAllowedError', 'perm': 'denied'})
     try:
-        pg.evaluate(HELPER); pg.wait_for_timeout(200)
+        helper(pg)
         assert pg.locator('#app .recmain .miccard').count() == 1 and has(pg, '● Record') == 0 and has(pg, 'Skip ›') == 1
         fits(pg, 412)
         assert pg.errors == [], pg.errors
@@ -150,6 +179,34 @@ def test_last_one(browser, app_url):
         assert pg.locator('.lastone').count() == 0
         assert pg.errors == [], pg.errors
     finally: c.close()
+
+def test_last_one_from_the_end_of_a_block(page):
+    # the entry kept last was the block's last one: "‹ Last one" is on "Block done" too, and "Next ›" leads back there
+    helper(page)
+    page.evaluate("()=>{const last=ctx.list[ctx.list.length-1].id; KIND.syl.forEach(i=>{if(i.id!==last)haveLocal.add(i.id+'|luo')}); go('recorder',{lang:'luo',sc:'plan',blk:0})}")
+    page.wait_for_timeout(200)
+    last = page.evaluate("()=>ctx.list.length===1&&ctx.list[0].id"); assert last
+    assert page.locator('.lastone').count() == 0
+    page.evaluate(CLIP, 'normal'); page.evaluate(PENDING, last); page.wait_for_timeout(100)
+    page.locator('#app .recmain button').click(); page.wait_for_timeout(300)      # ✓ Keep: the block is done
+    assert 'Block done' in page.inner_text('#app') and page.locator('#app .recmain').count() == 0
+    assert page.locator('.lastone').count() == 1
+    fits(page, 412)
+    page.click('.lastone'); page.wait_for_timeout(100)
+    word = page.evaluate("id=>luoOf(I(id))", last)
+    assert page.inner_text('#app .card .tt') == word and main(page)[0] == '● Record again' and has(page, 'Next ›') == 1
+    assert 'Kept already' in page.inner_text('#app') and ' / ' not in page.inner_text('#app p.note:not(.ptop)')
+    page.click('#app button:has-text("Next ›")'); page.wait_for_timeout(100)
+    assert 'Block done' in page.inner_text('#app')
+    # a new take kept there leads back to "Block done" too, and it is still one recording
+    page.click('.lastone'); page.wait_for_timeout(100)
+    page.evaluate(PENDING, last); page.wait_for_timeout(100)
+    page.locator('#app .recmain button').click(); page.wait_for_timeout(300)
+    assert 'Block done' in page.inner_text('#app')
+    assert page.evaluate("async id=>(await DB.keys()).filter(k=>k.startsWith(id+'|')).length", last) == 1
+    # without anything kept in this visit the end of a block has no such link
+    page.evaluate("()=>go('recorder',{lang:'luo',sc:'plan',blk:0})"); page.wait_for_timeout(200)
+    assert 'Block done' in page.inner_text('#app') and page.locator('.lastone').count() == 0
 
 def test_last_one_for_an_instruction_shows_the_written_line(page):
     page.evaluate("()=>{S.edits.ins_animal={luo:'Test Dholuo',status:'corrected',note:'',at:stamp(),by:'Mary'};save();planMemo=null}")
