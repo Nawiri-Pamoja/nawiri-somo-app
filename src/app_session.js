@@ -203,7 +203,8 @@ const qtyOf = it => it.topic === 'num' && /^([1-9]|10)$/.test(it.pic) && !digits
 const qtyH = (n, cls) => { const rows = n > 5 ? [5, n - 5] : [n];
   return `<div class="pic qty ${cls || ''}"><svg viewBox="0 0 50 ${rows.length * 10}" aria-hidden="true">${rows.map((k, r) =>
     Array.from({length: k}, (_, i) => `<circle cx="${25 - (k - 1) * 5 + i * 10}" cy="${r * 10 + 5}" r="4"/>`).join('')).join('')}</svg></div>`; };
-const picH = (it, cls) => qtyOf(it) ? qtyH(qtyOf(it), cls) : `<div class="pic ${cls || ''} ${[...it.pic].length > 2 && /^[\w½=']+$/.test(it.pic) ? 'txt' : ''} ${/^[0-9]+$/.test(it.pic) ? 'dig' : ''}">${emo(it.pic, it)}</div>`;
+const picH = (it, cls) => { const txt = [...it.pic].length > 2 && /^[\w½=']+$/.test(it.pic);   // text as a picture: --n lets a choice card size it to fit
+  return qtyOf(it) ? qtyH(qtyOf(it), cls) : `<div class="pic ${cls || ''} ${txt ? 'txt' : ''} ${/^[0-9]+$/.test(it.pic) ? 'dig' : ''}"${txt ? ` style="--n:${[...it.pic].length}"` : ''}>${emo(it.pic, it)}</div>`; };
 const pen = it => helper && QUICK && ITEMS[it.id] ? `<button class="pen" onclick="openEdit('${it.id}','lesson')" aria-label="Correct">✎</button>` : '';   // only with "quick edit" on
 const nextBtn = (fn, lab, cls) => `<button class="go${cls ? ' ' + cls : ''}" onclick="${fn}" aria-label="Next">${lab || '▶'}</button>`;
 /* under the choices: the feedback line and ▶ (after a wrong tap) keep their place from the start, hidden (`ghost`) until

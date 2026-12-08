@@ -83,6 +83,9 @@ h2 .insb{font-size:22px;vertical-align:middle;margin:0 0 0 6px}
 .opt{background:#fff;border:3px solid var(--line);border-radius:20px;padding:14px 12px;font-size:clamp(19px,4.6vw,26px);font-weight:700;box-shadow:0 4px 0 var(--line);min-height:62px}
 .opt.luo{color:var(--clay)}.opt.good{background:#d7f3e1;border-color:var(--ok)}.opt.bad{background:#fbdcdc;border-color:var(--bad)}.opt.sel{border-color:var(--sun);background:#fff3df}.opt.dim{opacity:.3}
 .opt .lt{font-size:56px;color:var(--sky)}
+/* a number shown as a picture (200, 1000) stays inside its card (#228): the columns never widen with their content, and the
+   text gets its size from --n, its number of characters (set by picH()). A wider card pushed the page sideways on a phone */
+.opts.pics{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.opts.pics .pic.txt{font-size:min(calc(44vw / var(--n,4)),64px)}
 .fb{text-align:center;font-size:22px;padding:10px;border-radius:16px}.fb.ok{background:#d7f3e1}.fb.no{background:#fbdcdc}
 .fbz{display:flex;flex-direction:column;gap:14px}.ghost{visibility:hidden}  /* answer area keeps its space before the tap (#31) */
 .slots{min-height:74px;background:#fff;border:3px dashed var(--line);border-radius:20px;padding:10px;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;align-items:center}
