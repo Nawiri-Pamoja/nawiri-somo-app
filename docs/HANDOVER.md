@@ -599,12 +599,22 @@ MD/                  Philipp's private notes, git-ignored
   game) and ▶ (back to “Play”) was under or behind the bottom bar at every window size, so a child who did not scroll
   saw no button. Now the card is low (`.mwon`: 🎉 40 px, little padding) and ↻ and ▶ stand side by side at every width
   (`.row2.rbtn`, as on the result screen); 12 cards and the card fit above the bar from about 740 px window height
-  (360×740, 412×915: nothing moves with pictures and Dholuo words; with long English words the board can be up to 61 px
-  higher, then the page moves there too). Where they do not fit (360×616, 360×560, 320×568, 1024×768) the page moves
+  (360×740, 412×915: nothing moves; before #240 long English words could make the board up to 61 px higher). Where they do not fit (360×616, 360×560, 320×568, 1024×768) the page moves
   the card above the bar once, right after the last pair (`memEnd()`, smooth; at once with `prefers-reduced-motion`);
   the upper rows of the board may leave the window. The buttons then stand where the lowest row of cards just was, so
   ↻ and ▶ ignore taps for 0.8 s after the last pair (`memGo()`, `MEM_WAIT`; found by the review: a second tap started
   a new game before the child saw 🎉). The board while the game is played is unchanged.
+  **Long words on the cards** (#240, from the review of #227, 8 Dec 2026): at level `en` a long word (“grandmother”,
+  “maize and beans”, Dholuo month names under their picture) made its column wider than a third of the board (`1fr` does
+  not shrink below the widest word): the right column was cut off by the window (the review: 210 of 400 games at 320 px,
+  24 at 360 px, 17 at 412 px) and its rows got higher. Now the columns never widen (`.mem`: `repeat(3, minmax(0,1fr))`,
+  4 from 700 px, as #228 for the choice cards) and `memFit()` (app_views.js, after each drawing of the board) fits only a
+  card whose word (`.mct`) is wider than the card or whose picture and word are higher than the square: the word gets
+  smaller, not below 14 px (`MEM_MIN`); then the card's side padding goes (`.wide`); a word still too wide breaks in its
+  middle with a hyphen (`memBreak()`, a soft hyphen, so no single letter stands on a line; `.brk` breaks anywhere if a
+  half is still too wide); then the lines come closer (`.tight`) and last the picture gets smaller (not below 20 px).
+  Words that fit keep their size (15 px up to 375 px window width, 4vw above), and the cards stay squares of one size, so
+  a tap hits the same card. Levels `hear` and `read` and the game itself are unchanged.
 - **Reading check** modelled on EGRA (the Early Grade Reading Assessment used in Kenya): correct per minute for letter
   sounds, words, sentences, plus 4 spelling words. Stored per child with date (`p.checks`: `{at, r: {part: {ok, n}}}`).
   Issue #110 (decided by Philipp): **the material stays fixed, not tied to the path** (comparable over time; a child

@@ -224,11 +224,38 @@ VIEWS.memory = app => {
     const cards = []; ctx.lv = g.lv; apart(shuffle(g.pool), 6).forEach(w => { cards.push({id: w.id, t: 'a', w}); cards.push({id: w.id, t: 'b', w}); }); ctx.cards = shuffle(cards); ctx.up = []; ctx.matched = new Set(); ctx.moves = 0; }
   const won = ctx.matched.size === ctx.cards.length / 2, lv = ctx.lv;
   const face = c => lv === 'hear' || (lv === 'read' && c.t === 'a') ? `<span class="mce">${emo(c.w.pic, c.w)}</span>`      // stage A: picture ↔ the same picture
-    : lv === 'read' ? esc(luoOf(c.w)) : c.t === 'a' ? `<span class="mce">${emo(c.w.pic, c.w)}</span>${esc(luoOf(c.w))}` : esc(c.w.en);
+    : lv === 'read' ? mct(luoOf(c.w)) : c.t === 'a' ? `<span class="mce">${emo(c.w.pic, c.w)}</span>${mct(luoOf(c.w))}` : mct(c.w.en);
   app.innerHTML = `<div class="mem ${lv}">${ctx.cards.map((c, i) => { const m = ctx.matched.has(c.id), up = m || ctx.up.includes(i);
     return up ? `<div class="mc up ${m ? 'done' : ''}">${face(c)}</div>` : `<button class="mc" onclick="flip(${i})">?</button>`; }).join('')}</div>
     ${won ? `<div class="card mwon"><div class="pic">🎉</div><div class="row2 rbtn"><button class="go alt" onclick="memGo('memory')">↻</button><button class="go" onclick="memGo('games')">▶</button></div></div>` : ''}`;
+  memFit();
 };
+/* a word on a card (#240): the columns of the board never widen (minmax(0,1fr) in app.css). A card whose word is wider than
+   the card, or whose picture and word are higher than the card (a square), is fitted, step by step, only as far as needed:
+   the word gets smaller, at most down to MEM_MIN px; a word still too wide may use the card's side padding (.wide), then it
+   breaks inside the card: in its middle with a hyphen (memBreak(), so no letter stands alone), and anywhere if a half is
+   still too wide (.brk); then the lines
+   come closer (.tight) and, last, the picture gets smaller (not below 20 px). Cards that fit are not touched.
+   Measured after each drawing of the board (each flip draws it again). */
+const MEM_MIN = 14, mct = s => `<span class="mct">${esc(s)}</span>`;
+function memFit() {
+  const ts = [...document.querySelectorAll('#app .mc .mct')]; if (!ts.length) return;
+  if (document.fonts && document.fonts.status !== 'loaded') document.fonts.ready.then(() => { if (view === 'memory') render(); });   // measured again with the school font
+  const px = e => parseFloat(getComputedStyle(e).fontSize);
+  ts.forEach(t => { const c = t.parentNode, cs = getComputedStyle(c); let w = c.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    const wide = () => t.getBoundingClientRect().width > w + .5, high = () => c.offsetHeight > c.offsetWidth + .5, e = c.querySelector('.mce');
+    let f = px(t), g = e ? px(e) : 0;
+    while ((wide() || high()) && f > MEM_MIN) t.style.fontSize = (f = Math.max(MEM_MIN, f - 1)) + 'px';
+    if (wide()) { c.classList.add('wide'); w = c.clientWidth; }
+    if (wide()) memBreak(t, w);
+    if (high()) c.classList.add('tight');
+    while (e && high() && g > 20) e.style.fontSize = (g -= 2) + 'px'; });
+}
+function memBreak(t, w) {
+  const s = t.textContent, out = s.split(' ').map(x => { t.textContent = x; if (t.getBoundingClientRect().width <= w + .5) return x;
+    const a = Array.from(x), h = Math.ceil(a.length / 2); return a.slice(0, h).join('') + '\u00ad' + a.slice(h).join(''); });   // a soft hyphen
+  t.textContent = out.join(' '); t.classList.add('brk');
+}
 /* the end of the game (#227): a low card (small 🎉, ↻ and ▶ side by side, .mwon) right under the board. Where board and card
    do not fit above the bottom bar together, the page moves the card above the bar once, after the last pair (the upper
    rows may leave the window); where they fit, nothing moves. */
