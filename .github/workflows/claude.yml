@@ -77,11 +77,34 @@ jobs:
       # A run that ends before its own push (out of steps or time, or it stopped while tests "were still running",
       # as on #132 on 6 Dec 2026) must not lose its work: commit what is left on the bot's branch and push it.
       # The coordination checks such a branch before any pull request is opened.
+      # A run that failed says why only in a file on the runner (8 Dec 2026, #183: "result is_error:true", nothing more
+      # in the log). Print the last result of the session, so the reason is in the log the next time.
+      - name: Why the run failed
+        if: ${{ always() && steps.bot.conclusion == 'failure' }}
+        env:
+          OUT: ${{ steps.bot.outputs.execution_file }}
+        run: |
+          f="${OUT:-$RUNNER_TEMP/claude-execution-output.json}"
+          [ -s "$f" ] || { echo "no execution file ($f)"; exit 0; }
+          python3 - "$f" <<'PY' || true
+          import json, sys
+          d = json.load(open(sys.argv[1], encoding='utf-8'))
+          d = d if isinstance(d, list) else [d]
+          res = [m for m in d if isinstance(m, dict) and m.get('type') == 'result']
+          for m in res[-1:]:
+              print({k: m.get(k) for k in ('subtype', 'is_error', 'num_turns', 'duration_ms', 'stop_reason', 'api_error_status')})
+              print('result:', str(m.get('result'))[:1500])
+          last = [m for m in d if isinstance(m, dict) and m.get('type') == 'assistant'][-1:]
+          for m in last:
+              for c in (m.get('message') or {}).get('content') or []:
+                  if isinstance(c, dict) and c.get('type') == 'text': print('last text:', c.get('text', '')[:800])
+          PY
       - name: Keep unpushed work on the branch
         id: keep
         if: always()
         env:
           BOT: ${{ steps.bot.conclusion }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           b=$(git branch --show-current)
           case "$b" in claude/*) ;; *) echo "not on a claude/ branch: nothing to keep"; exit 0 ;; esac
@@ -99,7 +122,11 @@ jobs:
             elif [ "$BOT" = success ] && [ "$remote" != "$GITHUB_SHA" ]; then echo "branch=$b" >> "$GITHUB_OUTPUT"; fi
             exit 0
           fi
-          git push -q origin "HEAD:$b" && echo "::warning::Unpushed work kept on branch $b: check it before opening a pull request." \
+          # The action takes back its own token when its step ends, so `origin` cannot push any more (8 Dec 2026, #183:
+          # "Authentication failed", the work of the run was lost). Push with this job's token instead.
+          [ "$(git rev-parse HEAD)" != "$GITHUB_SHA" ] || { echo "nothing was committed on $b: nothing to keep"; exit 0; }
+          git -c "http.https://github.com/.extraheader=" push -q "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "HEAD:refs/heads/$b" \
+            && echo "::warning::Unpushed work kept on branch $b: check it before opening a pull request." \
             || echo "::warning::Could not push the unfinished work of $b (the branch moved on?)"
 
   # The independent review (decided by Philipp, 8 Dec 2026): the coordination writes the issue and used to check the
