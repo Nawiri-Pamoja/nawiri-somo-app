@@ -24,7 +24,10 @@ function render() {
     .map(n => `<button class="${tab === n[0] ? 'on' : ''}" onclick="go('${n[0]}')"><span>${n[1]}</span>${TT(n[2], n[3])}</button>`).join('') : '';
   $('nav').style.display = $('nav').innerHTML ? 'flex' : 'none';
   (VIEWS[view] || VIEWS.who)($('app'));
+  if (SAVEFAIL && FULLW[view]) $('app').insertAdjacentHTML('afterbegin', `<p class="note fullw" role="status"><b>⚠ This phone is full: ${FULLW[view]} may not be saved. Make some space.</b></p>`);
 }
+/* the last save failed (#154): one line at the top of the adults' pages only – never on a child's screen, no sound */
+const FULLW = {learners: 'progress', helper: 'your texts', recorder: 'your texts'};
 VIEWS.ses = app => sesView(app);
 
 /* ---------- who is learning? ---------- */
@@ -95,7 +98,7 @@ function nameNext() { if (!(ctx.name || '').trim()) { stopSound(); insPlay([[I('
 function mkP(d, start) {
   const p = {id: 'p' + Date.now().toString(36), av: ctx.av, name: (ctx.name || '').trim().slice(0, 16), dir: d, start, seeds: 0, stars: {}, prog: {}};
   if (ctx.ring) p.ring = ctx.ring;
-  S.profiles.push(p); S.cur = p.id; save(); go('home');
+  S.profiles.push(p); S.cur = p.id; save(); keepStorage(); go('home');     // keepStorage(): also devices only children use (#154)
 }
 
 /* ---------- the path ---------- */
@@ -537,11 +540,12 @@ function openEdit(id, ret) {          // ret: 'km' = back to the contribution me
 function editDone() { const m = $('modal'), back = m && m.dataset.back; closeModal(); if (back === 'km') kmSheet(); }
 function saveEdit() {
   const it = I(curEditId), v = $('eluo').value.trim(), note = $('enote').value.trim(), old = S.edits[it.id] || {}; if (!v) return toast('Please write the Dholuo');
-  if (v !== luoOf(it)) { S.edits[it.id] = {luo: v, status: v === it.luo ? 'confirmed' : 'corrected', note, at: stamp(), by: helperBy()}; toast('Saved ✓'); }
+  let m = '';
+  if (v !== luoOf(it)) { S.edits[it.id] = {luo: v, status: v === it.luo ? 'confirmed' : 'corrected', note, at: stamp(), by: helperBy()}; m = 'Saved ✓'; }
   else if (note && note !== (old.note || '')) {          // same Dholuo, only a note: a message for the Dholuo super-helper, not "this is right"
-    S.notes = S.notes || []; S.notes.push({id: it.id, lang: 'luo', text: note, ctx: itemCtx(it), at: stamp(), by: helperBy()}); toast('Saved 💬');
+    S.notes = S.notes || []; S.notes.push({id: it.id, lang: 'luo', text: note, ctx: itemCtx(it), at: stamp(), by: helperBy()}); m = 'Saved 💬';
   }
-  save(); editDone(); if (view === 'check') ctx.i++; render();
+  save(); if (m) savedToast(m); editDone(); if (view === 'check') ctx.i++; render();
 }
 function openAdd() {
   closeModal(); const d = document.createElement('div'); d.id = 'modal'; d.className = 'modal';
@@ -550,7 +554,7 @@ function openAdd() {
   document.body.appendChild(d);
 }
 function saveAdd() { const en = $('aen').value.trim(), luo = $('aluo').value.trim(), pic = $('apic').value.trim(); if (!en || !luo) return toast('English and Dholuo, please');
-  S.added.push({en, luo, pic, at: stamp(), by: helperBy()}); save(); loadAdded(); closeModal(); toast('Added ⭐'); render(); }
+  S.added.push({en, luo, pic, at: stamp(), by: helperBy()}); save(); loadAdded(); closeModal(); savedToast('Added ⭐'); render(); }
 function dl(name, text) { const file = new File([text], name, {type: 'text/plain'});
   if (navigator.canShare && navigator.canShare({files: [file]})) return navigator.share({files: [file], title: name}).then(() => true, () => false);
   const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = name; document.body.appendChild(a); a.click(); a.remove(); return Promise.resolve('Downloads'); }
@@ -641,7 +645,7 @@ async function keepRec(main) {   // main: the big button, where "■ Stop" was �
   if (!rec || !rec.blob || main && Date.now() - (rec.at || 0) < 500) return; const {id, lang, blob, fromQueue} = rec;
   const ts = stamp(); save();     // keepStorage(): ask the browser to keep the recordings (#100)
   try { await DB.put(id + '|' + lang, {blob, mime: blob.type, ts, by: helperBy()}); haveLocal.add(id + '|' + lang); if (RECS) RECS.set(id + '|' + lang, ts); keepStorage(); rec = null; toast('Saved 🎙️ ✓'); revRedone(id + '|' + lang); if (fromQueue && view === 'recorder') { ctx.last = id; if (ctx.back) ctx.back = false; else if (!ctx.rd) ctx.i++; render(); } else refreshRec(); }
-  catch (e) { toast('Could not save the recording'); }
+  catch (e) { toast(e && e.name === 'QuotaExceededError' || SAVEFAIL ? 'Could not save: the phone is full. Make space, then tap ✓ Keep again.' : 'Could not save the recording'); }   // the clip stays (#154)
 }
 async function delAudio(id, lang) { try { await DB.del(id + '|' + lang); } catch (e) {} haveLocal.delete(id + '|' + lang); if (RECS) RECS.delete(id + '|' + lang); refreshRec(); if (view === 'recorder' || view === 'helper') render(); }
 function recRow(id, lang) {

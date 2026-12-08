@@ -230,6 +230,13 @@ MD/                  Philipp's private notes, git-ignored
   button: “📤 N recordings not sent yet”, plus “⚠ Send soon …” when the storage is not kept or `estimate()` leaves
   < 50 MB (no line without `navigator.storage`). The recorder shows “📤 Send now (N)” next to “‹ Helpers” from 30
   unsent recordings, only online (`sendNowPill()`, count from `RECS`, a key → ts map of IndexedDB). Nothing is deleted or sent automatically.
+  **A full phone** (#154): `keepStorage()` is also called when a profile is made (`mkP()`) and when a lesson ends
+  (`finishSession()`), so a device only children use asks too; when `save()` cannot write `np2`, `SAVEFAIL` (memory only,
+  cleared by the next good save) puts “⚠ This phone is full: … may not be saved. Make some space.” at the top of the
+  Learners page, the Helpers page and the recorder (`FULLW` in `render()`, never on a child's screen, no sound), a
+  helper's save (correction, written line, new word, note, review answer) says “⚠ Not saved: this phone is full” instead of
+  “Saved ✓” (`savedToast()`), and “✓ Keep” on a full storage says “Could not save: the phone is full. Make space, then tap
+  ✓ Keep again.” (the clip stays).
 - **Skin tone.** `tone()` adds the darkest skin tone to every people/hand emoji (no switch since #66: our own icons will
   replace these emoji, #58/#59). Wrap new
   people/hand emoji in UI strings with `tone()`. Learning pictures are files, so the toned picture is a file too

@@ -140,7 +140,11 @@ if (S.lastFile == null && S.lastExport) S.lastFile = S.lastExport;
 TOPICS.own = {code: 'own', e: '⭐', en: 'Our own words', luo: 'Wechewa', kind: 'w', ids: []};
 function loadAdded() { (COMMUNITY.added || []).concat(S.added).forEach(w => { const id = 'own_' + slug(w.en); if (!ITEMS[id]) { addItem({id, kind: 'w', topic: 'own', pic: w.pic || '⭐', picOk: !!w.pic, en: w.en, luo: w.luo, sure: true, own: true}); TOPICS.own.ids.push(id); } }); }
 loadAdded();
-const save = () => LS.set('np2', S);
+/* A save that failed (#154): the phone is full and localStorage refused np2. Kept in memory only, cleared by the next good
+   save. The adults' pages say it at the top (render(), FULLW in app_views.js), a helper's save says “⚠ Not saved” instead of
+   “Saved ✓” (savedToast()); children's screens show nothing. */
+let SAVEFAIL = false;
+const save = () => { const ok = LS.set('np2', S); SAVEFAIL = !ok; return ok; };
 /* The stamp of helpers' work and sends (#151): only counts up, so a wrong device clock (empty battery: 2010) never makes
    new work look older than the last send or file. Never below either mark (old np2 has no lastStamp). Saved with the next save(). */
 function stamp() { const t = Math.max(Date.now(), (+S.lastStamp || 0) + 1, (+S.lastSend || 0) + 1, (+S.lastFile || 0) + 1); S.lastStamp = t; return t; }
@@ -265,6 +269,7 @@ async function sayLuo(it) { if (await insHeld()) return false; const k = spk;
 const sayT = it => { ++spk; return dir() === 'en' ? sayEn(it) : sayLuo(it); };
 async function sayBoth(it) { const k = ++spk; if (canLuo(it)) { await sayLuo(it); if (k !== spk) return; await wait(250); } if (k !== spk) return; await sayEn(it); }
 function toast(m) { const t = $('toast'); t.textContent = m; t.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => t.style.display = 'none', 2600); }
+const savedToast = m => toast(SAVEFAIL ? '⚠ Not saved: this phone is full' : m);    // after save(): never “Saved ✓” when it failed (#154)
 
 /* ---------- the reading-and-writing course, generated from LIT_SEQ ---------- */
 const LG = s => (String(s).toLowerCase().match(/ng'|ng|ny|ch|dh|th|sh|[a-z]|'/g) || []);
