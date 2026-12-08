@@ -619,6 +619,11 @@ MD/                  Philipp's private notes, git-ignored
   (#142: a baseline that shows whether the child really reads Dholuo); only learners of English reading (they have the check). Old checks without these
   fields show as before.
 - **Small letters before capitals** in early booklets on purpose (capitals are taught later).
+- **The toast** (`toast()`, `#toast`; #178, decided by Philipp, 7 Dec 2026, from #143 A2): it stands at the top under the
+  header (`top: 64px`, also in lessons and above sheets) and never takes a tap (`pointer-events: none`). At the bottom it lay
+  for 2.6 s over the next entry of the recorder after every “✓ Keep”, over “📤 Send now” at the end of a block, and in
+  the review list over the buttons of the next item (a tap on “✓ Done” under it did nothing). At the top it may lie over
+  the recorder's language chips or a lesson's prompt card for that time; a tap still reaches them.
 - **Device-neutral wording:** say “device” (or “phone or tablet”), never just “tablet” – most users will have phones.
 - **English UI labels are small and secondary**; children navigate by pictures. Dholuo UI text may be wrong – it is
   marked and checked by helpers like all content.
