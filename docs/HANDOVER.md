@@ -104,6 +104,23 @@ MD/                  Philipp's private notes, git-ignored
   Choices (pick, q, ch, tf) keep the space of the feedback line and ▶ under the answers from the start (`ansArea()`,
   hidden with `ghost` until the tap; also a 🔊 or word that appears only after the tap), so nothing moves and a quick
   second tap hits the same card (#31).
+  **That place lies inside a low window** (#211, decided by Philipp, 8 Dec 2026): after a wrong tap the screen goes on only
+  with ▶, and on a window lower than about 660 px (a small phone, a browser tab) it was below the edge (four pictures,
+  first sound, an English word with four pictures; only a swipe showed it). Below 700 px height (`@media (max-height:699px)`
+  in app.css) the prompt card (big 🔊 96 px, big letter 80 px, prompt pictures), the paddings of the cards, the gaps and
+  the feedback line get smaller; the pictures on the cards keep 64 px and every card stays at least 56 px high. Two
+  pictures in one card (plurals 🐄🐄) stay on one line at every height (`:has(.emo+.emo)`, at most 64 px; at 360 px they
+  took two lines and the card grew by 73 px). Where it still cannot fit (today: a word with its picture, phrases and
+  sentences in both directions, `t>n` and `n>t`, stage C on, at 560 and 568 px, a few at 616), a wrong tap brings ▶
+  into view (`goInView()`, app_session.js, also used by `introDone()`); a right tap never scrolls, and the next task
+  opens at the top of the page again (`sesView()`). The one-line plural card needs `:has()` (Chrome 105+; older: two
+  lines and the scroll). From 700 px on nothing changes.
+  **The booklet page** (`EX.book`, #211, decided by the coordination, 8 Dec 2026): its ▶ (`.go.bk`) is `position: sticky`
+  at the lower edge of the window while the lines scroll under it; at the end of the page it stands below the last line,
+  so every line can be scrolled free. Where the page fits, it keeps its place under the lines. Sticky needs a body that
+  is no scroll container: `overflow-x: hidden` on `body` made it one (so the older rule `.sx .go {position: sticky}` never
+  had an effect); in lessons `body.full` has `overflow-x: clip` (cuts the same, Chrome 90+; on an older Chrome the booklet's ▶
+  stays below the window as before). Only the booklet's ▶ is sticky: elsewhere it would cover a tracing board (#195).
 - **Handwriting.** `data_hand.js` strokes (coordinates: 0 top line, 50 middle, 100 base, 150 descender) feed both
   `tools/make_font.py` (font) and `writer()` in app_write.js (tracing). Levels: 0 demo, 1 guided (start dot, arrows,
   stroke order, direction check), 2 dots, 3 free on four lines (shape + position checked), `copy` (self-compare).
@@ -374,6 +391,18 @@ MD/                  Philipp's private notes, git-ignored
   shows it with “● Record again”, “▶ Listen”, 🗑 and ✎; “Next ›” or a new take kept there goes back to `ctx.list[ctx.i]`.
   The link is also on “Block done” (the entry kept last was the block's last one), and “Next ›” leads back there.
   The word sheet keeps `recRow()` unchanged.
+  **“Recorded (N)”** (#193, approved by Philipp, 7 Dec 2026; the dictionary has no sounds or instructions, so after a send
+  nothing let her record a sound again or correct an instruction's text): in the lists “Sounds” and “Instructions”
+  (`RDSC`, not in the plan's blocks or the other lists) a small switch under the line “Recorded here: …”, on its own line from the
+  start (at 0 pale and not a button), so the main button of the entry view never moves when recordings come (#177).
+  N = entries of the list with a voice for this language (`hasAudio()`: on this device or published), the number
+  “Recorded here” shows too; so a published take that is no longer on this device (🗑 after a send, another device,
+  cleared browser data) can still be reached and recorded again; 🗑 shows only for a copy on this device. On (`ctx.rd`), `ctx.list` = those entries in list order and `ctx.i = -1` shows them as chips (instructions: the
+  written line); a tap opens the entry view of #177 (“● Record again”, “▶ Listen”, 🗑, ✎ on the card) with “‹ All
+  recorded” and “Next ›”. A new take kept there stays on the entry (`keepRec()` does not move on with `ctx.rd`); it replaces
+  the old one as anywhere (newer stamp, not sent yet); ✎ is the normal correction. The plan's counts, ▶ Continue and the
+  lists without the switch are unchanged. The send sheets “No internet” and “Not sent yet” offer “💾 Save a backup file”
+  (was “… as a file instead”: a file is not a send, #174).
 
 ## 4. Decisions and why (please keep unless there is a good reason)
 - **Dholuo literacy first, then English.** Dholuo is written almost as spoken; children learn decoding with words they

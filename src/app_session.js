@@ -184,7 +184,7 @@ function insList(ex) {          // [[item, languages]] that can be played for th
 function insSay() { const l = insList(cur()); if (!l.length) return; stopSound(); insPlay(l); }
 function sesView(app) {
   const ex = ses.q[ses.i], ins = insList(ex), key = ex.t === 'part' ? 'part:' + ex.name : insKey(ex), hint = tone(HINT[ex.t] || '');
-  if (ses.ti !== ses.i) { ses.ti = ses.i; ses.t0 = Date.now(); }
+  if (ses.ti !== ses.i) { ses.ti = ses.i; ses.t0 = Date.now(); window.scrollTo(0, 0); }   // a new task opens at the top (#211: after ▶ was scrolled into view the next one opened with its question cut off)
   app.innerHTML = `<div class="sx"><div class="sxtop"><button class="x" onclick="quitSession()" aria-label="Stop">✕</button>
     <div class="bar">${ses.chk && ses.partEnd ? `<i class="tick" style="animation-duration:${Math.max(0, (ses.partEnd - Date.now()) / 1000)}s"></i>` : `<i style="width:${Math.round(100 * ses.i / ses.q.length)}%"></i>`}</div>${ins.length ? `<button class="hint" onclick="insSay()" aria-label="What to do">${hint}</button>` : `<span class="hint">${hint}</span>`}${ses.chk ? '' : '<button class="km" onclick="kmOpen()" aria-label="Helpers">✎ Jokony</button>'}</div>
     <div id="exb" class="exb"></div></div>`;
@@ -205,10 +205,15 @@ const qtyH = (n, cls) => { const rows = n > 5 ? [5, n - 5] : [n];
     Array.from({length: k}, (_, i) => `<circle cx="${25 - (k - 1) * 5 + i * 10}" cy="${r * 10 + 5}" r="4"/>`).join('')).join('')}</svg></div>`; };
 const picH = (it, cls) => qtyOf(it) ? qtyH(qtyOf(it), cls) : `<div class="pic ${cls || ''} ${[...it.pic].length > 2 && /^[\w½=']+$/.test(it.pic) ? 'txt' : ''} ${/^[0-9]+$/.test(it.pic) ? 'dig' : ''}">${emo(it.pic, it)}</div>`;
 const pen = it => helper && QUICK && ITEMS[it.id] ? `<button class="pen" onclick="openEdit('${it.id}','lesson')" aria-label="Correct">✎</button>` : '';   // only with "quick edit" on
-const nextBtn = (fn, lab) => `<button class="go" onclick="${fn}" aria-label="Next">${lab || '▶'}</button>`;
+const nextBtn = (fn, lab, cls) => `<button class="go${cls ? ' ' + cls : ''}" onclick="${fn}" aria-label="Next">${lab || '▶'}</button>`;
 /* under the choices: the feedback line and ▶ (after a wrong tap) keep their place from the start, hidden (`ghost`) until
    needed, so nothing moves after a tap and a quick second tap hits the same card (#31) */
 const ansArea = (lock, good, fb) => `<div class="fbz">${fb ? `<div class="fb ${lock ? (good ? 'ok' : 'no') : 'ghost'}" ${lock ? '' : 'aria-hidden="true"'}>${fb}</div>` : ''}${lock && !good ? nextBtn('exDone(false)') : '<div class="go ghost" aria-hidden="true">▶</div>'}</div>`;
+/* #211: where the place of ▶ is still below the window (a lower window than the layout is made for, a long feedback line),
+   ▶ is brought into view when it appears: after a wrong tap on a choice, after a finished letter introduction (#195) */
+function goInView() { const b = document.querySelector('#exb button.go'); if (!b) return null;
+  const r = b.getBoundingClientRect(); if (r.bottom > window.innerHeight) window.scrollBy({top: r.bottom + 16 - window.innerHeight, behavior: 'smooth'});
+  return b; }
 const ghostIf = off => off ? ' ghost" aria-hidden="true" tabindex="-1' : '';   // inside class="…": hidden, but keeps its space
 function val(it, k) { return k === 'p' ? it.pic : k === 't' ? tText(it) : k === 'n' ? nText(it) : k === 'l' ? it.letter : k === 'a' ? tText(it) : k === 'la' ? luoOf(it) : ''; }
 function resolveMode(ex) {
@@ -327,11 +332,11 @@ const norm = s => s.toLowerCase().replace(/\([^)]*\)/g, '').replace(/^to /, '').
 const X = {
   pick(i) {
     const ex = cur(), st = ex.st; if (st.sel >= 0) return; st.sel = i;
-    const ok = val(st.opts[i], st.b) === val(ex.it, st.b), me = ses, at = ses.i; tapped(ok); beep(ok); render();
+    const ok = val(st.opts[i], st.b) === val(ex.it, st.b), me = ses, at = ses.i; tapped(ok); beep(ok); render(); if (!ok) goInView();
     if (ex.mode === 'a>l') sayPrompt(ex); else if ((st.a === 'la' || ex.la) && canLuo(ex.it)) { ++spk; sayLuo(ex.it); } else if (ex.it.en) sayT(ex.it);
     if (ok || ses.chk) ses.timer = setTimeout(() => { if (ses === me && ses.i === at && view === 'ses') exDone(ok); }, ok ? 1500 : 900);
   },
-  q(i) { const ex = cur(), st = ex.st; if (st.sel >= 0) return; st.sel = i; const ok = st.opts[i] === ex.a, me = ses, at = ses.i; tapped(ok); beep(ok); render();
+  q(i) { const ex = cur(), st = ex.st; if (st.sel >= 0) return; st.sel = i; const ok = st.opts[i] === ex.a, me = ses, at = ses.i; tapped(ok); beep(ok); render(); if (!ok) goInView();
     if (ok) ses.timer = setTimeout(() => { if (ses === me && ses.i === at && view === 'ses') exDone(true); }, 1100); },
   arrSay() { const ex = cur(); ++spk; if ((ex.lang || dir()) === 'en') sayEn(ex.it); else sayLuo(ex.it); },
   arrIn(k) {
