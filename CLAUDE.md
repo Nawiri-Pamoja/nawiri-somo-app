@@ -5,7 +5,7 @@ Status and order of all open issues: issue #38 (the only status list; update it 
 
 - Users are children on cheap Android phones and tablets, often offline and alone. Simplicity, robustness and offline use beat features.
 - Edit sources in `src/`. `index.html`, `audio/`, `audio/manifest.json`, `src/data_community.js` and `.cache/` are generated – never edit by hand.
-- Build: `pip install fonttools && python3 build.py`. Test: `python -m pytest -q tests` (Playwright, about 6 min: use a long command timeout). Tests must pass before every push.
+- Build: `pip install fonttools && python3 build.py`. Test: `python -m pytest -q tests` (Playwright, about 14 min: use a command timeout of 30 min). Tests must pass before every push.
 - Never rename or reuse item ids (recordings, corrections and helpers' exports depend on them).
 - Current phase: no learners yet. Learners' progress and unit ids need not be kept, but helpers' unsent work must never be lost (HANDOVER section 0).
 - No external requests, no analytics, no accounts. Everything stays on the device unless a helper sends or exports it (the only network calls: the Worker in `config.json` and `review/queue.json`).
@@ -24,7 +24,8 @@ Status and order of all open issues: issue #38 (the only status list; update it 
 - Old stored data (`localStorage` `np2`, recordings in IndexedDB) must still load without a crash; when the stored format changes, add a test with the old format.
 - No new libraries, frameworks or build steps: the app stays one self-contained offline page for cheap devices (`index.html` is about 300 KB; say in the PR if a change adds more than about 10 KB).
 - Do not commit generated files, even though `src/data_community.js` and `review/community-report.md` are tracked: `python3 build.py` rewrites them.
-- The `@claude` GitHub app cannot change `.github/workflows/`: write the exact change needed into the PR text.
+- The `@claude` GitHub app cannot change `.github/workflows/`: write the exact change needed into your answer in the issue.
+- A finished `@claude` run does not open its pull request: a second job reviews the branch with the other model and opens it (job `review` in `.github/workflows/claude.yml`). The reviewer reads the issue, the diff and your answer in the issue, so name every deviation and open question there. It looks at photos of changed screens at 360×560, 360×616 and 320×568 (`tools/review_shot.py`: use it yourself before you push).
 - In GitHub comments, write `@claude` only inside backticks, as here. A bare @claude in a comment by any account with write access starts a bot run (so does the label `claude`); issue and PR texts never start one. Only Philipp starts runs.
 - Keep `README.md` (public), `HELPERS.md` (village helpers) and `docs/HANDOVER.md` current. Small pull requests; Philipp merges (only the app's own `inbox/…` sends are merged automatically).
 - Content and pedagogy questions belong in the claude.ai project “Nawiri Dholuo <> English App”, not in code changes.
