@@ -191,8 +191,10 @@ MD/                  Philipp's private notes, git-ignored
   (`insStart()`). Since #22 (decided by Philipp, 7 Dec 2026) the three profile steps also play their line **once by
   themselves** when they appear (`insAuto()`, flag `ctx.said`: once per step and visit of the profile screen, not on a
   re-render or after ‹): only the **Dholuo recording**, never the device voice (the child's language is not known yet);
-  no recording → silent. The way-in step has no line of its own: it plays the three cards' lines in order. ▶ with an
-  empty name plays `ins_name` the same way. A tap on a way-in card plays its line (Dholuo recording, then English) and
+  no recording → silent. The way-in step has no line of its own: it plays **only the line of the marked card** (#214,
+  decided by Philipp, 8 Dec 2026, from #143 A1c; on arrival 🐣 `ins_way_new`; replaces “the three cards' lines in order”
+  of #22: 🐣 stayed marked while all three lines played, so a non-reader could not tell which sentence belonged to which
+  card; no Dholuo recording of the marked card → silent). ▶ with an empty name plays `ins_name` the same way. A tap on a way-in card plays its line (Dholuo recording, then English) and
   marks the card; the cards have no 🔊 of their own. `insPlay()` (app_core.js):
   while a line plays, the screen's own sounds wait (`insHeld()` in `sayEn`/`sayLuo`); any tap or key stops it (capture
   listener), `stopSound()` too. Since #135 a recording whose file arrives after a newer sound started (or the screen
@@ -447,7 +449,8 @@ MD/                  Philipp's private notes, git-ignored
   then the three ways in (`WAY_CARDS`). **Way in: tap marks, ▶ chooses** (#22, decided by Philipp, 7 Dec 2026, from
   #143 A1b: a non-reader tapping 📖 landed in stage C at once): a tap on a card speaks it and marks it (orange border,
   only the last tapped card); 🐣 *Achako* is marked from the start; the big orange ▶ below the cards makes the profile with
-  the marked way (`wayGo()` → `mkP()`). The steps speak by themselves (section 3, “Spoken instructions”). ✎ Rename
+  the marked way (`wayGo()` → `mkP()`). The steps speak by themselves (section 3, “Spoken instructions”); the way-in
+  step only the marked card's line (#214: what the child hears belongs to the card that is marked). ✎ Rename
   (`pNameSave()`) refuses an empty name the same way. There is no direction switch anywhere (not on “Me”,
   not in the helper area or settings). A wrong pick → delete the profile in the adults' area (⚙ → Learners → ⋯ → Delete, `delP()`) and make a new one.
   The path shows only this child's stages (`stagesFor(p)`, also the stage badges on “Me”; #133/#27): learners of Dholuo
