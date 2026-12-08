@@ -123,6 +123,19 @@ MD/                  Philipp's private notes, git-ignored
   is no scroll container: `overflow-x: hidden` on `body` made it one (so the older rule `.sx .go {position: sticky}` never
   had an effect); in lessons `body.full` has `overflow-x: clip` (cuts the same, Chrome 90+; on an older Chrome the booklet's ▶
   stays below the window as before). Only the booklet's ▶ is sticky: elsewhere it would cover a tracing board (#195).
+  **The booklet in pages** (#230, decided by Philipp, 8 Dec 2026): on a small phone the sticky ▶ stood on the third or
+  fourth line, and a child who did not scroll finished a booklet without seeing its last lines. Now `EX.book` draws the
+  page, measures it and keeps only the whole lines that fit above ▶ (`ex.st`: `i` its first line, `k` its number of
+  lines, `back` the first lines of the pages before; not a fixed number per window size). Where all lines fit under
+  the title card nothing changes (one page, ▶ under the lines; 412×915: all 32). Otherwise the page gets `bkpg`: lines
+  from the top, ▶ at the lower edge (`margin-top: auto`), the same box on every page. The title card is on the first
+  page only; later pages start with a small “‹” (`small-link`, 48 × 44 px tap area) above their first line – below ▶
+  it would be outside the window. ▶ shows the next page and on the last one finishes the booklet (`exDone(true, false)`);
+  for 0.5 s after a page turned it ignores taps (`BOOK_WAIT`, a quick second tap as in #31). Not even one line under the
+  title card (a very low window): every line on one page that scrolls, ▶ sticky as above. A resize (a turned device) and
+  the end of font loading draw the page in view again from the same first line (`bookRedraw()`). A long line wraps
+  inside its card (`.story .hand` wraps, the column is `minmax(0, 1fr)`): at 320 px the end of the sentence was outside
+  the window in b11 and b26–b31.
 - **Handwriting.** `data_hand.js` strokes (coordinates: 0 top line, 50 middle, 100 base, 150 descender) feed both
   `tools/make_font.py` (font) and `writer()` in app_write.js (tracing). Levels: 0 demo, 1 guided (start dot, arrows,
   stroke order, direction check), 2 dots, 3 free on four lines (shape + position checked), `copy` (self-compare).
