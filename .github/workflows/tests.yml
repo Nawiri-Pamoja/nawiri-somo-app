@@ -15,7 +15,7 @@ jobs:
     # merged, and nothing reads this run's result for it: do not run the whole suite a second time (#209).
     if: ${{ !startsWith(github.head_ref, 'inbox/') }}
     runs-on: ubuntu-latest
-    timeout-minutes: 30   # the suite takes about 13 min (Dec 2026); installing ffmpeg has taken 14 min on a slow runner
+    timeout-minutes: 30   # the suite takes about 13 to 17 min (Dec 2026); the install step has its own limits (tools/ci_install.sh)
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -26,8 +26,7 @@ jobs:
           node-version: '22'
       - name: Install
         run: |
-          command -v ffmpeg >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg; }   # recording checks (#78) need it
-          pip install --quiet pytest playwright fonttools
+          bash tools/ci_install.sh pytest playwright fonttools   # with ffmpeg for the recording checks (#78); every download has a time limit
           bash tools/ci_browser.sh
       - name: Run all tests (every lesson, tracing, mastery, reading check, helper contributions, send and review, offline)
         run: python -m pytest -q tests

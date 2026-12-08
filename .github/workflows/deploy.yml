@@ -22,6 +22,9 @@ jobs:
   # (In one job, GitHub sometimes does not list the just-uploaded site yet: "No artifacts named github-pages".)
   build:
     runs-on: ubuntu-latest
+    # A run takes about 17 min (Dec 2026). Without a limit a run that stands still keeps the "pages" queue for six
+    # hours (seen on 8 Dec: 40 min in the install step), and no later deploy, also of helpers' sends, can start.
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
 
@@ -48,14 +51,13 @@ jobs:
       - name: Merge helper contributions and build the app
         run: |
           set -euo pipefail
-          command -v ffmpeg >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg; }
-          pip install --quiet fonttools
+          bash tools/ci_install.sh fonttools   # with ffmpeg; every download has a time limit
           python3 build.py
           cat review/community-report.md >> "$GITHUB_STEP_SUMMARY"
 
       - name: Browser for the tests
         run: |
-          pip install --quiet pytest playwright
+          bash tools/ci_install.sh pytest playwright
           bash tools/ci_browser.sh
 
       - name: Run all tests before publishing

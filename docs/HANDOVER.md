@@ -53,13 +53,14 @@ tools/merge_contributions.py   contributions → review rules → src/data_commu
 tools/check.json     the numbers of the automatic recording checks (#78): read by merge_contributions.py and, via build.py (CHECK), by the app (#136)
 tools/make_key.py    makes a super-helper key (link + line for the Worker variable SUPER_KEYS)
 tools/review_*       the independent review of a finished `@claude` run (section 6): review_prepare.sh measures, review_shot.py takes photos of a screen at fixed window sizes, review_pr.sh opens the pull request
+tools/ci_*.sh        what a job on GitHub installs: ci_install.sh (ffmpeg and Python packages; every download with a time limit, three tries and visible output), ci_browser.sh (Chrome for the tests)
 contributions/       inbox/ (sent from the app), unreviewed/ (hand-uploaded, untrusted), other folders (maintainer, trusted)
 pics/                learning pictures as files (#59): noto/ (Noto emoji, tools/vendor_pics.py), own/<item id>.svg (illustrator), README.md
 worker/              the receiving Cloudflare Worker for "Send" + tests + local dev server (README.md = setup)
 config.json          Worker address (sendUrl) and review queue URL – injected as CONFIG by build.py
 sw.js                service worker (VERSION/AUDIO are set by the deploy workflow)
 tests/               pytest + Playwright, ~14 minutes, see tests/README.md
-.github/workflows/   deploy.yml (job build: merge, build, tests, upload · job deploy: publish, retries once), tests.yml (not for `inbox/` pull requests, #209), inbox.yml (check + merge each send, issues), claude.yml (`@claude` runs and their review)
+.github/workflows/   deploy.yml (job build: merge, build, tests, upload, at most 45 min · job deploy: publish, retries once), tests.yml (not for `inbox/` pull requests, #209), inbox.yml (check + merge each send, issues), claude.yml (`@claude` runs and their review)
 index.html, audio/*, audio/manifest.json, pics/manifest.json, review/queue.json, review/audio/, .cache/   generated, git-ignored
 MD/                  Philipp's private notes, git-ignored
 ```
