@@ -545,6 +545,12 @@ MD/                  Philipp's private notes, git-ignored
   lessons' “find the letter” (`lang: 'en'`) stay silent. “Find the letter”: after the beep the tapped letter's sound, right or wrong.
   The keyboard (`kb`) says the word once when it opens (`st.said`). True/false reads a Dholuo sentence after the answer too.
   Hear and tap the picture (`a>p`), learner of English, wrong: the Dholuo word, then the English (`sayBoth()`), as on `meet`.
+  **A screen speaks by itself once, on arrival** (#208, from Philipp's own test, 8 Dec 2026): `sesView()` sets `ses.fresh`
+  only on the first drawing of a task, and every exercise that speaks when drawn (`meet`, `pick`, `arr`, `say`, `type`,
+  `write`, `lintro`, `eintro`, `ch`, `kb`) asks only that; drawing it again (a helper's “Save”, “✓ Keep”, a closed sheet,
+  quick edit) is silent, 🔊 and the sounds after an answer are unchanged. The letter introduction speaks in one chain
+  (`X.liSay()`): the instruction, the letter's sound, then the key word when the sound has ended (not earlier than 1.8 s
+  after it began); its old timer for the key word made the letter's sound drop itself behind an instruction longer than 1.8 s.
 - **Picture-based checks work without audio.** Children know the Dholuo names of pictures, so first-sound and
   read-and-choose-the-picture tasks work even before recordings exist.
 - **Only clear pictures where a child reads or hears a first sound and taps a picture** (issue #25). `kidPic(it)` in
