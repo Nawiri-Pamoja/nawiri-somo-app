@@ -52,8 +52,10 @@ def orange(px): return is_col(px, (0xe0, 0x8a, 0x1e))       # the arrows
 def empty(px): return px[3] == 0                            # nothing drawn (the free level has no guide)
 def beside(p, d=7): return [p[0] + d, p[1]]                 # inside the start dot (radius 8.5), outside ink that runs down through it (5.25 to each side)
 # white pixels inside a start dot (radius 6 of its 8.5 units). A number that shows has 52 at 360×740 and 34 to 37 at 320×568;
-# under the ink at most 7 (the tip of the digit beside the ink's round end: G, u), measured over every stroke of every glyph
-SEEN, HIDDEN = 20, 10
+# under the ink at most 7 (the tip of the digit beside the ink's round end: G, u), measured over every stroke of every glyph.
+# The digits are drawn in the machine's `system-ui` font: where that is Inter (the coordination's test machine, 9 Dec 2026)
+# the thin "1" has 33 at 360×740 and 15 at 320×568, a number under the ink at most 2. So "seen" starts at 12, not at 20.
+SEEN, HIDDEN = 12, 10
 NAMED = ['u', 'm', 'n', 'E']                                # the issue's examples: their second stroke starts on the first
 GLYPHS = list(string.ascii_lowercase + string.ascii_uppercase + string.digits)
 
