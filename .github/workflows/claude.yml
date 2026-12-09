@@ -33,7 +33,7 @@ jobs:
   claude:
     if: contains(github.event.comment.body, '@claude') && contains(fromJSON('["OWNER","MEMBER","COLLABORATOR"]'), github.event.comment.author_association)
     runs-on: ubuntu-latest
-    timeout-minutes: 75   # the full suite takes ~13 min (Dec 2026) and runs are asked to repeat new tests 5 times; #59 hit 45 min
+    timeout-minutes: 100   # the full suite takes ~24 min (9 Dec 2026) and runs are asked to repeat new tests 5 times; runs took 30 to 70 min when the suite took 13
     outputs:
       branch: ${{ steps.keep.outputs.branch }}   # set only when the run finished and pushed its own work: the reviewer takes it
     permissions:
@@ -59,10 +59,10 @@ jobs:
       - uses: anthropics/claude-code-action@v1
         id: bot
         env:
-          # one command may run 30 minutes: the full test run takes about 13 minutes here and grows with every
-          # issue; with the old limit of 15 minutes a slower runner would have cut it off in the middle
-          BASH_DEFAULT_TIMEOUT_MS: '1800000'
-          BASH_MAX_TIMEOUT_MS: '1800000'
+          # one command may run 45 minutes: the full test run takes about 24 minutes here (9 Dec 2026) and grows with
+          # every issue; with a limit of 30 minutes a slower runner would soon cut it off in the middle
+          BASH_DEFAULT_TIMEOUT_MS: '2700000'
+          BASH_MAX_TIMEOUT_MS: '2700000'
         with:
           claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           # Model: Opus for everything, Fable for the tracing board (issues labelled `writing`; Philipp, 7 Dec 2026:

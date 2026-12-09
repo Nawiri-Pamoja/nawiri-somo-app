@@ -20,7 +20,7 @@ concurrency:
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 35   # as in tests.yml: the suite takes about 13 min, a slow install must not fail a helper's send
+    timeout-minutes: 50   # as in tests.yml: the suite takes about 24 min (9 Dec 2026), a slow install must not fail a helper's send
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
