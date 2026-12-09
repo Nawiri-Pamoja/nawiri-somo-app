@@ -66,7 +66,7 @@ def beside(p, d=7): return [p[0] + d, p[1]]                 # inside the start d
 # under the ink at most 7 (the tip of the digit beside the ink's round end: G, u), measured over every stroke of every glyph.
 # The digits are drawn in the machine's `system-ui` font: where that is Inter (the coordination's test machine, 9 Dec 2026)
 # the thin "1" has 33 at 360×740 and 15 at 320×568, a number under the ink at most 2. So "seen" starts at 12, not at 20.
-SEEN, HIDDEN = 12, 10
+SEEN = 12
 NAMED = ['u', 'm', 'n', 'E']                                # the issue's examples: their second stroke starts on the first
 GLYPHS = list(string.ascii_lowercase + string.ascii_uppercase + string.digits)
 LEVELS = pytest.mark.parametrize('lvl', [1, 2], ids=['guided', 'dots'])
