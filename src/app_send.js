@@ -278,7 +278,7 @@ function revAnswer(kind, arg) {
   const item = (REVQ || []).find(i => i.q === ctx.q && i.lang === ctx.ql); if (!item) return; const at = stamp();
   item.opts.forEach(o => S.rev.ans[o.c] = {a: 'no', at});
   if (kind === 'pick') S.rev.ans[arg] = {a: 'ok', at};
-  if (kind === 'fix') { const v = String(arg || '').trim().slice(0, 300); if (!v) return; S.rev.ans[item.opts[item.opts.length - 1].c] = {a: 'fix', v, at}; }
+  if (kind === 'fix') { const v = apos(String(arg || '').trim()).slice(0, 300); if (!v) return; S.rev.ans[item.opts[item.opts.length - 1].c] = {a: 'fix', v, at}; }
   if (kind === 'fwd') item.opts.forEach(o => S.rev.ans[o.c] = {a: 'fwd', at});   // 🚩 Not OK: every suggestion of the item goes to the admin (#148)
   if (kind === 'issue') { const v = String(arg || '').trim().slice(0, 1000);    // a passed-on edit, word or recording: every suggestion (#166)
     (item.kind === 'note' ? item.opts.slice(0, 1) : item.opts).forEach(o => S.rev.ans[o.c] = {a: 'issue', v, at}); }

@@ -158,6 +158,11 @@ let helper = false;
 const P = () => S.profiles.find(p => p.id === S.cur) || null;
 const dir = () => (P() && P().dir) || 'en';
 const luoOf = it => (S.edits[it.id] && S.edits[it.id].luo) || it.luo;
+/* #226: some keyboards write ’ ‘ ʼ ` ´ where a person types the apostrophe of ng'. apos() turns exactly these five into '
+   (the same list as APOS in tools/merge_contributions.py, #231) and nothing else. Only on what is typed: a typing task,
+   the word search, a helper's Dholuo (correction, new word, “Correct is:”). Notes, English, names and stored texts stay
+   as they are; the word search compares through apos() on both sides, so a stored ’ is still found. */
+function apos(s) { return String(s == null ? '' : s).replace(/[\u2019\u2018\u02bc\u0060\u00b4]/g, "'"); }
 const statusOf = it => S.edits[it.id] ? S.edits[it.id].status : it.chk || (it.sure ? 'base' : 'unsure');
 const tText = it => dir() === 'en' ? it.en : luoOf(it);       // the language being learned
 const nText = it => dir() === 'en' ? luoOf(it) : it.en;       // the language the learner already knows

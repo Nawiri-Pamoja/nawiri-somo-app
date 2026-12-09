@@ -136,6 +136,20 @@ MD/                  Philipp's private notes, git-ignored
   the end of font loading draw the page in view again from the same first line (`bookRedraw()`). A long line wraps
   inside its card (`.story .hand` wraps, the column is `minmax(0, 1fr)`): at 320 px the end of the sentence was outside
   the window in b11 and b26–b31.
+  **The apostrophe of ng' as typed** (#226, decided by Philipp, 8 Dec 2026): some keyboards write ’ (U+2019), ‘, ʼ, `
+  or ´ where a person types `'`, so a right answer in a typing task (`tech_password`, *wach maling'ling'*) shook and cost a
+  star, the word search found nothing, and a helper's `dhiang’` was stored as a correction that `LG()` reads as dh · i · a
+  · ng. `apos()` (app_core.js) turns exactly these five into `'` and nothing else. It is used on what is typed: the typing
+  task (`norm()`, before the other characters are filtered; capitals, spaces, brackets and a leading “to ” as before),
+  the word search (`dictList()`: the query, and for the comparison also the entries' English and Dholuo, so a stored
+  text that holds ’ – a helper's own English word `I don’t know him`, an old correction `dhiang’` – is found with either
+  apostrophe; nothing stored is rewritten) and a helper's Dholuo before it is compared or stored (`saveEdit()` `#eluo`,
+  `saveAdd()` `#aluo`, the super-helper's “Correct is:” `revAnswer('fix')`). Not on notes, English, names, the admin's
+  comment, nor on texts already stored (`np2`, backup files, `contributions/` load as they are). `LG()` is unchanged:
+  ng' and ng stay two letters. The server does the same with the same five characters (`APOS`, #231). A device that
+  already holds a correction with ’ (`dhiang’`) shows it in the word sheet as stored; “Save” there without a change now
+  stores the text with `'` (for *cow*: the word itself, status `confirmed`), and that goes out with the next send – the
+  device reads ng' again.
 - **Handwriting.** `data_hand.js` strokes (coordinates: 0 top line, 50 middle, 100 base, 150 descender) feed both
   `tools/make_font.py` (font) and `writer()` in app_write.js (tracing). Levels: 0 demo, 1 guided (start dot, arrows,
   stroke order, direction check), 2 dots, 3 free on four lines (shape + position checked), `copy` (self-compare).
@@ -314,9 +328,9 @@ MD/                  Philipp's private notes, git-ignored
   with the site; the SW never caches `/review/`. Change ids `c` = sha1(kind|key|device|ts|value)[:12], so re-sends dedupe.
   Newest accepted version wins; pending suggestions older than or equal to the live one are dropped as superseded.
   Dholuo that arrives (`luo` of an edit or a new word, the `v` of a `fix`) has ’ ‘ ʼ ` ´ turned into `'` (`APOS`,
-  `luo_txt()`, #231: an older app or a backup file may still hold them; the app does the same with #226, `apos()`), so `LG()`
+  `luo_txt()`, #231: an older app or a backup file may still hold them; the app does the same since #226, `apos()`), so `LG()`
   reads ng', and texts that differ only in the kind of apostrophe count as the same text. Notes, English, names and the
-  admin's comment stay as typed; `c` is made from the text as sent. A test compares `APOS` with the app's `apos()` (a strict `xfail` until #226 is on `main`).
+  admin's comment stay as typed; `c` is made from the text as sent. A test compares `APOS` with the app's `apos()`.
   **The app's stamps only count up** (#151, `stamp()` in app_core.js: `max(Date.now(), S.lastStamp + 1, S.lastSend + 1, S.lastFile + 1)`):
   `ts` of recordings, `at` of corrections, new words, notes and review answers, and the `now` of a send or file
   (→ `S.lastSend` / `S.lastFile`). So a wrong device clock (empty battery: 2010, or a year ahead) never hides unsent work or makes a
@@ -344,7 +358,8 @@ MD/                  Philipp's private notes, git-ignored
   `openEdit(id,'lesson')` returns straight to the lesson; off when helper mode ends) and the number of things to send
   (→ outbox, back returns to the lesson). The helper area has “Feedback and ideas” (same note) and the e-mail
   address from `config.json` (`feedbackMail`). Saving the word sheet with unchanged Dholuo but a note makes a
-  **note** for the Dholuo super-helper (not a confirmation); unchanged without a note saves nothing.
+  **note** for the Dholuo super-helper (not a confirmation); unchanged without a note saves nothing. The Dholuo is compared
+  after `apos()` (#226): the same word retyped with ’ is unchanged.
   **Notes** `{id, unit, ex, screen, ctx, lang: luo|en|admin, text, at, by}` (ctx e.g. “lesson “letter a” · screen 4 of 14 ·
   write “a” – guided tracing”) never change the app. `admin` notes become
   GitHub issues (`tools/make_issues.py`, run by `inbox.yml` after merging, label `feedback`, deduplicated by the

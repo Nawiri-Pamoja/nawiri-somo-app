@@ -341,7 +341,7 @@ const EX = {
 };
 const cur = () => ses.q[ses.i];
 const I2 = () => cur().it;
-const norm = s => s.toLowerCase().replace(/\([^)]*\)/g, '').replace(/^to /, '').replace(/[^a-z0-9' ]/g, ' ').replace(/\s+/g, ' ').trim();
+const norm = s => apos(s).toLowerCase().replace(/\([^)]*\)/g, '').replace(/^to /, '').replace(/[^a-z0-9' ]/g, ' ').replace(/\s+/g, ' ').trim();
 const X = {
   pick(i) {
     const ex = cur(), st = ex.st; if (st.sel >= 0) return; st.sel = i;

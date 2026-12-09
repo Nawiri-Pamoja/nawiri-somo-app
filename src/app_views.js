@@ -308,8 +308,8 @@ VIEWS.dict = app => {
   dictList();
 };
 function dictList() {
-  const q = (ctx.q || '').toLowerCase().trim(); let its = ctx.topic ? TOPICS[ctx.topic].ids.map(I) : KIND.w.concat(KIND.p, KIND.s).filter(it => !/^(d_|st_|tr_|bk_)/.test(it.id));
-  if (q) its = its.filter(it => it.en.toLowerCase().includes(q) || luoOf(it).toLowerCase().includes(q));
+  const q = apos(ctx.q || '').toLowerCase().trim(); let its = ctx.topic ? TOPICS[ctx.topic].ids.map(I) : KIND.w.concat(KIND.p, KIND.s).filter(it => !/^(d_|st_|tr_|bk_)/.test(it.id));
+  if (q) its = its.filter(it => apos(it.en).toLowerCase().includes(q) || apos(luoOf(it)).toLowerCase().includes(q));   // both sides: a stored text may hold ’ (a helper's English, an old correction)
   const tot = its.length; its = its.slice(0, ctx.topic || q ? 120 : 40);
   $('dl').innerHTML = `<p class="note">${tot} ${tot > its.length ? '· type to search' : ''}</p>` + its.map(it => { const s = statusOf(it);
     return `<div class="dr"><span class="dp ${/^[0-9]{3,}$/.test(it.pic) ? 'dn' + it.pic.length : ''} ${/^[0-9]+$/.test(it.pic) ? 'dig' : ''}">${emo(it.pic, it)}</span><span class="dt"><b>${esc(it.en)}</b><i>${esc(luoOf(it) || '–')}${s === 'unsure' ? ' <u title="not checked">?</u>' : s !== 'base' ? ' ✓' : ''}</i></span>
@@ -577,7 +577,7 @@ function openEdit(id, ret) {          // ret: 'km' = back to the contribution me
 }
 function editDone() { const m = $('modal'), back = m && m.dataset.back; closeModal(); if (back === 'km') kmSheet(); }
 function saveEdit() {
-  const it = I(curEditId), v = $('eluo').value.trim(), note = $('enote').value.trim(), old = S.edits[it.id] || {}; if (!v) return toast('Please write the Dholuo');
+  const it = I(curEditId), v = apos($('eluo').value.trim()), note = $('enote').value.trim(), old = S.edits[it.id] || {}; if (!v) return toast('Please write the Dholuo');
   let m = '';
   if (v !== luoOf(it)) { S.edits[it.id] = {luo: v, status: v === it.luo ? 'confirmed' : 'corrected', note, at: stamp(), by: helperBy()}; m = 'Saved ✓'; }
   else if (note && note !== (old.note || '')) {          // same Dholuo, only a note: a message for the Dholuo super-helper, not "this is right"
@@ -591,7 +591,7 @@ function openAdd() {
     <div class="row3"><button class="btn" onclick="saveAdd()">Save</button><button class="btn alt" onclick="closeModal()">Cancel</button></div></div>`;
   document.body.appendChild(d);
 }
-function saveAdd() { const en = $('aen').value.trim(), luo = $('aluo').value.trim(), pic = $('apic').value.trim(); if (!en || !luo) return toast('English and Dholuo, please');
+function saveAdd() { const en = $('aen').value.trim(), luo = apos($('aluo').value.trim()), pic = $('apic').value.trim(); if (!en || !luo) return toast('English and Dholuo, please');
   S.added.push({en, luo, pic, at: stamp(), by: helperBy()}); save(); loadAdded(); closeModal(); savedToast('Added ⭐'); render(); }
 function dl(name, text) { const file = new File([text], name, {type: 'text/plain'});
   if (navigator.canShare && navigator.canShare({files: [file]})) return navigator.share({files: [file], title: name}).then(() => true, () => false);

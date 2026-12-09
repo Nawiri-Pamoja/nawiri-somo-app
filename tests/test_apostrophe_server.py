@@ -76,7 +76,6 @@ def test_change_ids_come_from_the_text_as_sent(tmp_path):
     c = lambda kind, key, h: hashlib.sha1(('%s|%s|d1|100|%s' % (kind, key, h)).encode()).hexdigest()[:12]
     assert ids(M.main(r, quiet=True)['queue']) == {'edit:ani_cow': [c('edit', 'ani_cow', 'dhiang’')], 'word:four': [c('word', 'four', 'ang’wen')]}
 
-@pytest.mark.xfail(strict=True, reason="#226: the app's apos() is not on main yet; remove this mark with #226")
 def test_the_app_and_the_check_change_the_same_characters(page):
     changed = page.evaluate("""()=>{ const out = {}; for (let i = 0; i < 0x10000; i++) { const ch = String.fromCharCode(i);
         if (apos(ch) !== ch) out[ch] = apos(ch); } return out; }""")
