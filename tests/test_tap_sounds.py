@@ -352,7 +352,7 @@ def test_reading_check_plays_nothing_new(page):
     ex = page.evaluate("()=>[cur().kind, cur().opts.map(o=>o.id), lsound(cur().l).id, cur().ans]")
     assert ex[0] == 'first'
     rec(page, [ex[2]] + ex[1])
-    page.evaluate("()=>{LOG.length=0; cur().st.said=0; render()}")
+    page.evaluate("()=>{LOG.length=0; ses.ti=-1; render()}")                         # drawn as on arrival (#208: ses.fresh)
     wait_luo(page, 1); assert luo_log(page) == [ex[2] + '|luo']                          # the letter's sound, as today
     page.evaluate(END); page.wait_for_timeout(800)
     assert luo_log(page) == [ex[2] + '|luo'] and page.evaluate(MARK) == [False] * len(ex[1])   # no names

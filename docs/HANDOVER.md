@@ -207,6 +207,35 @@ MD/                  Philipp's private notes, git-ignored
   with pauses). Known cost of the rule, measured over every stroke of every glyph at 360×740 and 320×568: an “e” lifted
   where its curve passes its own start dot (at about two thirds) and continued 2 mm or more further on is a new try,
   so the rest alone does not count and fades. `tests/test_writing_fade.py`.
+  **The direction of a closed stroke; the 8** (#184, decided by Philipp, 7 Dec 2026, from #143 A5; `rightWay()`): a
+  closed stroke (its ends less than 14 units apart: `o`, the round parts of `a b d g p q`, `0`, `O`, `Q`, the circle)
+  must begin within `tol * 2.6` of its start and turn the same way as the model (the sign of the enclosed area). In an
+  8 the two loops turn opposite ways and nearly cancel; the model's lower loop is a little bigger, so a child's 8 with
+  the upper loop 20 % bigger got the ✗, and one with a lift in it nearly always. A closed stroke that crosses itself
+  (`crossed()`: it encloses less than 25 % of the area of its box – the 8 has 6 %, all the others 78 %; decided from the
+  stroke, not from the character) keeps the start rule, and its direction is read as for an open stroke: from the order
+  of the ink along the model (where the first quarter of the ink lies on the model against the last quarter). Measured
+  at 360×740 and 320×568, guided and dots: the upper loop up to 1.6 times and the lower loop up to 1.4 times as big, a
+  lift anywhere, a shaky finger (1 mm) → accepted without ✗; backwards → ✗, now also with a bigger upper loop (the sign
+  tipped there too, and it was accepted). Known, and left as it is: of the two 8s made of two rings that only touch,
+  the one whose lower ring turns the wrong way is accepted now (was ✗) and the one whose upper ring turns the wrong way
+  gets the ✗ (was accepted); an 8 begun at the crossing gets the ✗ at the guided level too (dots: as before).
+  **A piece of an 8 is not the 8 yet** (found by the review of #184): the tolerance is wide against a small loop, so the
+  first half of the stroke already covers 80 % of it (coverage, #81). Before, the sign happened to call such a piece
+  wrong up to 60 % of the stroke, and it counted from 65 %; with the new direction rule alone the first 52 % (guided) or
+  56 % (dots) counted as the finished 8, so a child who lifted just after the middle saw a green S. Now a stroke that
+  crosses itself counts only when at least 62 % of its length was drawn (`knot()`, `KNOT_LEN`, in `judge()`): less is
+  nothing yet, no ✗, and the rest may follow (both pieces then count together, #183). About the limit there was before,
+  not a stricter one: the whole 8 drawn smaller is accepted down to 65 % of its size (dots: 70 %), as it was. Still
+  known (strict `xfail`, #81): the first 62 % and more count as the 8, and the lower loop the wrong way round is not
+  seen. `tests/test_writing_eight.py`.
+  **The start dot above the finished ink** (#184): `paint()` drew the start dot, its number and the arrows of the stroke
+  that is due first and the green ink of the finished strokes on top. Where a stroke starts on the stroke before, the
+  child saw a green knob without a number and no arrow (26 stroke starts in 20 glyphs: `n m h r b p u`,
+  `A B D E F G H M N P R T`, `5`). At the guided level they are now drawn above the green ink, still under a try that
+  waits (blue), the live stroke and the replay; the orange band stays under the ink. The dots level is unchanged on
+  purpose (the issue): there the dot is drawn first, so at the same 26 places its number is under the ink. The finished
+  letter has no start dot, the free level never had one. `tests/test_writing_startdot.py` reads the canvas.
   **Letter introduction on a low window** (#195, decided by Philipp, 7 Dec 2026; `lintro`, `eintro` in app_write.js): the
   introduction's board gets 30 % of the window height, so on a window lower than 700 px (a small phone, a browser tab, a
   device held sideways) the letter was 7 mm high, a stroke 3 mm beside the line did not count (coverage, which #180 does
@@ -328,7 +357,8 @@ MD/                  Philipp's private notes, git-ignored
   (⚙ ▶ 🔊 …, #58) nor `tone()` in UI strings. `.emo` is sized like the emoji it replaces (1.15em, negative margins), so no
   line or card grows. The service worker fills the files into the `AUDIO` media cache (#150; unchanged files are copied
   from the old cache) and serves `/pics/` cache first; the deploy fingerprints `audio/` and `pics/` together.
-- **Control icons** (#58, step 4; the icons themselves wait for the choice of the open icon set, #38): `build.py` embeds
+- **Control icons** (#58; since 9 Dec 2026 eleven of the twelve wired names have a file, `next` (▶) keeps its emoji until its shape is decided: Tabler Icons, MIT, chosen by Philipp as an
+  interim set until the designer draws our own; `design/icons/LICENSES.md`): `build.py` embeds
   every `design/icons/ui/<name>.svg` inline as `UI` (name → SVG, `tools/ui_icons.py`: only plain drawings – an allow list
   of the elements `svg g path circle ellipse rect line polyline polygon defs title`, and no event handler, link,
   `style`, `src` or `url(…)`: any other element would leave the inline SVG as HTML and could load something from
@@ -338,6 +368,8 @@ MD/                  Philipp's private notes, git-ignored
   header `settings`; bottom bar `path`, `games`, `words`; lesson `close` (✕), `next` (▶ of `nextBtn()` and the result
   screen), `again` (↻ result screen), `edit` (the ✎ of “✎ Jokony”), `listen` (🔊 in the exercises), `record`/`stop`
   (say exercise), `show` (👀 writing board), `path` (result-screen pill). Everything else still writes its emoji.
+  A further icon comes with the pull request that calls its name: every file is embedded, used or not (the eleven are
+  about 4.3 KB). Tests and docs still name the controls by their emoji (▶, ✕, 🔊): it is the icon's `aria-label`.
 - **Community data – send and review (v5).** App “Send” → `worker/somo-inbox.js` (checks size/consent, verifies the
   super-helper key, writes `role` into the file, strips any role/decisions sent by normal helpers) → one pull request
   per send into `contributions/inbox/` (title and commit “From the app: a helper” / “… a super-helper (luo)”, #170) → `inbox.yml` (validate, build, all tests, squash-merge, start deploy).
@@ -548,8 +580,14 @@ MD/                  Philipp's private notes, git-ignored
   A Dholuo letter tile or key says the letter's sound (`lsound()`), a syllable tile its syllable (`tapSound()`); the tap that
   completes the word says the word (right) or only beeps (wrong). English tiles, sentence tiles and the English letter
   lessons' “find the letter” (`lang: 'en'`) stay silent. “Find the letter”: after the beep the tapped letter's sound, right or wrong.
-  The keyboard (`kb`) says the word once when it opens (`st.said`). True/false reads a Dholuo sentence after the answer too.
+  The keyboard (`kb`) says the word once when it opens (`ses.fresh`, #208 below). True/false reads a Dholuo sentence after the answer too.
   Hear and tap the picture (`a>p`), learner of English, wrong: the Dholuo word, then the English (`sayBoth()`), as on `meet`.
+  **A screen speaks by itself once, on arrival** (#208, from Philipp's own test, 8 Dec 2026): `sesView()` sets `ses.fresh`
+  only on the first drawing of a task, and every exercise that speaks when drawn (`meet`, `pick`, `arr`, `say`, `type`,
+  `write`, `lintro`, `eintro`, `ch`, `kb`) asks only that; drawing it again (a helper's “Save”, “✓ Keep”, a closed sheet,
+  quick edit) is silent, 🔊 and the sounds after an answer are unchanged. The letter introduction speaks in one chain
+  (`X.liSay()`): the instruction, the letter's sound, then the key word when the sound has ended (not earlier than 1.8 s
+  after it began); its old timer for the key word made the letter's sound drop itself behind an instruction longer than 1.8 s.
 - **Picture-based checks work without audio.** Children know the Dholuo names of pictures, so first-sound and
   read-and-choose-the-picture tasks work even before recordings exist.
 - **Only clear pictures where a child reads or hears a first sound and taps a picture** (issue #25). `kidPic(it)` in
@@ -840,8 +878,8 @@ answer the full sentence with all punctuation is shown. Distractors are compared
 - No endless animations (#155, battery): the pulse of the next lesson on the path (`pulse`) and of ↻ / ▶ (`.go.pulse`,
   `gopulse`) run 6 times, then stand still; with `prefers-reduced-motion` not at all. The red 🎙️ while recording in
   `say` pulses as long as it records (at most 8 s), not with `prefers-reduced-motion`.
-- Learning pictures are files since #59 step 2, so they look the same everywhere. The control icons (⚙ ▶ 🔊 …, #58) are
-  still the device's emoji until their SVGs arrive in `design/icons/ui/` (`icon()`, section 3); they have no people, so no skin-tone squares. A picture missing from Noto stays emoji text
+- Learning pictures are files since #59 step 2, so they look the same everywhere. Eleven control icons (⚙ ✕ 🔊 …, #58) are
+  files too (`design/icons/ui/`, `icon()`, section 3); the other controls are still the device's emoji; they have no people, so no skin-tone squares. A picture missing from Noto stays emoji text
   (`tools/vendor_pics.py` lists them). #118 swapped six pictures children misread: 😂 → 😆 *to laugh* (tears = crying),
   🧑🏿‍🎤 → 🎤 *to sing*, 🧔🏿 → 👨🏿‍🍼 *father* (no longer “father = beard”), 😫 → 🥱 *tired*, 🐛 → 🪱 *worm*, 👋🏿 → 🤝🏿 *to greet*.
   🤝🏿 is written with its skin tone in the data: 🤝 is not in `MOD_BASE`, or `tone()` would skip 🧑🏿‍🤝‍🧑🏿 *friend*.

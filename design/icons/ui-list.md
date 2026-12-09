@@ -153,6 +153,7 @@ For the designer: today one emoji often does two jobs. Each job may need its own
 `icon('name', 'emoji')` (`src/app_core.js`) shows `ui/<name>.svg` where it is called and the emoji while that file is missing.
 Called today (8 Dec 2026): `settings`, `path`, `games` (renamed from `play`, which stays for ▶ play a recording), `words`,
 `close`, `next`, `again`, `edit`, `listen`, `record`, `stop`, `show`. Every other place still writes its emoji.
+Since 9 Dec 2026 eleven of them have a file in `ui/` (Tabler Icons, `LICENSES.md`); `next` (▶) keeps its emoji until its shape is decided.
 
 
 Tests that find buttons by their emoji text and must change with them:

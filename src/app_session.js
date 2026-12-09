@@ -198,7 +198,12 @@ function insList(ex) {          // [[item, languages]] that can be played for th
 function insSay() { const l = insList(cur()); if (!l.length) return; stopSound(); insPlay(l); }
 function sesView(app) {
   const ex = ses.q[ses.i], ins = insList(ex), key = ex.t === 'part' ? 'part:' + ex.name : insKey(ex), hint = tone(HINT[ex.t] || '');
-  if (ses.ti !== ses.i) { ses.ti = ses.i; ses.t0 = Date.now(); window.scrollTo(0, 0); }   // a new task opens at the top (#211: after ▶ was scrolled into view the next one opened with its question cut off)
+  /* #208: a screen speaks by itself once, when the child arrives at it (ses.fresh: the first drawing of this task). Every
+     exercise that speaks when it is drawn asks only this. Drawing the same task again – after a helper's “Save”, “✓ Keep”,
+     “Cancel”, a closed sheet or the contribution menu, quick edit, another copy of the app saving – starts no sound;
+     🔊 and what is spoken after an answer are unchanged. A re-asked task and ↻ (a new session) arrive anew. */
+  ses.fresh = ses.ti !== ses.i;
+  if (ses.fresh) { ses.ti = ses.i; ses.t0 = Date.now(); window.scrollTo(0, 0); }   // a new task opens at the top (#211: after ▶ was scrolled into view the next one opened with its question cut off)
   app.innerHTML = `<div class="sx"><div class="sxtop"><button class="x" onclick="quitSession()" aria-label="Stop">${icon('close', '✕')}</button>
     <div class="bar">${ses.chk && ses.partEnd ? `<i class="tick" style="animation-duration:${Math.max(0, (ses.partEnd - Date.now()) / 1000)}s"></i>` : `<i style="width:${Math.round(100 * ses.i / ses.q.length)}%"></i>`}</div>${ins.length ? `<button class="hint" onclick="insSay()" aria-label="What to do">${hint}</button>` : `<span class="hint">${hint}</span>`}${ses.chk ? '' : '<button class="km" onclick="kmOpen()" aria-label="Helpers">' + icon('edit', '✎') + ' Jokony</button>'}</div>
     <div id="exb" class="exb"></div></div>`;
@@ -291,7 +296,7 @@ const EX = {
         ${canEn(it) ? `<button class="spk" onclick="spk++;sayEn(I2())">${icon('listen', '🔊')}<small>English</small></button>` : ''}
         ${dir() === 'luo' && canLuo(it) ? `<button class="spk luo-b" onclick="spk++;sayLuo(I2())">${icon('listen', '🔊')}<small>Dholuo</small></button>` : ''}</div>
       </div>${nextBtn('exDone(true,false)')}`;
-    if (both) sayBoth(it); else sayT(it);
+    if (ses.fresh) { if (both) sayBoth(it); else sayT(it); }
   },
   pick(ex, el) {
     const st = pickSt(ex), it = ex.it, lock = st.sel >= 0, good = lock && val(st.opts[st.sel], st.b) === val(it, st.b), rd = st.a === 'n' && ex.la && dir() === 'en';   // Dholuo to read (#213)
@@ -304,7 +309,7 @@ const EX = {
         return `<button class="${c}" onclick="X.pick(${i})">${st.b === 'p' ? picH(o) : st.b === 'l' ? `<span class="lt">${esc(o.letter)}</span>` : esc(val(o, st.b))}</button>`; }).join('')}</div>
       ${ansArea(lock, good, `${it.picOk ? emo(it.pic, it) + ' ' : ''}<b>${esc(it.letter ? it.letter.toUpperCase() + ' · ' + it.en : tText(it) || luoOf(it))}</b>${nText(it) && tText(it) && !it.letter ? ' = ' + esc(nText(it)) : ''}`)}`;
     if (rd) readFit(el);
-    if (!lock && !ex.silent && (st.a === 'a' || st.a === 'la' || st.a === 't')) sayPrompt(ex);
+    if (ses.fresh && !lock && !ex.silent && (st.a === 'a' || st.a === 'la' || st.a === 't')) sayPrompt(ex);
   },
   q(ex, el) {
     if (!ex.st) ex.st = {opts: shuffle(ex.opts), sel: -1};
@@ -331,7 +336,7 @@ const EX = {
       <div class="slots ${ex.spell ? 'sp' : ''} ${st.bad ? 'shake' : ''}">${st.show || st.ok && st.full ? `<span class="ans">${esc(st.full || st.parts.join(j))}</span>` : (st.sel.map((k, n) => `<button class="tile on" onclick="X.arrOut(${n})">${esc(st.tiles[k])}</button>`).join('') || '<span class="ph">…</span>') + (st.pm ? `<span class="pm">${esc(st.pm)}</span>` : '')}</div>
       <div class="tiles ${ex.spell ? 'sp' : ''}">${st.tiles.map((t, k) => `<button class="tile ${st.sel.includes(k) ? 'used' : ''}" onclick="X.arrIn(${k})">${esc(t)}</button>`).join('')}</div>
       ${st.show ? nextBtn('exDone(false)') : ''}`;
-    if (ex.spell && !st.sel.length && !st.said) { st.said = 1; X.arrSay(); }
+    if (ex.spell && ses.fresh) X.arrSay();
   },
   match(ex, el) {
     if (!ex.st) ex.st = {L: shuffle(ex.its), R: shuffle(ex.its), a: -1, done: {}, miss: 0, bad: -1};
@@ -346,7 +351,7 @@ const EX = {
       <div class="sayrow"><button class="bigspk sm" onclick="sayT(I2())">${icon('listen', '🔊')}</button>
       ${mic ? `<button class="bigspk sm rec ${st.state === 'rec' ? 'on' : ''}" onclick="X.sayRec()">${st.state === 'rec' ? icon('stop', '⏹') : icon('record', '🎙️')}</button>` : ''}
       ${st.blob ? `<button class="bigspk sm mine" onclick="playBlob(cur().st.blob)">▶</button>` : ''}</div></div>${nextBtn('X.sayNext()', '✓')}`;
-    if (st.state === 'idle' && !st.said) { st.said = 1; sayT(it); }
+    if (ses.fresh) sayT(it);
   },
   type(ex, el) {
     const it = ex.it; ex.st = ex.st || {miss: 0, show: false};
@@ -355,7 +360,7 @@ const EX = {
       <input id="tin" class="tin" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="⌨️" onkeydown="if(event.key==='Enter')X.type()">
       ${nextBtn('X.type()', '✓')}`;
     const i = $('tin'); try { i.focus(); } catch (e) {}
-    if (!ex.st.said) { ex.st.said = 1; sayT(it); }
+    if (ses.fresh) sayT(it);
   }
 };
 const cur = () => ses.q[ses.i];

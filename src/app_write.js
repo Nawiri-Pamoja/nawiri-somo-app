@@ -36,11 +36,23 @@ const coverage = (model, ink, tol) => model.length ? model.filter(p => near(p, i
 const precision = (ink, model, tol) => ink.length ? ink.filter(p => near(p, model, tol)).length / ink.length : 0;
 const plen = a => a.reduce((t, p, i) => i ? t + Math.hypot(p[0] - a[i - 1][0], p[1] - a[i - 1][1]) : 0, 0);   // length of a line of points
 const shoelace = pts => { let a = 0; for (let i = 0; i < pts.length; i++) { const p = pts[i], q = pts[(i + 1) % pts.length]; a += p[0] * q[1] - q[0] * p[1]; } return a / 2; };
+/* #184: a closed stroke that crosses itself (today only the 8): its loops turn opposite ways, so the area it encloses
+   nearly cancels (8: 6 % of the area of its box; o, 0, O, Q, the circle and the round parts of a b d g p q: 78 %; a
+   triangle would have 50 %). Decided from the stroke, not from the character. */
+const crossed = (pts, area) => { const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
+  return Math.abs(area) < .25 * (Math.max(...xs) - Math.min(...xs)) * (Math.max(...ys) - Math.min(...ys)); };
+const knot = s => s.length >= 6 && Math.hypot(s[0][0] - s[s.length - 1][0], s[0][1] - s[s.length - 1][1]) < 14 && crossed(s, shoelace(s));   // a closed stroke that crosses itself, as rightWay() sees it
+const KNOT_LEN = .62;                          // #184: the share of such a stroke's length that must be drawn before it counts
 function rightWay(model, ink, tol) {           // did the child start at the start and go the right way?
   const len = model.length; if (len < 6) return true;
   const s = model[0], e = model[len - 1], d0 = Math.hypot(ink[0][0] - s[0], ink[0][1] - s[1]);
   if (Math.hypot(s[0] - e[0], s[1] - e[1]) < 14) {           // a closed loop (o, a, 0): same turning direction, start near the start
-    const am = shoelace(model), ai = shoelace(ink); return d0 < tol * 2.6 && (Math.abs(ai) < 60 || Math.sign(am) === Math.sign(ai));
+    if (d0 >= tol * 2.6) return false;
+    const am = shoelace(model), ai = shoelace(ink);
+    if (!crossed(model, am)) return Math.abs(ai) < 60 || Math.sign(am) === Math.sign(ai);
+    /* #184: in an 8 the sign of the area is the sign of the bigger loop, and in the model that is the lower one by a
+       little: a child's 8 with the upper loop 20 % bigger was called wrong, and a piece of an 8 (a lift) nearly always.
+       So here the direction is read as for an open stroke, from the order of the ink along the model (below). */
   }
   const idx = ink.map(p => { let b = 0, bd = 1e9; model.forEach((q, i) => { const d = (p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2; if (d < bd) { bd = d; b = i; } }); return b; });
   const n = Math.max(1, Math.floor(idx.length / 4)), a = idx.slice(0, n).reduce((x, y) => x + y, 0) / n, b = idx.slice(-n).reduce((x, y) => x + y, 0) / n;
@@ -80,10 +92,18 @@ function writer(box, ex, done) {
     if (lvl === 1 || lvl === 0) { strokes.forEach(s => line(s, 24, '#f3ecda')); strokes.forEach(s => line(s, 2.4, '#c9bfa5', [2, 6])); }
     if (lvl === 2) strokes.forEach(s => line(s, 3.2, '#c9bfa5', [2, 6]));
     if (st.overlay) { const [dx] = shift(); strokes.forEach(s => line(s.map(p => [p[0] + dx, p[1]]), 20, 'rgba(19,138,64,.18)')); }
-    if (!free && st.cur < strokes.length && !anim) { const s = strokes[st.cur];
-      if (lvl === 1) { line(s, 24, '#fde2b8'); arrows(s); }
-      dot(s[0], 8.5, '#138a40'); g.fillStyle = '#fff'; g.font = 'bold 11px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(st.cur + 1), s[0][0], s[0][1] + .5); }
-    if (!clean) { st.done.forEach(s => line(s, HW_SW, '#138a40'));
+    /* #184: guided, the start dot, its number and the arrows of the stroke that is due are drawn above the green ink of
+       the finished strokes (still under the try that waits, the live stroke and the replay). Before, they lay under it:
+       where a stroke starts on the stroke before (the stem of u, the humps of n m h r, the round parts of b p, the bars
+       of E F …) the child saw a green knob without a number and no arrow. The orange band stays under the ink. At the
+       dots level the dot stays where it was, under the ink (the issue: the dots level looks as before). */
+    const due = !free && st.cur < strokes.length && !anim && strokes[st.cur], top = lvl === 1,
+      start = () => { if (top) arrows(due); dot(due[0], 8.5, '#138a40'); g.fillStyle = '#fff'; g.font = 'bold 11px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(st.cur + 1), due[0][0], due[0][1] + .5); };
+    if (due && top) line(due, 24, '#fde2b8');
+    if (due && !top) start();
+    if (!clean) st.done.forEach(s => line(s, HW_SW, '#138a40'));
+    if (due && top) start();
+    if (!clean) {
       // #183: ink without effect fades; while the finger is down again it is shown fully (the stroke goes on) or not at all
       g.globalAlpha = !st.fade ? 1 : live ? +goesOn(live[0]) : Math.max(0, 1 - (performance.now() - st.fade) / FADE_MS);
       if (g.globalAlpha) st.ink.forEach(s => line(s, HW_SW, st.ok ? '#138a40' : '#24508f'));
@@ -177,9 +197,16 @@ function writer(box, ex, done) {
     if (s.length === 1) return !ink.length ? 0 : near(s[0], ink, tol * 1.4) ? 1 : precision(ink, s, tol * 2) < .5 ? -1 : 0;
     // how many of the next strokes does the ink cover? (children often write "a" in one go, without lifting)
     const drawn = list.reduce((t, q) => t + plen(q), 0);
+    /* #184: a piece of an 8 is not the 8 yet. Its loops are small against the tolerance, so the first half of the stroke
+       already "covers" 80 % of it; until #184 the direction rule happened to call such a piece wrong (up to 60 % of the
+       stroke, it counted from 65 %). Now that a piece is no longer wrong (a lift), a stroke that crosses itself counts only
+       when at least 62 % of its length was drawn (`KNOT_LEN`); less is nothing yet (no ✗), and the rest may follow. About
+       the limit there was before, not a stricter one: an 8 drawn smaller is accepted down to 65 % of its size (guided;
+       dots 70 %: coverage), as it was. */
+    const whole = !knot(s) || drawn >= KNOT_LEN * plen(s);
     let k = 0, need = 0;
     while (st.cur + k < strokes.length && strokes[st.cur + k].length > 1 && coverage(strokes[st.cur + k], ink, tol) >= .8 && ends(strokes[st.cur + k], ink, k && !along(strokes[st.cur + k], ink, tol) ? tol : endTol(tol)) &&
-      (k === 0 || drawn >= .8 * (need + plen(strokes[st.cur + k])))) { need += plen(strokes[st.cur + k]); k++; }   // a later stroke counts only if it was really drawn too
+      (k === 0 ? whole : drawn >= .8 * (need + plen(strokes[st.cur + k])))) { need += plen(strokes[st.cur + k]); k++; }   // a later stroke counts only if it was really drawn too
     const target = [].concat(...strokes.slice(st.cur, st.cur + Math.max(k, 1)));
     if (!k) return ink.length > 6 && precision(ink, s, tol * 1.8) < .55 ? -1 : 0;
     if (precision(ink, target, tol * 1.8) < .8) return -1;          // the letter, but with scribbles beyond it
@@ -448,7 +475,7 @@ Object.assign(EX, {
       ${said ? `<button class="wt" onclick="X.wsay()">${icon('listen', '🔊')}</button>` : ''}${free ? `<button class="wt wchk" onclick="WR&&WR.check()">✓</button>` : ''}</div>
       <button class="skip wnext" style="display:none" onclick="exDone(true,false)">▶</button></div>`;
     WR = writer(el.querySelector('.wbox'), ex, ok => exDone(ok, ex.lvl === 3 ? true : false));
-    if (said && !ex.st.said) { ex.st.said = 1; X.wsay(); }
+    if (said && ses.fresh) X.wsay();
   },
   lintro(ex, el) {
     const l = ex.l, kw = I(KEYW[l]), u = ex.u, vow = u.known.filter(isV), cons = u.known.filter(k => !isV(k));
@@ -470,8 +497,7 @@ Object.assign(EX, {
       ${l.length > 1 ? `<div class="note c">${H(l.split('').join(' + '))} → ${H(l)}</div>` : ''}${canSyl() ? '' : '<div class="novoice">🎙️ ?</div>'}`;
     el.innerHTML = `<div class="card${side ? ' lside' : ''}">${side ? '' : pen(kw || {})}<div class="wbox big"></div>${side ? `<div>${pen(kw || {})}${rest}</div>` : rest}</div>${nextBtn('exDone(true,false)')}`;
     ex.wst = ex.wst || {}; WR = writer(el.querySelector('.wbox'), Object.assign(ex.wst, {text: l, lvl: 1, small: !low, maxW: side ? cw - 150 : 0, maxH: side ? sideH : 0}), introDone);
-    if (kw) setTimeout(() => { if (view === 'ses' && cur() === ex) { ++spk; sayLuo(kw); } }, 1800);
-    if (canLuo(lsound(l))) { ++spk; sayLuo(lsound(l)); }
+    if (ses.fresh) X.liSay(ex);
   },
   eintro(ex, el) {
     const it = ex.it;
@@ -480,7 +506,7 @@ Object.assign(EX, {
     const b = el.querySelectorAll('.wbox'); ex.w1 = ex.w1 || {}; ex.w2 = ex.w2 || {};
     const small = window.innerHeight >= 700;   // #195: a low window gives the boards 44 % of its height, as far as their half of the width allows
     writer(b[0], Object.assign(ex.w1, {text: it.letter.toUpperCase(), lvl: 1, small, noDemo: true}), () => {}); WR = writer(b[1], Object.assign(ex.w2, {text: it.letter, lvl: 1, small}), introDone);
-    X.elSay();
+    if (ses.fresh) X.elSay();
   },
   ch(ex, el) {
     if (!ex.st) ex.st = {sel: -1};
@@ -489,7 +515,7 @@ Object.assign(EX, {
     el.innerHTML = `<div class="card prompt">${prompt}</div>
       <div class="opts pics n${opts.length}">${opts.map((o, i) => `<button class="opt ${lock ? (o.v === ex.ans ? 'good' : i === st.sel ? 'bad' : '') : i === st.nm ? 'sel' : ''}" onclick="X.ch(${i})">${o.h}${ex.kind === 'first' ? `<span class="under hand${ghostIf(!lock)}">${hiFirst(luoOf(I(o.v)), ex.l)}</span>` : ''}</button>`).join('')}</div>
       ${ansArea(lock, good)}`;
-    if (!lock && ex.kind === 'first' && !st.said) { st.said = 1; X.chSay(0); }
+    if (!lock && ex.kind === 'first' && ses.fresh) X.chSay(0);
   },
   find(ex, el) {
     if (!ex.st) ex.st = {hit: {}, bad: -1, miss: 0};
@@ -512,7 +538,7 @@ Object.assign(EX, {
       <div class="slots sp ${st.bad ? 'shake' : ''}">${st.show ? H(luoOf(it), 'ans') : target.map((g, i) => `<span class="slot ${st.typed[i] ? 'full' : ''}">${H(st.typed[i] || '')}</span>`).join('')}</div>
       <div class="kbd">${keys.map(k => `<button class="key" onclick="X.kb('${k.replace(/'/g, "\\'")}')">${H(k)}</button>`).join('')}<button class="key del" onclick="X.kbDel()">⌫</button></div>
       ${st.show ? nextBtn('exDone(false)') : ''}`;
-    if (!st.said && !ses.chk) { st.said = 1; if (hasLuo(it)) { ++spk; sayLuo(it); } }   // #30: once, as the tiles exercise does
+    if (ses.fresh && !ses.chk && hasLuo(it)) { ++spk; sayLuo(it); }   // #30: once, as the tiles exercise does
   },
   tf(ex, el) {
     if (!ex.st) ex.st = {sel: null};
@@ -524,6 +550,17 @@ Object.assign(EX, {
   }
 });
 Object.assign(X, {
+  /* the letter introduction speaks in one chain (#208): the spoken instruction, the letter's sound, then the key word
+     after the sound has ended (no earlier than 1.8 s after the sound began, as before; at most 5 s for a sound whose end
+     never comes). The key word had its own timer: its ++spk dropped the letter's sound while that still waited for an
+     instruction longer than 1.8 s. A newer sound, a tap on 🔊 or a syllable, or another screen ends the chain. */
+  async liSay(ex) { const k = ++spk, s = lsound(ex.l), kw = I(KEYW[ex.l]), live = () => k === spk && view === 'ses' && !!ses && cur() === ex;
+    if (await insHeld() || !live()) return;
+    const t0 = Date.now();
+    if (s && canLuo(s)) await Promise.race([sayLuo(s), wait(5000)]);
+    if (!kw || !live()) return;
+    await wait(Math.max(250, 1800 - (Date.now() - t0)));
+    if (live()) sayLuo(kw); },
   wsay() { const ex = cur(), t = ex.text || ''; ++spk;
     if (ex.it) return ex.it.topic === 'cvc' || !luoOf(ex.it) ? sayEn(ex.it) : canLuo(ex.it) ? sayLuo(ex.it) : sayEn(ex.it);
     if (ex.eng || /^[A-Z]$/.test(t)) { const a = I('abc_' + t.toLowerCase()); if (a) return sayAbc(a); }
