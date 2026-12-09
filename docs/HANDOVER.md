@@ -106,6 +106,15 @@ MD/                  Philipp's private notes, git-ignored
   Choices (pick, q, ch, tf) keep the space of the feedback line and ▶ under the answers from the start (`ansArea()`,
   hidden with `ghost` until the tap; also a 🔊 or word that appears only after the tap), so nothing moves and a quick
   second tap hits the same card (#31).
+  **The apostrophe of ng' as typed** (#226, decided by Philipp, 8 Dec 2026): some keyboards write ’ (U+2019), ‘, ʼ, `
+  or ´ where a person types `'`, so a right answer in a typing task (`tech_password`, *wach maling'ling'*) shook and cost a
+  star, the word search found nothing, and a helper's `dhiang’` was stored as a correction that `LG()` reads as dh · i · a
+  · ng. `apos()` (app_core.js) turns exactly these five into `'` and nothing else. It is used on what is typed: the typing
+  task (`norm()`, before the other characters are filtered; capitals, spaces, brackets and a leading “to ” as before),
+  the word search (`dictList()`, the query) and a helper's Dholuo before it is compared or stored (`saveEdit()` `#eluo`,
+  `saveAdd()` `#aluo`, the super-helper's “Correct is:” `revAnswer('fix')`). Not on notes, English, names, the admin's
+  comment, nor on texts already stored (`np2`, backup files, `contributions/` load as they are). `LG()` is unchanged:
+  ng' and ng stay two letters. The server does the same with the same five characters (`APOS`, #231).
   **That place lies inside a low window** (#211, decided by Philipp, 8 Dec 2026): after a wrong tap the screen goes on only
   with ▶, and on a window lower than about 660 px (a small phone, a browser tab) it was below the edge (four pictures,
   first sound, an English word with four pictures; only a swipe showed it). Below 700 px height (`@media (max-height:699px)`
@@ -308,9 +317,9 @@ MD/                  Philipp's private notes, git-ignored
   with the site; the SW never caches `/review/`. Change ids `c` = sha1(kind|key|device|ts|value)[:12], so re-sends dedupe.
   Newest accepted version wins; pending suggestions older than or equal to the live one are dropped as superseded.
   Dholuo that arrives (`luo` of an edit or a new word, the `v` of a `fix`) has ’ ‘ ʼ ` ´ turned into `'` (`APOS`,
-  `luo_txt()`, #231: an older app or a backup file may still hold them; the app does the same with #226, `apos()`), so `LG()`
+  `luo_txt()`, #231: an older app or a backup file may still hold them; the app does the same since #226, `apos()`), so `LG()`
   reads ng', and texts that differ only in the kind of apostrophe count as the same text. Notes, English, names and the
-  admin's comment stay as typed; `c` is made from the text as sent. A test compares `APOS` with the app's `apos()` (a strict `xfail` until #226 is on `main`).
+  admin's comment stay as typed; `c` is made from the text as sent. A test compares `APOS` with the app's `apos()`.
   **The app's stamps only count up** (#151, `stamp()` in app_core.js: `max(Date.now(), S.lastStamp + 1, S.lastSend + 1, S.lastFile + 1)`):
   `ts` of recordings, `at` of corrections, new words, notes and review answers, and the `now` of a send or file
   (→ `S.lastSend` / `S.lastFile`). So a wrong device clock (empty battery: 2010, or a year ahead) never hides unsent work or makes a
@@ -338,7 +347,8 @@ MD/                  Philipp's private notes, git-ignored
   `openEdit(id,'lesson')` returns straight to the lesson; off when helper mode ends) and the number of things to send
   (→ outbox, back returns to the lesson). The helper area has “Feedback and ideas” (same note) and the e-mail
   address from `config.json` (`feedbackMail`). Saving the word sheet with unchanged Dholuo but a note makes a
-  **note** for the Dholuo super-helper (not a confirmation); unchanged without a note saves nothing.
+  **note** for the Dholuo super-helper (not a confirmation); unchanged without a note saves nothing. The Dholuo is compared
+  after `apos()` (#226): the same word retyped with ’ is unchanged.
   **Notes** `{id, unit, ex, screen, ctx, lang: luo|en|admin, text, at, by}` (ctx e.g. “lesson “letter a” · screen 4 of 14 ·
   write “a” – guided tracing”) never change the app. `admin` notes become
   GitHub issues (`tools/make_issues.py`, run by `inbox.yml` after merging, label `feedback`, deduplicated by the
