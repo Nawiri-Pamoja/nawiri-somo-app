@@ -61,3 +61,26 @@ def test_leaving_a_letter_introduction_early_leaves_no_error(page):
     page.evaluate("()=>quitSession()")
     page.wait_for_timeout(2200)
     assert page.errors == [], page.errors
+
+
+def test_the_letter_button_of_a_consonant_speaks_the_letter(page):
+    """#257: the first sound button of a letter introduction is the letter itself. For a consonant there is no syllable
+    entry (`syl_m`), and the tap raised a JavaScript error and played nothing, in every consonant's lesson."""
+    page.evaluate(KID)
+    for l in ('m', "ng'", 'a'):
+        page.evaluate("(l)=>{const u=PATH.find(x=>x.kind==='LT'&&x.l===l); startSession(u, sessionFor(u))}", l)
+        page.wait_for_timeout(200)
+        assert page.evaluate("()=>view==='ses' && cur().t==='lintro'")
+        # with a recording of the letter's sound: the tap plays that entry
+        want = page.evaluate("""(l)=>{const id=I('syl_'+slug(l))?'syl_'+slug(l):ltId(l); haveLocal.add(id+'|luo'); window._said=[];
+          const o=sayLuo; window.sayLuo=it=>{window._said.push(it.id); return Promise.resolve(true)}; window._o=o; return id}""", l)
+        page.click('#exb .syls .syl >> nth=0'); page.wait_for_timeout(100)
+        assert page.evaluate("()=>window._said") == [want], (l, want)
+        # without one: the hint for helpers, as for a syllable
+        page.evaluate("(id)=>{haveLocal.delete(id+'|luo'); window._said=[]; $('toast').style.display='none'}", want)
+        page.click('#exb .syls .syl >> nth=0'); page.wait_for_timeout(100)
+        if not page.evaluate("(id)=>canLuo(I(id))", want):
+            assert page.evaluate("()=>window._said") == [] and 'No Dholuo voice yet' in page.evaluate("()=>$('toast').textContent")
+        page.evaluate("()=>{window.sayLuo=window._o; quitSession()}")
+        assert page.errors == [], (l, page.errors)
+
