@@ -448,7 +448,7 @@ Object.assign(EX, {
       ${said ? `<button class="wt" onclick="X.wsay()">${icon('listen', '🔊')}</button>` : ''}${free ? `<button class="wt wchk" onclick="WR&&WR.check()">✓</button>` : ''}</div>
       <button class="skip wnext" style="display:none" onclick="exDone(true,false)">▶</button></div>`;
     WR = writer(el.querySelector('.wbox'), ex, ok => exDone(ok, ex.lvl === 3 ? true : false));
-    if (said && !ex.st.said) { ex.st.said = 1; X.wsay(); }
+    if (said && ses.fresh) X.wsay();
   },
   lintro(ex, el) {
     const l = ex.l, kw = I(KEYW[l]), u = ex.u, vow = u.known.filter(isV), cons = u.known.filter(k => !isV(k));
@@ -470,8 +470,7 @@ Object.assign(EX, {
       ${l.length > 1 ? `<div class="note c">${H(l.split('').join(' + '))} → ${H(l)}</div>` : ''}${canSyl() ? '' : '<div class="novoice">🎙️ ?</div>'}`;
     el.innerHTML = `<div class="card${side ? ' lside' : ''}">${side ? '' : pen(kw || {})}<div class="wbox big"></div>${side ? `<div>${pen(kw || {})}${rest}</div>` : rest}</div>${nextBtn('exDone(true,false)')}`;
     ex.wst = ex.wst || {}; WR = writer(el.querySelector('.wbox'), Object.assign(ex.wst, {text: l, lvl: 1, small: !low, maxW: side ? cw - 150 : 0, maxH: side ? sideH : 0}), introDone);
-    if (kw) setTimeout(() => { if (view === 'ses' && cur() === ex) { ++spk; sayLuo(kw); } }, 1800);
-    if (canLuo(lsound(l))) { ++spk; sayLuo(lsound(l)); }
+    if (ses.fresh) X.liSay(ex);
   },
   eintro(ex, el) {
     const it = ex.it;
@@ -480,7 +479,7 @@ Object.assign(EX, {
     const b = el.querySelectorAll('.wbox'); ex.w1 = ex.w1 || {}; ex.w2 = ex.w2 || {};
     const small = window.innerHeight >= 700;   // #195: a low window gives the boards 44 % of its height, as far as their half of the width allows
     writer(b[0], Object.assign(ex.w1, {text: it.letter.toUpperCase(), lvl: 1, small, noDemo: true}), () => {}); WR = writer(b[1], Object.assign(ex.w2, {text: it.letter, lvl: 1, small}), introDone);
-    X.elSay();
+    if (ses.fresh) X.elSay();
   },
   ch(ex, el) {
     if (!ex.st) ex.st = {sel: -1};
@@ -489,7 +488,7 @@ Object.assign(EX, {
     el.innerHTML = `<div class="card prompt">${prompt}</div>
       <div class="opts pics n${opts.length}">${opts.map((o, i) => `<button class="opt ${lock ? (o.v === ex.ans ? 'good' : i === st.sel ? 'bad' : '') : i === st.nm ? 'sel' : ''}" onclick="X.ch(${i})">${o.h}${ex.kind === 'first' ? `<span class="under hand${ghostIf(!lock)}">${hiFirst(luoOf(I(o.v)), ex.l)}</span>` : ''}</button>`).join('')}</div>
       ${ansArea(lock, good)}`;
-    if (!lock && ex.kind === 'first' && !st.said) { st.said = 1; X.chSay(0); }
+    if (!lock && ex.kind === 'first' && ses.fresh) X.chSay(0);
   },
   find(ex, el) {
     if (!ex.st) ex.st = {hit: {}, bad: -1, miss: 0};
@@ -512,7 +511,7 @@ Object.assign(EX, {
       <div class="slots sp ${st.bad ? 'shake' : ''}">${st.show ? H(luoOf(it), 'ans') : target.map((g, i) => `<span class="slot ${st.typed[i] ? 'full' : ''}">${H(st.typed[i] || '')}</span>`).join('')}</div>
       <div class="kbd">${keys.map(k => `<button class="key" onclick="X.kb('${k.replace(/'/g, "\\'")}')">${H(k)}</button>`).join('')}<button class="key del" onclick="X.kbDel()">⌫</button></div>
       ${st.show ? nextBtn('exDone(false)') : ''}`;
-    if (!st.said && !ses.chk) { st.said = 1; if (hasLuo(it)) { ++spk; sayLuo(it); } }   // #30: once, as the tiles exercise does
+    if (ses.fresh && !ses.chk && hasLuo(it)) { ++spk; sayLuo(it); }   // #30: once, as the tiles exercise does
   },
   tf(ex, el) {
     if (!ex.st) ex.st = {sel: null};
@@ -524,6 +523,17 @@ Object.assign(EX, {
   }
 });
 Object.assign(X, {
+  /* the letter introduction speaks in one chain (#208): the spoken instruction, the letter's sound, then the key word
+     after the sound has ended (no earlier than 1.8 s after the sound began, as before; at most 5 s for a sound whose end
+     never comes). The key word had its own timer: its ++spk dropped the letter's sound while that still waited for an
+     instruction longer than 1.8 s. A newer sound, a tap on 🔊 or a syllable, or another screen ends the chain. */
+  async liSay(ex) { const k = ++spk, s = lsound(ex.l), kw = I(KEYW[ex.l]), live = () => k === spk && view === 'ses' && !!ses && cur() === ex;
+    if (await insHeld() || !live()) return;
+    const t0 = Date.now();
+    if (s && canLuo(s)) await Promise.race([sayLuo(s), wait(5000)]);
+    if (!kw || !live()) return;
+    await wait(Math.max(250, 1800 - (Date.now() - t0)));
+    if (live()) sayLuo(kw); },
   wsay() { const ex = cur(), t = ex.text || ''; ++spk;
     if (ex.it) return ex.it.topic === 'cvc' || !luoOf(ex.it) ? sayEn(ex.it) : canLuo(ex.it) ? sayLuo(ex.it) : sayEn(ex.it);
     if (ex.eng || /^[A-Z]$/.test(t)) { const a = I('abc_' + t.toLowerCase()); if (a) return sayAbc(a); }
