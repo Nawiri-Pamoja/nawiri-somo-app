@@ -524,6 +524,11 @@ MD/                  Philipp's private notes, git-ignored
   shows it with “● Record again”, “▶ Listen”, 🗑 and ✎; “Next ›” or a new take kept there goes back to `ctx.list[ctx.i]`.
   The link is also on “Block done” (the entry kept last was the block's last one), and “Next ›” leads back there.
   The word sheet keeps `recRow()` unchanged.
+  **🗑 asks first** (#268, approved by Philipp, 9 Dec 2026, from #143 A2: one tap deleted a take not sent yet, without a
+  word): the 🗑 of the entry view (`recMain()`) and of the word sheet's rows (`recRow()`) call `recDel()`, which asks the
+  question of “Review and send” (`DEL_REC`, also used by `obDrop()`) and after a yes says “Recording removed from this
+  device”. The question is at the buttons, not in `delAudio()`: `obDrop()` has asked already, and “✗ Not good” on an own
+  flagged clip (`revDropOwn()`, #176) deletes without one. After the yes only the device's copy goes, as before.
   **“Recorded (N)”** (#193, approved by Philipp, 7 Dec 2026; the dictionary has no sounds or instructions, so after a send
   nothing let her record a sound again or correct an instruction's text): in the lists “Sounds” and “Instructions”
   (`RDSC`, not in the plan's blocks or the other lists) a small switch under the line “Recorded here: …”, on its own line from the

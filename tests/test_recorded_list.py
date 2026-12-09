@@ -108,6 +108,7 @@ def test_no_switch_without_recordings_and_fits_320(browser, served):
         rec_view(pg, 'syl'); assert switch(pg) == [['Recorded (1)', False]]; fits(pg, 320)
         pg.locator('#app .recd .chip').click(); pg.wait_for_timeout(200); fits(pg, 320)
         pg.locator('#app .rdl .chip').click(); pg.wait_for_timeout(200); fits(pg, 320)
+        pg.once('dialog', lambda d: d.accept())                               # 🗑 asks first (#268)
         pg.locator('#app .recsub button', has_text='🗑').click(); pg.wait_for_timeout(300)   # deleted: the switch stays to go back
         assert switch(pg) == [['Recorded (0)', True]] and not pg.evaluate("()=>haveLocal.has('syl_ma|luo')")
         pg.locator('#app .recnav button', has_text='Next ›').click(); pg.wait_for_timeout(200)
@@ -143,6 +144,7 @@ def test_a_published_take_that_is_not_on_this_device_is_in_the_list(browser, ser
         pg.locator('#app .recd .chip').click(); pg.wait_for_timeout(200)
         assert listed(pg) == pg.evaluate("()=>['syl_ma','syl_mo'].map(i=>I(i).luo)")
         pg.locator('#app .rdl .chip').first.click(); pg.wait_for_timeout(200)
+        pg.once('dialog', lambda d: d.accept())                               # 🗑 asks first (#268)
         pg.locator('#app .recsub button', has_text='🗑').click(); pg.wait_for_timeout(300)   # the device copy goes, the published voice stays
         assert not pg.evaluate("()=>haveLocal.has('syl_ma|luo')") and main(pg)[0] == '● Record again'
         rec_view(pg, 'syl'); assert switch(pg) == [['Recorded (2)', False]]       # still reachable on the next visit

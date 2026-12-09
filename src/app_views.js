@@ -689,6 +689,10 @@ async function keepRec(main) {   // main: the big button, where "■ Stop" was �
   catch (e) { const full = e && e.name === 'QuotaExceededError' || SAVEFAIL;   // the clip stays (#154); the long line stays 7 s: a helper reads slowly
     toast(full ? 'Could not save: the phone is full. Make space, then tap ✓ Keep again.' : 'Could not save the recording', full ? 7000 : 0); }
 }
+const DEL_REC = 'Delete this recording from this device?';   // the same question in the recorder, the word sheet and "Review and send" (#268)
+/* 🗑 in the recorder's entry view and in the word sheet's record rows (#268): ask first, then a toast. Not inside delAudio():
+   "Review and send" has asked already (obDrop) and "✗ Not good" on an own flagged clip deletes without a question (#176). */
+async function recDel(id, lang) { if (!confirm(DEL_REC)) return; await delAudio(id, lang); toast('Recording removed from this device'); }
 async function delAudio(id, lang) { try { await DB.del(id + '|' + lang); } catch (e) {} haveLocal.delete(id + '|' + lang); if (RECS) RECS.delete(id + '|' + lang); refreshRec(); if (view === 'recorder' || view === 'helper') render(); }
 function recRow(id, lang) {
   const st = rec && rec.id === id && rec.lang === lang ? rec.state : 'idle', has = hasAudio(id, lang);
@@ -696,7 +700,7 @@ function recRow(id, lang) {
   if (st === 'pending' && rec.warn && rec.warn.length) return `<p class="recwarn">${esc(recWarnText(rec.warn))}</p><button class="btn" onclick="startRec('${id}','${lang}')">↻ Again</button><button class="btn sm alt" onclick="playBlob(rec.blob)">▶ Listen</button><button class="small-link keepany" onclick="keepRec()">Keep anyway</button>`;
   if (st === 'pending') return `<button class="btn sm alt" onclick="playBlob(rec.blob)">▶ Listen</button><button class="btn sm" onclick="keepRec()">✓ Keep</button><button class="btn sm alt" onclick="startRec('${id}','${lang}')">↻ Again</button>`;
   return (micState() === 'denied' ? '' : `<button class="btn sm" onclick="startRec('${id}','${lang}')">● ${has ? 'Record again' : 'Record'}</button>`) + (has ? `<button class="btn sm alt" onclick="playAudio('${id}','${lang}')">▶</button>` : '') +
-    (haveLocal.has(id + '|' + lang) ? `<button class="btn sm alt" onclick="delAudio('${id}','${lang}')">🗑</button>` : '');
+    (haveLocal.has(id + '|' + lang) ? `<button class="btn sm alt" onclick="recDel('${id}','${lang}')">🗑</button>` : '');
 }
 /* The recorder's entry view (#177): one big main button in one place under the card – "● Record" → "■ Stop" → "✓ Keep";
    after a hint of the quick check "↻ Again" (#136) – and the smaller ones in a row below it. Returns [main, row].
@@ -708,7 +712,7 @@ function recMain(id, lang) {
   if (st === 'pending' && rec.warn && rec.warn.length) return [big('↻ Again', `recAgain('${id}','${lang}')`), `<p class="recwarn">${esc(recWarnText(rec.warn))}</p>${listen}<button class="small-link keepany" onclick="keepRec()">Keep anyway</button>`];
   if (st === 'pending') return [big('✓ Keep', 'keepRec(1)'), listen + `<button class="btn sm alt" onclick="${again}">↻ Again</button>`];
   return [micState() === 'denied' ? micCard(again) : big('● ' + (has ? 'Record again' : 'Record'), again),
-    (has ? `<button class="btn sm alt" onclick="playAudio('${id}','${lang}')">▶ Listen</button>` : '') + (haveLocal.has(id + '|' + lang) ? `<button class="btn sm alt" onclick="delAudio('${id}','${lang}')">🗑</button>` : '')];
+    (has ? `<button class="btn sm alt" onclick="playAudio('${id}','${lang}')">▶ Listen</button>` : '') + (haveLocal.has(id + '|' + lang) ? `<button class="btn sm alt" onclick="recDel('${id}','${lang}')">🗑</button>` : '')];
 }
 function recAgain(id, lang) { if (rec && Date.now() - (rec.at || 0) < 500) return; startRec(id, lang); }   // as "✓ Keep": a late second tap on Stop does not throw the clip away
 function recBox(id) { const off = micState() === 'denied';   // refused (#175): one card, the rows keep ▶ and 🗑
