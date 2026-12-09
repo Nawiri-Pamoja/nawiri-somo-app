@@ -19,7 +19,7 @@ TASKS = """(n) => { ctx = {av: '🦁'}; if (!P()) mkP('en', 'A');
       for (const e of picks) { const st = pickSt(e), wrong = st.opts.filter(o => o !== e.it);
         out.push({u: u.book.id, id: e.it.id, line: luoOf(e.it), mode: st.a + '>' + st.b, n: st.opts.length, right: st.opts.includes(e.it),
           fits: !!OWN[e.it.id] || words.some(x => np(x.pic) === np(e.it.pic) && inLine(x, luoOf(e.it))),
-          bad: wrong.filter(o => o.kind !== 'w' || pics.has(np(o.pic)) || said.includes(o) || said.some(y => np(y.pic) === np(o.pic)) || !kidPic(o, sh)
+          bad: wrong.filter(o => o.kind !== 'w' || pics.has(np(o.pic)) || said.includes(o) || said.some(y => np(y.pic) === np(o.pic)) || words.some(x => np(x.pic) === np(o.pic) && said.some(y => y.topic === x.topic)) || !kidPic(o, sh)
             || said.some(y => lookAlike(o, y)) || wrong.some(y => y !== o && (lookAlike(o, y) || np(y.pic) === np(o.pic)))).map(o => o.pic + ' ' + luoOf(o)),
           pics: st.opts.map(o => o.pic)}); }
       if (!r) out.push({u: u.book.id, book: q.some(e => e.t === 'book'), first: q[0].t, k: picks.length, ids: picks.map(e => e.it.id)});
@@ -56,6 +56,20 @@ def test_b05_chair_is_never_offered_with_the_house(page):
     assert len(kom) == 40 and not [x for x in kom if '🏠' in x['pics'] or '🏡' in x['pics']], kom[:3]   # #244
     for i in ('bk_b05_0', 'bk_b05_2'):              # #245: mother, water: never the house either
         assert not [x for x in picks if x['id'] == i and '🏠' in x['pics']]
+
+
+def test_a_category_word_in_the_line_gets_no_picture_of_its_kind(page):
+    """Found by the review of #245: *chiemo* (food) stands in b12's lines, and a banana beside the boy or the face fitted
+       the line too (about one draw in four); the same with *winyo* (bird) and other birds in b11. No wrong picture comes
+       from the topic of a word that stands in the booklet's lines."""
+    picks, _ = tasks(page, 40)
+    topic = page.evaluate("() => { const t = {}; KIND.w.forEach(x => { if (x.pic) (t[x.pic] = t[x.pic] || []).push(x.topic); }); return t; }")
+    own = page.evaluate("() => { const t = {}; PATH.filter(u => u.kind === 'BK').forEach(u => u.ids.forEach(i => t[i] = I(i).pic)); return t; }")
+    def beside(book, top):                                      # tasks of the booklet with a wrong picture of that topic
+        return [x for x in picks if x['u'] == book and any(top in topic.get(p, []) for p in x['pics'] if p != own[x['id']])]
+    assert len([x for x in picks if x['u'] == 'b12']) >= 40 and beside('b12', 'food') == []
+    assert len([x for x in picks if x['u'] == 'b11']) >= 40 and beside('b11', 'ani') == []
+    assert min(x['n'] for x in picks) == 3                      # still three pictures everywhere
 
 
 def test_b25_has_no_water_buffalo(page):

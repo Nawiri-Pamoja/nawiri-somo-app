@@ -69,7 +69,7 @@ the super-helper PIN; settings are at its bottom), **Learners** (behind the sum)
 6. **Reading sentences** for fluency.
 7. **32 reading booklets** (*Buge mag somo*), from *mama · ot · kom · it* to short stories. The app checks every word and
    places each booklet right after the review where its last letter was learned, so a child can always read every word.
-   Children read each page and choose the matching picture, then read the whole booklet (with English below each line)
+   Children read most pages one by one and choose the matching picture, then read the whole booklet (with English below each line)
    and copy a sentence. Booklets before the capital letters are written in small letters on purpose.
 
 **Mastery, not speed.** In the reading and writing stages a lesson only counts as done with 2 of 3 stars.

@@ -519,7 +519,10 @@ MD/                  Philipp's private notes, git-ignored
   own picture `pics/own/<page id>.svg` (`OWN`). The other lines are only read in the booklet (today 103 of 134 lines keep
   a task; the list of the others goes to the illustrator, #75). The wrong pictures are clear pictures (`kidPic`, not `pl`,
   `cvc`, `tr`) of words that are neither the picture of a page of the booklet, nor a word whose Dholuo stands in one of its
-  lines, nor a look-alike of such a word (`only`: never filled up from the booklet or other sentences); `options()` keeps
+  lines, nor a look-alike of such a word, nor any word of the same topic as such a word or a picture such a word shares
+  (found by the review: *chiemo*, food, stands in b12's lines, and a banana beside the boy fitted the line in one draw of
+  four; *winyo*, bird, and another bird in b11; 59 to 174 pictures are left for a booklet) (`only`: never filled up from the booklet or other
+  sentences); `options()` keeps
   its rules (no two the same, no look-alikes), 3 pictures. A booklet whose lines all lose their task starts with the booklet
   (none today). b25 shows the buffalo as 🦬 on every page and its tile (🐃 is `nokid`, #117); its first two lines then
   have no task, since the word *jowi* has 🐃. Picture tasks outside the booklets are unchanged.
