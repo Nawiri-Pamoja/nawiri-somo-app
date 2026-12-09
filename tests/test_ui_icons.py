@@ -97,3 +97,45 @@ def test_icons_in_the_bottom_bar_are_centred_and_clear_of_the_label(browser, app
         finally:
             c.close()
 
+
+
+def test_the_go_on_button_keeps_its_size_with_its_icon(browser, app_url):
+    """#275: the big go-on button (`nextBtn()`, the first screen of the first lesson) and ▶ of the result screen hold the
+    icon `next` (design/icons/ui/next.svg; without the file a test drawing) in the place of the emoji: the same box as with
+    the emoji, the icon in its middle, white like the emoji's text, the size of the emoji (1.15em). The ▶ stays its
+    aria-label. Passes with and without the file in the repo."""
+    from conftest import open_page, SIGN
+    svg = ui_icons.load(str(ROOT / 'design' / 'icons' / 'ui')).get('next') or ui_icons.clean(SVG)
+    BOX = """(sel)=>{const b=document.querySelector(sel),r=b.getBoundingClientRect(),i=b.querySelector('.ico');
+      const k=i&&i.getBoundingClientRect(),fs=parseFloat(getComputedStyle(b).fontSize);
+      return {l:r.left,t:r.top,w:r.width,h:r.height,fs, ico:k&&{dx:(k.left+k.right)/2-(r.left+r.right)/2,dy:(k.top+k.bottom)/2-(r.top+r.bottom)/2,
+        w:k.width,h:k.height,col:getComputedStyle(i).color,txt:getComputedStyle(b).color,svg:!!i.querySelector('svg[aria-hidden="true"]')}}}"""
+    for w, h in ((360, 560), (360, 616), (320, 568)):
+        c, pg = open_page(browser, app_url, viewport={'width': w, 'height': h}, has_touch=True, is_mobile=True)
+        try:
+            pg.evaluate(KID); pg.evaluate("()=>{window.NEXT=UI.next;delete UI.next;openUnit(PATH[0].id)}"); pg.wait_for_timeout(300)
+            for screen, sel in (('lesson', '#app button.go'), ('result', '#app .rbtn .go:not(.alt)')):
+                if screen == 'result':
+                    pg.evaluate("()=>{delete UI.next;finishSession()}"); pg.wait_for_timeout(200)
+                pg.evaluate("()=>{delete UI.next;render()}"); pg.wait_for_timeout(100)
+                assert pg.locator(sel).count() == 1, (w, h, screen)
+                emoji = pg.evaluate(BOX, sel)
+                assert emoji['ico'] is None and pg.locator(sel).evaluate(SIGN) == '▶', (w, h, screen)
+                pg.evaluate("(s)=>{UI.next=s;render()}", svg); pg.wait_for_timeout(100)
+                b = pg.evaluate(BOX, sel); i = b['ico']
+                assert i and i['svg'] and pg.locator(sel).evaluate(SIGN) == '▶', (w, h, screen, b)
+                assert pg.locator(sel + ' .ico').get_attribute('role') == 'img' and pg.locator(sel + ' .ico').get_attribute('aria-label') == '▶'
+                assert '▶' not in pg.inner_text(sel), (w, h, screen)
+                for k in ('l', 't', 'w', 'h'):
+                    assert abs(b[k] - emoji[k]) < .5, (w, h, screen, k, b, emoji)     # the same size and place as with ▶
+                # in the middle of the button: across to 1 px; down 2.25 px below the middle of a 68 px button, from the
+                # shared `.ico` rule (vertical-align: -.2em), as every control icon: on the result screen exactly as ↻
+                assert abs(i['dx']) < 1 and abs(i['dy']) < 3, (w, h, screen, i)
+                if screen == 'result':
+                    assert abs(i['dy'] - pg.evaluate(BOX, '#app .rbtn .go.alt')['ico']['dy']) < .1, (w, h, i)
+                assert abs(i['w'] - 1.15 * b['fs']) < 1 and abs(i['h'] - 1.15 * b['fs']) < 1, (w, h, screen, i)
+                assert i['col'] == i['txt'] == 'rgb(255, 255, 255)', (w, h, screen, i)   # white on the orange button
+            pg.evaluate("()=>{UI.next=window.NEXT;if(!UI.next)delete UI.next}")
+            assert pg.errors == [], pg.errors
+        finally:
+            c.close()

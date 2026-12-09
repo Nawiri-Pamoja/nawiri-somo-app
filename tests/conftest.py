@@ -7,6 +7,11 @@ from playwright.sync_api import sync_playwright
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 JS = pathlib.Path(__file__).parent / 'js'
 
+# what a control shows (#58): its text, with every icon (`icon()` shows a file of design/icons/ui/ instead of the emoji)
+# replaced by the emoji it stands for, which is the icon's aria-label. So the tests name ↻ ▶ ✕ whether or not there is a
+# file. A JS function for page.evaluate / locator.evaluate (first used in test_result_screen.py, PR #273; #275 ▶).
+SIGN = "e=>{const c=e.cloneNode(true);c.querySelectorAll('.ico').forEach(i=>i.replaceWith(i.getAttribute('aria-label')));return c.textContent.trim()}"
+
 def build(root):
     subprocess.run([sys.executable, 'build.py'], cwd=root, check=True, capture_output=True, env={**os.environ, 'NP_NO_POLISH': '1'})
 

@@ -4,7 +4,7 @@ stars reads as “wrong”). Passed: ↻, ▶ and the pill as before. ▶ (not p
 360×616 and 320×568 in every state (plain, first booklet 📖 🎉, ☀️ 3/3, both with 💧), at 360×560 at least plain and
 not passed; ↻ and ▶ stand side by side from 320 px."""
 import pytest
-from conftest import open_page
+from conftest import open_page, SIGN   # SIGN: a control's text, an icon as its emoji (#58)
 from test_instructions import KID
 
 # finishes unit `id` (LES = the first lesson of stage B that is not a booklet) with `right` of 10 graded answers;
@@ -14,9 +14,6 @@ FIN = """([id, right, goal, kept])=>{ if(goal){const p=P(); p.last=dayN(); p.tod
   ses={u, q:[], i:0, right, graded:10, miss:{}, seen:{}, kept:kept||0, fast:0, ins:{}}; finishSession(); return ses.res}"""
 STATES = {'plain': ['LES', 10, 0, 0], 'book': ['B_bk_b01', 10, 0, 0], 'sun': ['LES', 10, 1, 0],
           'both': ['B_bk_b01', 10, 1, 3], 'again': ['LES', 5, 0, 0]}
-# what a control shows: its text, with an icon (#58: `icon()` shows a file of design/icons/ui/ instead of the emoji) the
-# emoji the icon stands for, which is the icon's aria-label. So the tests name ↻ ▶ ✕ whether or not there is a file.
-SIGN = "e=>{const c=e.cloneNode(true);c.querySelectorAll('.ico').forEach(i=>i.replaceWith(i.getAttribute('aria-label')));return c.textContent.trim()}"
 BOX = """()=>[...document.querySelectorAll('#app .row2 .go')].map(e=>{const r=e.getBoundingClientRect();
   return {t:(%s)(e), top:r.top, bottom:r.bottom, left:r.left, right:r.right}})""" % SIGN
 
