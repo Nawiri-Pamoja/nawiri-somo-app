@@ -286,7 +286,25 @@ function sayPrompt(ex) {
    in the reading check. tapSound(it, ms): the sound of a tapped tile, key or letter (ms: after the beep) */
 const hasLuo = it => !!it && hasAudio(it.id, 'luo');
 function tapSound(it, ms) { if (!ses || ses.chk || !hasLuo(it)) return; const k = ++spk;
-  if (ms) setTimeout(() => { if (k === spk && view === 'ses') sayLuo(it); }, ms); else sayLuo(it); }
+  if (!ms) return sayLuo(it);
+  return new Promise(r => setTimeout(() => { if (k === spk && view === 'ses') sayLuo(it).then(r, r); else r(false); }, ms)); }
+/* #248: after a right answer the screen goes on when the sound the answer started (snd: the promise of sayLuo, sayEn,
+   sayBoth …, which ends with the sound; two sounds in a row are one promise) has ended plus ANS_SND.gap, never earlier
+   than `min` (the fixed time before #248), at the latest ANS_SND.max after the answer (a broken file, a voice that
+   never reports its end). A newer sound (spk) ends the wait for the old one. Nothing played (no snd, or it resolves at
+   once) and the reading check (its pace must not depend on recordings, #110): `min`, as before. fn checks, as before,
+   that the screen is still the current one; the timer is ses.timer, so exDone() and the reading check clear it. */
+const ANS_SND = {gap: 300, max: 8000};
+function afterSound(snd, min, fn) {
+  const me = ses, at = ses.i, t0 = Date.now(), k = spk; let end = 0;
+  if (!snd || ses.chk) { me.timer = setTimeout(fn, min); return; }
+  const fin = () => { end = end || Date.now(); }; Promise.resolve(snd).then(fin, fin);
+  const tick = () => { if (ses !== me || ses.i !== at) return;
+    const now = Date.now(); if (!end && spk !== k) end = now;
+    const due = Math.min(end ? Math.max(t0 + min, end + ANS_SND.gap) : Infinity, t0 + Math.max(min, ANS_SND.max));
+    if (now >= due) fn(); else me.timer = setTimeout(tick, Math.min(100, due - now)); };
+  me.timer = setTimeout(tick, min);
+}
 const EX = {
   meet(ex, el) {
     const it = ex.it, both = dir() === 'en' && (ex.noText || ex.read), big = ex.read ? luoOf(it) : tText(it), small = ex.read ? it.en : nText(it);
@@ -370,20 +388,22 @@ const X = {
   pick(i) {
     const ex = cur(), st = ex.st; if (st.sel >= 0) return; st.sel = i;
     const ok = val(st.opts[i], st.b) === val(ex.it, st.b), me = ses, at = ses.i; tapped(ok); beep(ok); render(); if (!ok) goInView();
-    if (ex.mode === 'a>l') sayPrompt(ex); else if ((st.a === 'la' || ex.la) && canLuo(ex.it)) { ++spk; sayLuo(ex.it); }
+    let snd = null;
+    if (ex.mode === 'a>l') snd = sayPrompt(ex); else if ((st.a === 'la' || ex.la) && canLuo(ex.it)) { ++spk; snd = sayLuo(ex.it); }
     else if (!ok && !ses.chk && st.a === 'a' && st.b === 'p' && dir() === 'en' && hasLuo(ex.it)) sayBoth(ex.it);   // #30: wrong, as on the meet screen
-    else if (ex.it.en) sayT(ex.it);
-    if (ok || ses.chk) ses.timer = setTimeout(() => { if (ses === me && ses.i === at && view === 'ses') exDone(ok); }, ok ? 1500 : 900);
+    else if (ex.it.en) snd = sayT(ex.it);
+    const go = () => { if (ses === me && ses.i === at && view === 'ses') exDone(ok); };
+    if (ok) afterSound(snd, 1500, go); else if (ses.chk) ses.timer = setTimeout(go, 900);   // #248: right, after the answer's sound
   },
   q(i) { const ex = cur(), st = ex.st; if (st.sel >= 0) return; st.sel = i; const ok = st.opts[i] === ex.a, me = ses, at = ses.i; tapped(ok); beep(ok); render(); if (!ok) goInView();
     if (ok) ses.timer = setTimeout(() => { if (ses === me && ses.i === at && view === 'ses') exDone(true); }, 1100); },
-  arrSay() { const ex = cur(); ++spk; if ((ex.lang || dir()) === 'en') sayEn(ex.it); else sayLuo(ex.it); },
+  arrSay() { const ex = cur(); ++spk; return (ex.lang || dir()) === 'en' ? sayEn(ex.it) : sayLuo(ex.it); },
   arrIn(k) {
     const ex = cur(), st = ex.st; if (st.show || st.sel.includes(k) || st.sel.length >= st.parts.length) return; st.sel.push(k); st.bad = false;
     if (st.sel.length === st.parts.length) {
       const j = ex.spell ? '' : ' ', ok = st.sel.map(x => st.tiles[x]).join(j) === st.parts.join(j), me = ses, at = ses.i;
       beep(ok);
-      if (ok) { st.ok = true; render(); X.arrSay(); ses.timer = setTimeout(() => { if (ses === me && ses.i === at && view === 'ses') exDone(st.miss === 0); }, 1400); return; }
+      if (ok) { st.ok = true; render(); afterSound(X.arrSay(), 1400, () => { if (ses === me && ses.i === at && view === 'ses') exDone(st.miss === 0); }); return; }   // #248
       st.miss++; st.bad = true; render();
       ses.timer = setTimeout(() => { if (ses !== me || ses.i !== at) return; st.sel = []; st.bad = false; if (st.miss >= 2) { st.show = true; X.arrSay(); } render(); }, 800); return;
     }

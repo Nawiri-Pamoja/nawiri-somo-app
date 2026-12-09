@@ -570,8 +570,17 @@ MD/                  Philipp's private notes, git-ignored
   begins with the lesson's letter that letter lights up briefly (`chWord()`, `pulse` twice; the red mark of `hiFirst()`
   inside a wrong picture's word, the last a of *Kenya*, does not light up: it is no first sound); nothing is counted
   again. For 0.8 s after the answer the pictures ignore taps (`CH_WAIT`: a quick second tap, as in #31, would stop the
-  answer's word and say the wrong picture's instead). Both found by the review of #30. Known and left for #248: after a
-  right answer the screen goes on after its fixed time, so a long word or a Dholuo true/false sentence can be cut off.
+  answer's word and say the wrong picture's instead). Both found by the review of #30.
+  **After a right answer the screen waits for the answer's sound** (#248, from Philipp's own test, specified by the
+  coordination, 9 Dec 2026): it went on after a fixed time, so of a sentence of 2.5 s about 1.5 s was heard. Now
+  `afterSound(snd, min, fn)` (app_session.js; `snd` = the promise of `sayLuo`/`sayEn`/`sayBoth`/`tapSound`, which ends
+  with the sound, two sounds in a row are one promise) goes on 0.3 s after the sound ended (`ANS_SND.gap`), never earlier
+  than the fixed time before (`min`: `pick` and `ch` 1.5 s, sentence tiles `arr` 1.4 s, `kb` and `tf` 1.3 s, “find the
+  letter” 0.7 s, its letter starts 0.25 s after the tap), at the latest 8 s after the answer (`ANS_SND.max`: a broken file,
+  a voice that never reports its end). A newer sound (a tap on 🔊, a picture after `CH_WAIT`: `spk` changed) ends the wait
+  for the old one: then 0.3 s after that tap. Nothing played, and in the reading check (its pace must not depend on which
+  recordings exist, #110): the fixed time as before. Wrong answers, `X.q` (it plays nothing) and `match` are unchanged;
+  the checks `ses === me && ses.i === at && view === 'ses'` stay in each place.
   A Dholuo letter tile or key says the letter's sound (`lsound()`), a syllable tile its syllable (`tapSound()`); the tap that
   completes the word says the word (right) or only beeps (wrong). English tiles, sentence tiles and the English letter
   lessons' “find the letter” (`lang: 'en'`) stay silent. “Find the letter”: after the beep the tapped letter's sound, right or wrong.

@@ -583,24 +583,25 @@ Object.assign(X, {
     const ex = cur(), st = ex.st; if (st.sel >= 0) { if (ex.kind === 'first' && !ses.chk && Date.now() - st.t >= CH_WAIT) chWord(ex, i); return; }
     if (ex.kind === 'first') { stopSound(); st.nm = -1; }   // #30: the names stop
     st.sel = i; st.t = Date.now(); const opts = ex.kind === 'first' ? ex.opts.map(o => ({v: o.id})) : ex.opts, ok = opts[i].v === ex.ans, me = ses, at = ses.i;
-    tapped(ok); beep(ok); render(); if (!ok) goInView(); ++spk;
-    if (ex.kind === 'first') { const it = I(ex.ans); if (canLuo(it)) sayLuo(it); }
-    else if (ex.kind === 'count') { const it = I(['', 'num_one', 'num_two', 'num_three', 'num_four', 'num_five', 'num_six', 'num_seven', 'num_eight', 'num_nine'][ex.num]) || I('num_zero'); if (it) sayBoth(it); }
-    else if (ex.kind === 'name') sayEn(ex.sayIt, ex.ans.replace("'", ''));
-    if (ok || ses.chk) ses.timer = setTimeout(() => { if (ses === me && ses.i === at && view === 'ses') exDone(ok); }, ok ? 1500 : 900);
+    tapped(ok); beep(ok); render(); if (!ok) goInView(); ++spk; let snd = null;
+    if (ex.kind === 'first') { const it = I(ex.ans); if (canLuo(it)) snd = sayLuo(it); }
+    else if (ex.kind === 'count') { const it = I(['', 'num_one', 'num_two', 'num_three', 'num_four', 'num_five', 'num_six', 'num_seven', 'num_eight', 'num_nine'][ex.num]) || I('num_zero'); if (it) snd = sayBoth(it); }
+    else if (ex.kind === 'name') snd = sayEn(ex.sayIt, ex.ans.replace("'", ''));
+    const go = () => { if (ses === me && ses.i === at && view === 'ses') exDone(ok); };
+    if (ok) afterSound(snd, 1500, go); else if (ses.chk) ses.timer = setTimeout(go, 900);   // #248: right, after the answer's sound
   },
   find(i) {
     const ex = cur(), st = ex.st; if (st.hit[i]) return;
     if (ex.cells[i] === ex.l) { st.hit[i] = 1; st.bad = -1; beep(true); } else { st.bad = i; st.miss++; beep(false); }
-    render(); if (ex.lang !== 'en') tapSound(lsound(ex.cells[i]), 250);   // #30: after the beep, right or wrong
-    if (Object.keys(st.hit).length === ex.cells.filter(c => c === ex.l).length) { const me = ses, at = ses.i; ses.timer = setTimeout(() => { if (ses === me && ses.i === at) exDone(st.miss <= 1); }, 700); }
+    render(); const snd = ex.lang !== 'en' ? tapSound(lsound(ex.cells[i]), 250) : null;   // #30: after the beep, right or wrong
+    if (Object.keys(st.hit).length === ex.cells.filter(c => c === ex.l).length) { const me = ses, at = ses.i; afterSound(snd, 700, () => { if (ses === me && ses.i === at) exDone(st.miss <= 1); }); }   // #248
   },
   blend(v) { const ex = cur(), st = ex.st; st.v = v; st.n++; render(); const it = sylItem(ex.c + v); ++spk; if (it && canLuo(it)) setTimeout(() => sayLuo(it), 350); },
   kb(k) {
     const ex = cur(), st = ex.st, target = LG(luoOf(ex.it)); if (st.show || st.typed.length >= target.length) return; st.typed.push(k); st.bad = false;
     if (st.typed.length === target.length) {
       const ok = st.typed.join('') === target.join(''), me = ses, at = ses.i; beep(ok);
-      if (ok) { render(); ++spk; if (canLuo(ex.it)) sayLuo(ex.it); ses.timer = setTimeout(() => { if (ses === me && ses.i === at && view === 'ses') exDone(st.miss === 0); }, 1300); return; }
+      if (ok) { render(); ++spk; afterSound(canLuo(ex.it) ? sayLuo(ex.it) : null, 1300, () => { if (ses === me && ses.i === at && view === 'ses') exDone(st.miss === 0); }); return; }   // #248
       st.miss++; st.bad = true; render();
       if (ses.chk) { ses.timer = setTimeout(() => { if (ses === me && ses.i === at) exDone(false); }, 900); return; }
       ses.timer = setTimeout(() => { if (ses !== me || ses.i !== at) return; let k2 = 0; while (k2 < target.length && st.typed[k2] === target[k2]) k2++; st.typed = st.typed.slice(0, k2); st.bad = false; if (st.miss >= 3) st.show = true; render(); }, 800);
@@ -611,8 +612,9 @@ Object.assign(X, {
   kbDel() { const st = cur().st; if (!st.show) { st.typed.pop(); render(); } },
   tfSay() { const ex = cur(); ++spk; if (ex.lang === 'en') sayEn(ex.sayIt, ex.text); else sayLuo(ex.sayIt); },
   tf(v) { const ex = cur(), st = ex.st; if (st.sel !== null) return; st.sel = v; const ok = v === ex.truth, me = ses, at = ses.i; tapped(ok); beep(ok); render(); if (!ok) goInView();
-    if (ex.lang === 'en') { ++spk; sayEn(ex.sayIt, ex.text); } else if (!ses.chk && hasLuo(ex.sayIt)) { ++spk; sayLuo(ex.sayIt); }   // #30
-    if (ok || ses.chk) ses.timer = setTimeout(() => { if (ses === me && ses.i === at && view === 'ses') exDone(ok); }, ok ? 1300 : 900); }
+    let snd = null; if (ex.lang === 'en') { ++spk; snd = sayEn(ex.sayIt, ex.text); } else if (!ses.chk && hasLuo(ex.sayIt)) { ++spk; snd = sayLuo(ex.sayIt); }   // #30
+    const go = () => { if (ses === me && ses.i === at && view === 'ses') exDone(ok); };
+    if (ok) afterSound(snd, 1300, go); else if (ses.chk) ses.timer = setTimeout(go, 900); }   // #248: right, after the answer's sound
 });
 
 /* ================= READING BOOKS ================= */
