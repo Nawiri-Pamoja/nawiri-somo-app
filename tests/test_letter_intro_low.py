@@ -3,7 +3,10 @@
 Before, the board got 30 % of the window height: the letter to trace was 7–8 mm high, a stroke 3 mm beside the line was
 not counted, and ▶ was below the window. Now the board stands on the left, as tall as the window allows, and the key
 word and the syllables on the right; a digraph on a narrow window keeps the board above with 44 % of the height, and
-the finished tracing brings ▶ into view. From 700 px on nothing changes.
+the finished tracing brings ▶ into view. From 700 px on digraphs and English letters keep the board above with 30 %.
+#259: a single letter did so too and was smaller just above 700 px than just below (a: 13.6 mm at 360×690, 9.3 mm at
+360×710). From 700 px on its board stands on the left when that gives a letter at least 1 mm (6 CSS px of x-height)
+higher than the board above would give; otherwise it stays above.
 #212: a child who cannot finish got nothing there: the board's three ways out (three misses, three strokes without effect,
 the second replay after taps) show the ▶ of a writing screen, which the introduction does not have. Now they bring the
 introduction's ▶ into view too, once and without the pulse.
@@ -15,6 +18,9 @@ from test_writing_touch import part
 
 LOW = [(360, 560), (360, 640), (320, 568), (1024, 552)]
 HIGH = [(360, 740), (412, 860)]
+# #259, 700 px and higher. BIG: the board on the left gives the bigger letter (x-height in mm at least …; before 9.3–12.6 mm)
+BIG = {(360, 710): 11.5, (360, 740): 11.5, (360, 800): 11.5, (412, 915): 15, (600, 960): 15, (1024, 768): 15}
+ABOVE = {(800, 1232): None, (320, 900): ['m']}   # the board above gives the bigger or nearly the same letter (None: all 21)
 SINGLE = list('amotikunleprbdgwysjhf')
 DIGRAPHS = ['ch', 'ny', 'dh', 'th', "ng'", 'ng']
 PX_MM = 6.3
@@ -83,6 +89,13 @@ def phone(browser, app_url, request):
 
 @pytest.fixture(params=HIGH, ids=lambda s: f'{s[0]}x{s[1]}')
 def high(browser, app_url, request):
+    c, pg = opened(browser, app_url, request.param); pg.size = request.param
+    yield pg
+    assert pg.errors == [], pg.errors
+    c.close()
+
+@pytest.fixture(params=list(BIG), ids=lambda s: f'{s[0]}x{s[1]}')
+def big(browser, app_url, request):
     c, pg = opened(browser, app_url, request.param); pg.size = request.param
     yield pg
     assert pg.errors == [], pg.errors
@@ -235,17 +248,94 @@ def test_english_letter_introduction(low):
     assert i['mm'] >= need and inside(i['go'], i), (i['mm'], i['go'])
     assert i['docW'] <= i['W'] and within(i['cv'], i['card']), (i['cv'], i['card'])
 
-# ================= windows of 700 px and higher: nothing changes =================
-def test_high_windows_are_unchanged(high):
-    w, h = high.size
-    for l in SINGLE + DIGRAPHS:
-        i = info(high, l); sc = .3 * h / 182
-        assert abs(i['sc'] - sc) < 1e-9, (l, i['sc'], sc)                                    # 30 % of the window height, as before
-        assert i['css'] == [round(i['lw'] * sc), round(182 * sc)] and i['cv']['h'] == round(.3 * h), (l, i['css'])
-        assert i['kw']['t'] >= i['cv']['b'] and i['kw']['l'] < i['cv']['r'], (l, i['cv'], i['kw'])   # the board stands above the key word
+# ================= windows of 700 px and higher =================
+def above(i, h):
+    """the board stands above the key word and has the size it had before #259: 30 % of the window height"""
+    sc = .3 * h / 182
+    return (not i['side'] and abs(i['sc'] - sc) < 1e-9 and i['css'] == [round(i['lw'] * sc), round(182 * sc)] and i['cv']['h'] == round(.3 * h)
+            and i['kw']['t'] >= i['cv']['b'] and i['kw']['l'] < i['cv']['r'])
+
+@pytest.mark.parametrize('size', HIGH + [(600, 960), (1024, 768), (800, 1232)], ids=lambda s: f'{s[0]}x{s[1]}')
+def test_digraphs_and_english_letters_are_unchanged_on_high_windows(browser, app_url, size):   # as before #259
+    c, pg = opened(browser, app_url, size); h = size[1]
+    for l in DIGRAPHS:
+        i = info(pg, l)
+        assert above(i, h), (l, i['sc'], i['css'], i['cv'], i['kw'])
         assert inside(i['go'], i), (l, i['go'])
-    if high.size == (360, 740): assert info(high, 'm')['css'] == [147, 222]
-    e = info(high, 'abc_a'); assert e['cv']['h'] == round(.3 * h), e['cv']
+    e = info(pg, 'abc_a'); assert e['cv']['h'] == round(.3 * h), e['cv']
+    assert pg.errors == [], pg.errors
+    c.close()
+
+# ----- #259: single letters, the board on the left whenever that gives the bigger letter -----
+def test_the_letter_is_big_on_high_windows(big):   # before: 9.3–10.5 mm at a width of 360 px, 10.0–12.6 mm on the wider windows
+    need = BIG[big.size]
+    small = [(l, round(i['mm'], 1)) for l in SINGLE for i in [info(big, l)] if i['mm'] < need]
+    assert not small, (need, small)
+
+def sized(pg, w, h):
+    """another window size for the same page; the size of the board is set when the screen is drawn"""
+    pg.set_viewport_size({'width': w, 'height': h})
+    pg.wait_for_function("([w, h]) => innerWidth === w && innerHeight === h", arg=[w, h], timeout=5000)
+
+def test_no_drop_at_700_px(browser, app_url):   # before: every letter, a 13.6 → 9.3 mm
+    c, pg = opened(browser, app_url, (360, 690))
+    low = {l: info(pg, l)['mm'] for l in SINGLE}
+    sized(pg, 360, 710)
+    drop = [(l, round(low[l], 1), round(i['mm'], 1), i['H']) for l in SINGLE for i in [info(pg, l)] if i['mm'] < low[l] - 1e-6 or i['H'] != 710]
+    assert not drop, drop
+    assert pg.errors == [], pg.errors
+    c.close()
+
+def test_no_letter_gets_much_smaller_when_the_window_gets_higher(browser, app_url):   # before: 3.6–4.9 mm smaller from 680 to 700 px
+    c, pg = opened(browser, app_url, (360, 560))
+    last, drop, sides = None, [], {}
+    for h in range(560, 1001, 20):
+        sized(pg, 360, h)
+        now = {l: info(pg, l) for l in SINGLE}
+        assert all(i['H'] == h and i['W'] == 360 for i in now.values()), h
+        if last: drop += [(l, h - 20, round(last[l]['mm'], 2), h, round(i['mm'], 2)) for l, i in now.items() if i['mm'] < last[l]['mm'] - 1]
+        sides[h] = ''.join(l for l, i in now.items() if i['side']); last = now
+    assert not drop, drop
+    # the rule decides, not a fixed height: at 1,000 px the wide letters (above: 13.1 mm, on the left 12.0) stand above, the narrow ones (on the left 16.6 mm) on the left
+    assert sides[700] == sides[840] == ''.join(SINGLE) and set('mw') & set(sides[1000]) == set() and set('ilj') <= set(sides[1000]), sides
+    assert pg.errors == [], pg.errors
+    c.close()
+
+def test_everything_is_reachable_on_high_windows(big):
+    bad = []
+    for l in SINGLE:
+        i = info(big, l); syl = i['btn'][1:-1]
+        assert i['side'] and len(i['btn']) >= 3 and abs(i['btn'][0]['t'] - i['kw']['t']) < .5 and abs(i['btn'][-1]['b'] - i['go']['b']) < .5, (l, i['btn'])   # the key word, the syllables, ▶
+        if not inside(i['go'], i): bad.append((l, '▶ is not completely inside the window', i['go']))
+        if not inside(i['kw'], i) or min(i['kw']['w'], i['kw']['h']) < 56 - .5: bad.append((l, 'the key word', i['kw']))
+        if not (i['kwFit'] and within(i['word'], i['kw']) and within(i['kw'], i['card']) and i['word']['h'] < 1.7 * i['font']): bad.append((l, 'the key word is cut off', i['text'], i['kw'], i['word']))
+        if not all(inside(b, i) and within(b, i['card']) and min(b['w'], b['h']) >= 56 - .5 for b in syl): bad.append((l, 'a syllable button', syl))
+        if i['docW'] > i['W'] or i['card']['l'] < 0 or i['card']['r'] > i['W']: bad.append((l, 'the card is wider than the window', i['card']))
+        if not within(i['cv'], i['card']) or not inside(i['cv'], i): bad.append((l, 'the board leaves the card or the window', i['cv']))
+        if abs(i['cv']['w'] - i['css'][0]) > .5 or abs(i['cv']['h'] - i['css'][1]) > .5: bad.append((l, 'the board is squeezed', i['cv'], i['css']))
+        if not (i['cv']['r'] <= i['kw']['l'] and min(b['l'] for b in i['btn'][:-1]) >= i['cv']['r']): bad.append((l, 'the board does not stand beside the buttons', i['cv'], i['kw']))
+    assert not bad, bad
+
+def test_quick_edit_pen_does_not_cover_the_key_word_on_high_windows(big):   # the ✎ stands in the buttons' column, as on a low window
+    bad = []
+    for l in SINGLE:
+        i = info(big, l, True)
+        assert i['pen'] and i['side'], l
+        if not (apart(i['pen'], i['kw']) and within(i['pen'], i['card']) and apart(i['pen'], i['cv']) and inside(i['go'], i)): bad.append((l, i['pen'], i['kw'], i['cv'], i['go']))
+    info(big, 'a')                                                       # quick edit off again
+    assert not bad, bad
+
+@pytest.mark.parametrize('size', list(ABOVE), ids=lambda s: f'{s[0]}x{s[1]}')
+def test_the_board_stays_above_where_that_gives_the_bigger_letter(browser, app_url, size):
+    c, pg = opened(browser, app_url, size)
+    for l in ABOVE[size] or SINGLE:
+        i = info(pg, l)
+        assert above(i, size[1]), (l, i['side'], i['sc'], i['css'], i['cv'], i['kw'])   # where it stood and as big as before #259
+        assert inside(i['go'], i), (l, i['go'])
+    if size == (800, 1232): assert abs(info(pg, 'a')['mm'] - 16.1) < .05   # on the left it would be 16.6 mm: less than 1 mm more
+    if size == (320, 900): assert abs(info(pg, 'm')['mm'] - 11.8) < .05    # on the left about 9.4 mm
+    assert pg.errors == [], pg.errors
+    c.close()
 
 def test_a_way_out_scrolls_nothing_on_high_windows(high):   # #212: ▶ is inside the window from the start
     for l in INSIDE + DIGRAPHS:

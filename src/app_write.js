@@ -458,9 +458,13 @@ Object.assign(EX, {
        and 16 px below it; never less than the 30 % it had), and the key word and the syllables on the right (at least
        118 px: two syllable buttons; 150 = that, the card's padding and the gap). A digraph needs the width: it takes the
        arrangement that gives the bigger letter, on a narrow window the board above with 44 % of the height like the
-       normal board. From 700 px on nothing changes. */
+       normal board. From 700 px on a digraph keeps the board above with 30 % of the height.
+       #259: a single letter did so too, and was smaller just above 700 px than just below (a: 13.6 mm at 360×690, 9.3 mm
+       at 360×710). From 700 px on its board stands on the left when that gives a letter at least 1 mm higher (6 CSS px
+       of x-height, which is 50 units) than the board above would; otherwise above, as before. */
     const wh = window.innerHeight, low = wh < 700, lw = hwLayout(l).w + 32, cw = el.clientWidth || 332, sideH = Math.min(Math.max(wh - 208, wh * .3), 380),
-      side = low && (l.length < 2 || Math.min((cw - 150) / lw, sideH / 182) >= Math.min(Math.min(cw - 36, 640) / lw, wh * .44 / 182));
+      sideSc = Math.min((cw - 150) / lw, sideH / 182), upW = Math.min(cw - 36, 640) / lw,
+      side = l.length < 2 ? low || 50 * (sideSc - Math.min(upW, Math.min(wh * .3, 380) / 182)) >= 6 : low && sideSc >= Math.min(upW, wh * .44 / 182);
     const rest = `${kw ? `<button class="keyw" onclick="spk++;sayLuo(I('${kw.id}'))">${emo(kw.pic, kw)} <span class="hand">${hiFirst(luoOf(kw), l)}</span></button>` : ''}
       <div class="syls">${[l].concat(syl).map(s => `<button class="syl" onclick="X.syl('${slug(s)}')">${H(s)}</button>`).join('')}</div>
       ${l.length > 1 ? `<div class="note c">${H(l.split('').join(' + '))} → ${H(l)}</div>` : ''}${canSyl() ? '' : '<div class="novoice">🎙️ ?</div>'}`;

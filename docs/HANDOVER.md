@@ -216,7 +216,22 @@ MD/                  Philipp's private notes, git-ignored
   stays the sign of a finished tracing) and once per board (`st.out`: after it the upper part of the board is above the
   window, and a child who scrolls back to try again keeps the page). `eintro` gives its two boards 44 % instead of 30 %. Only the size
   of the board changes (`maxW`, `maxH` for `writer()`); `check()` and its tolerances in model units are the same. From
-  700 px on nothing changes; the size is set when the screen is drawn (a rotation while it is open is not followed).
+  700 px on digraphs and `eintro` keep the board above with 30 % of the height; the size is set when the screen is drawn
+  (a rotation while it is open is not followed).
+  **Single letters: no fixed 700 px** (#259, decided by Philipp, 9 Dec 2026, from #143 A5): with the board above from
+  700 px on, a device just above was worse off than one just below (`a`: 13.6 mm high at 360×690, 9.3 mm at 360×710;
+  a phone of 360×760 or 360×800 has such a window in the installed app). Lower than 700 px nothing changed. From 700 px
+  on the board of the 21 single letters stands on the left **when that gives a letter at least 1 mm (6 CSS px of
+  x-height, 50 units) higher** than the board above would: on the left `min((cw - 150) / lw, sideH / 182)` px per unit,
+  above `min(min(cw - 36, 640) / lw, min(wh * .3, 380) / 182)` (`cw` the width of the exercise, `cw - 36` the card
+  without its padding). Otherwise it stays above as before; the 1 mm keeps a window where both give nearly the same
+  letter in the arrangement it had. So the letter never gets much smaller when the window gets higher, and the rule is
+  the same on every device: 360×710 to 360×800 12.0–16.6 mm (was 9.3–10.5), 412×915 15.4–16.6 (12.0), a tablet upright
+  600×960 16.6 (12.6), a tablet sideways 1024×768 16.6 (10.0). Above stay a big tablet upright (800×1232: 16.1 mm above,
+  16.6 on the left) and a narrow, high window (320×900: `m` 11.8 mm above, 9.4 on the left). At a width of 360 px the
+  letters go back above one after the other as the window gets higher, the wide ones first (`m`, `w` from about 845 px,
+  `a` from about 970 px, all 21 at 1,200 px); at such a step a letter is under 1 mm smaller than just below it.
+  `.lside` is not bound to a height, so the CSS is the same.
   **No whole name to trace in the capital-letter lessons** (#182, decided by Philipp, 7 Dec 2026, from #143 A5): each
   `CAP` lesson had one screen to trace an example name with dots (“Achieng'”). The board is scaled to the width of the
   name, so at 360 px a small letter was 4.6 mm high and the board forgave 1.4 mm: for the reviews' model of a careful
