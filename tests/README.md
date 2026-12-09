@@ -3,7 +3,7 @@
 ```
 pip install pytest playwright fonttools          # and Node 22 for the Worker tests
 python -m playwright install chromium
-python -m pytest -q tests          # about 14 minutes
+python -m pytest -q tests          # about 24 minutes (9 Dec 2026)
 ```
 
 | File | What it checks |
