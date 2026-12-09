@@ -514,6 +514,22 @@ MD/                  Philipp's private notes, git-ignored
   `n` and `ex.la`: first readings, reading reviews, booklets, the review 🔁, the reading check) it is dark, in the
   handwriting style (`readH()`): a word as big as fits on one line (`readFit()`: `lg`, 46 px on a phone, else 34 px,
   else `md`), a line with spaces `md` and wrapping, as on a writing screen. Learners of Dholuo keep their prompt.
+- **Every tap teaches** (#30, approved by Philipp in #38 and on PR #46): a child alone hears what it taps. Only with a Dholuo
+  recording (`hasLuo()`, app_session.js: never the device voice for Dholuo; no recording → silent), never in the reading
+  check (`ses.chk`), and after the spoken instruction (`insHeld()`); a newer sound or a tap stops an older one.
+  First sound (`ch` `first`): after the letter's sound each picture's Dholuo word, in the order on the screen, 250 ms apart,
+  the card being named marked (`.opt.sel`, the way-in mark; `X.chSay()`, once per screen; 🔊 repeats both); a tap on a
+  picture answers at once and stops the names. After the answer a tap on a picture says its word, and where the word
+  begins with the lesson's letter that letter lights up briefly (`chWord()`, `pulse` twice; the red mark of `hiFirst()`
+  inside a wrong picture's word, the last a of *Kenya*, does not light up: it is no first sound); nothing is counted
+  again. For 0.8 s after the answer the pictures ignore taps (`CH_WAIT`: a quick second tap, as in #31, would stop the
+  answer's word and say the wrong picture's instead). Both found by the review of #30. Known and left for #248: after a
+  right answer the screen goes on after its fixed time, so a long word or a Dholuo true/false sentence can be cut off.
+  A Dholuo letter tile or key says the letter's sound (`lsound()`), a syllable tile its syllable (`tapSound()`); the tap that
+  completes the word says the word (right) or only beeps (wrong). English tiles, sentence tiles and the English letter
+  lessons' “find the letter” (`lang: 'en'`) stay silent. “Find the letter”: after the beep the tapped letter's sound, right or wrong.
+  The keyboard (`kb`) says the word once when it opens (`st.said`). True/false reads a Dholuo sentence after the answer too.
+  Hear and tap the picture (`a>p`), learner of English, wrong: the Dholuo word, then the English (`sayBoth()`), as on `meet`.
 - **Picture-based checks work without audio.** Children know the Dholuo names of pictures, so first-sound and
   read-and-choose-the-picture tasks work even before recordings exist.
 - **Only clear pictures where a child reads or hears a first sound and taps a picture** (issue #25). `kidPic(it)` in

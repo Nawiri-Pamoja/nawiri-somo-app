@@ -405,7 +405,7 @@ function fluencySession(u) {
 function engLetterSession(u) {
   const q = [], its = u.letters.map(c => I('abc_' + c));
   its.forEach(it => { q.push({t: 'eintro', it}); q.push(W(it.letter, 2, {noDemo: true, eng: true})); q.push(W(it.letter.toUpperCase(), 2, {noDemo: true, eng: true})); });
-  its.forEach(it => q.push(findEx(it.letter, 'abcdefghijklmnopqrstuvwxyz'.split(''))));
+  its.forEach(it => q.push(Object.assign(findEx(it.letter, 'abcdefghijklmnopqrstuvwxyz'.split('')), {lang: 'en'})));   // English letters: a tap stays silent (#30)
   shuffle(its).forEach(it => q.push(pk(it, 'a>l', KIND.abc)));
   shuffle(its).forEach(it => q.push(pk(it, 'p>t', KIND.abc)));
   its.forEach(it => q.push(W(it.letter, 3, {eng: true})));
@@ -431,6 +431,14 @@ function swSession(u) {
 /* ---------- new exercise screens ---------- */
 /* #195: where ▶ is below the window (a digraph on a low, narrow window), the finished tracing brings it into view */
 function introDone() { const b = goInView(); if (b) b.classList.add('pulse'); }
+function chMark(ex, i, k) { ex.st.nm = i; ex.st.nk = k; document.querySelectorAll('#exb .opts .opt').forEach((b, j) => b.classList.toggle('sel', j === i)); }
+const CH_WAIT = 800;       // first sound: so long after the answer the pictures ignore taps (a quick second tap, as in #31, would replace the answer's word)
+function chWord(ex, i) {   // first sound, after the answer: the picture's word; the mark lights up for a moment where the word begins with the letter
+  const it = ex.opts[i], b = document.querySelectorAll('#exb .opts .opt')[i], h = b && b.querySelector('.under > .hlt:first-child');
+  /* only a mark at the start of the word: hiFirst() also marks the letter inside a wrong picture's word (the last a of
+     Kenya), and a flash there would show a first sound that is none */
+  if (h && !h.previousSibling) { h.classList.remove('fl'); void h.offsetWidth; h.classList.add('fl'); }
+  stopSound(); if (hasLuo(it)) { ++spk; sayLuo(it); } }
 Object.assign(EX, {
   write(ex, el) {
     const label = ex.shape ? `<div class="pic md">${SHAPES[ex.shape].e}</div>` : `<div class="wlab">${H(ex.text, ex.text.length > 4 ? 'md' : 'lg')}${ex.it ? ' ' + picH(ex.it, 'sm') : ''}</div>`;
@@ -473,9 +481,9 @@ Object.assign(EX, {
   ch(ex, el) {
     if (!ex.st) ex.st = {sel: -1};
     const st = ex.st, lock = st.sel >= 0, opts = ex.kind === 'first' ? ex.opts.map(o => ({v: o.id, h: picH(o)})) : ex.opts, good = lock && opts[st.sel].v === ex.ans;
-    const prompt = ex.kind === 'first' ? `${H(ex.l, 'xl')}<button class="spk" onclick="X.chSay(0)">${icon('listen', '🔊')}</button>` : ex.prompt;
+    const prompt = ex.kind === 'first' ? `${H(ex.l, 'xl')}<button class="spk" onclick="X.chSay(1)">${icon('listen', '🔊')}</button>` : ex.prompt;
     el.innerHTML = `<div class="card prompt">${prompt}</div>
-      <div class="opts pics n${opts.length}">${opts.map((o, i) => `<button class="opt ${lock ? (o.v === ex.ans ? 'good' : i === st.sel ? 'bad' : '') : ''}" onclick="X.ch(${i})">${o.h}${ex.kind === 'first' ? `<span class="under hand${ghostIf(!lock)}">${hiFirst(luoOf(I(o.v)), ex.l)}</span>` : ''}</button>`).join('')}</div>
+      <div class="opts pics n${opts.length}">${opts.map((o, i) => `<button class="opt ${lock ? (o.v === ex.ans ? 'good' : i === st.sel ? 'bad' : '') : i === st.nm ? 'sel' : ''}" onclick="X.ch(${i})">${o.h}${ex.kind === 'first' ? `<span class="under hand${ghostIf(!lock)}">${hiFirst(luoOf(I(o.v)), ex.l)}</span>` : ''}</button>`).join('')}</div>
       ${ansArea(lock, good)}`;
     if (!lock && ex.kind === 'first' && !st.said) { st.said = 1; X.chSay(0); }
   },
@@ -500,6 +508,7 @@ Object.assign(EX, {
       <div class="slots sp ${st.bad ? 'shake' : ''}">${st.show ? H(luoOf(it), 'ans') : target.map((g, i) => `<span class="slot ${st.typed[i] ? 'full' : ''}">${H(st.typed[i] || '')}</span>`).join('')}</div>
       <div class="kbd">${keys.map(k => `<button class="key" onclick="X.kb('${k.replace(/'/g, "\\'")}')">${H(k)}</button>`).join('')}<button class="key del" onclick="X.kbDel()">⌫</button></div>
       ${st.show ? nextBtn('exDone(false)') : ''}`;
+    if (!st.said && !ses.chk) { st.said = 1; if (hasLuo(it)) { ++spk; sayLuo(it); } }   // #30: once, as the tiles exercise does
   },
   tf(ex, el) {
     if (!ex.st) ex.st = {sel: null};
@@ -516,9 +525,23 @@ Object.assign(X, {
     if (ex.eng || /^[A-Z]$/.test(t)) { const a = I('abc_' + t.toLowerCase()); if (a) return sayAbc(a); }
     const nm = I('name_' + t.charAt(0).toLowerCase()); if (nm && nm.en === t) return sayEn(nm);
     const sy = sylItem(t); if (sy && canLuo(sy)) sayLuo(sy); },
-  chSay(i) { const ex = cur(); if (ex.kind === 'first') { ++spk; if (canLuo(lsound(ex.l))) sayLuo(lsound(ex.l)); } },
+  /* first sound: the letter's sound, then (#30) each picture's Dholuo word in the order on the screen, 250 ms apart, the
+     card being named marked (st.nm). Only before the answer and not in the reading check; a picture without a recording
+     is skipped. tap = the 🔊 (stops what plays); a tap on a picture answers and stops the names (X.ch). */
+  async chSay(tap) { const ex = cur(); if (ex.kind !== 'first') return; if (tap) stopSound(); const k = ++spk, st = ex.st;
+    if (canLuo(lsound(ex.l))) await sayLuo(lsound(ex.l)); else if (await insHeld()) return;   // no sound of the letter: the names (and their mark) still wait for the spoken instruction
+    const live = () => k === spk && view === 'ses' && !!ses && cur() === ex && st.sel < 0;
+    if (!live() || ses.chk) return;
+    /* a stopped recording never ends: the name also ends as soon as the names are no longer wanted, so no mark stays */
+    const say = it => new Promise(r => { const end = () => { clearInterval(t); r(); }, t = setInterval(() => { if (!live()) end(); }, 100); sayLuo(it).then(end, end); });
+    for (let i = 0; i < ex.opts.length; i++) { const it = ex.opts[i]; if (!hasLuo(it)) continue;
+      await wait(250); if (!live()) break;
+      chMark(ex, i, k); await say(it); if (!live()) break; }
+    if (st.nk === k && st.nm >= 0 && ses && cur() === ex) chMark(ex, -1); },
   ch(i) {
-    const ex = cur(), st = ex.st; if (st.sel >= 0) return; st.sel = i; const opts = ex.kind === 'first' ? ex.opts.map(o => ({v: o.id})) : ex.opts, ok = opts[i].v === ex.ans, me = ses, at = ses.i;
+    const ex = cur(), st = ex.st; if (st.sel >= 0) { if (ex.kind === 'first' && !ses.chk && Date.now() - st.t >= CH_WAIT) chWord(ex, i); return; }
+    if (ex.kind === 'first') { stopSound(); st.nm = -1; }   // #30: the names stop
+    st.sel = i; st.t = Date.now(); const opts = ex.kind === 'first' ? ex.opts.map(o => ({v: o.id})) : ex.opts, ok = opts[i].v === ex.ans, me = ses, at = ses.i;
     tapped(ok); beep(ok); render(); if (!ok) goInView(); ++spk;
     if (ex.kind === 'first') { const it = I(ex.ans); if (canLuo(it)) sayLuo(it); }
     else if (ex.kind === 'count') { const it = I(['', 'num_one', 'num_two', 'num_three', 'num_four', 'num_five', 'num_six', 'num_seven', 'num_eight', 'num_nine'][ex.num]) || I('num_zero'); if (it) sayBoth(it); }
@@ -528,7 +551,7 @@ Object.assign(X, {
   find(i) {
     const ex = cur(), st = ex.st; if (st.hit[i]) return;
     if (ex.cells[i] === ex.l) { st.hit[i] = 1; st.bad = -1; beep(true); } else { st.bad = i; st.miss++; beep(false); }
-    render();
+    render(); if (ex.lang !== 'en') tapSound(lsound(ex.cells[i]), 250);   // #30: after the beep, right or wrong
     if (Object.keys(st.hit).length === ex.cells.filter(c => c === ex.l).length) { const me = ses, at = ses.i; ses.timer = setTimeout(() => { if (ses === me && ses.i === at) exDone(st.miss <= 1); }, 700); }
   },
   blend(v) { const ex = cur(), st = ex.st; st.v = v; st.n++; render(); const it = sylItem(ex.c + v); ++spk; if (it && canLuo(it)) setTimeout(() => sayLuo(it), 350); },
@@ -542,12 +565,12 @@ Object.assign(X, {
       ses.timer = setTimeout(() => { if (ses !== me || ses.i !== at) return; let k2 = 0; while (k2 < target.length && st.typed[k2] === target[k2]) k2++; st.typed = st.typed.slice(0, k2); st.bad = false; if (st.miss >= 3) st.show = true; render(); }, 800);
       return;
     }
-    render();
+    render(); tapSound(lsound(k));   // #30: the key's sound (the key that completes the word: the word, above)
   },
   kbDel() { const st = cur().st; if (!st.show) { st.typed.pop(); render(); } },
   tfSay() { const ex = cur(); ++spk; if (ex.lang === 'en') sayEn(ex.sayIt, ex.text); else sayLuo(ex.sayIt); },
   tf(v) { const ex = cur(), st = ex.st; if (st.sel !== null) return; st.sel = v; const ok = v === ex.truth, me = ses, at = ses.i; tapped(ok); beep(ok); render(); if (!ok) goInView();
-    if (ex.lang === 'en') { ++spk; sayEn(ex.sayIt, ex.text); }
+    if (ex.lang === 'en') { ++spk; sayEn(ex.sayIt, ex.text); } else if (!ses.chk && hasLuo(ex.sayIt)) { ++spk; sayLuo(ex.sayIt); }   // #30
     if (ok || ses.chk) ses.timer = setTimeout(() => { if (ses === me && ses.i === at && view === 'ses') exDone(ok); }, ok ? 1300 : 900); }
 });
 

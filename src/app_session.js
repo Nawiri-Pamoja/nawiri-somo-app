@@ -277,6 +277,11 @@ function sayPrompt(ex) {
   if (a === 'la') { ++spk; return sayLuo(it); }
   return sayT(it);
 }
+/* #30 “every tap teaches”: the new sounds play only with a Dholuo recording (never the device voice for Dholuo) and never
+   in the reading check. tapSound(it, ms): the sound of a tapped tile, key or letter (ms: after the beep) */
+const hasLuo = it => !!it && hasAudio(it.id, 'luo');
+function tapSound(it, ms) { if (!ses || ses.chk || !hasLuo(it)) return; const k = ++spk;
+  if (ms) setTimeout(() => { if (k === spk && view === 'ses') sayLuo(it); }, ms); else sayLuo(it); }
 const EX = {
   meet(ex, el) {
     const it = ex.it, both = dir() === 'en' && (ex.noText || ex.read), big = ex.read ? luoOf(it) : tText(it), small = ex.read ? it.en : nText(it);
@@ -360,7 +365,9 @@ const X = {
   pick(i) {
     const ex = cur(), st = ex.st; if (st.sel >= 0) return; st.sel = i;
     const ok = val(st.opts[i], st.b) === val(ex.it, st.b), me = ses, at = ses.i; tapped(ok); beep(ok); render(); if (!ok) goInView();
-    if (ex.mode === 'a>l') sayPrompt(ex); else if ((st.a === 'la' || ex.la) && canLuo(ex.it)) { ++spk; sayLuo(ex.it); } else if (ex.it.en) sayT(ex.it);
+    if (ex.mode === 'a>l') sayPrompt(ex); else if ((st.a === 'la' || ex.la) && canLuo(ex.it)) { ++spk; sayLuo(ex.it); }
+    else if (!ok && !ses.chk && st.a === 'a' && st.b === 'p' && dir() === 'en' && hasLuo(ex.it)) sayBoth(ex.it);   // #30: wrong, as on the meet screen
+    else if (ex.it.en) sayT(ex.it);
     if (ok || ses.chk) ses.timer = setTimeout(() => { if (ses === me && ses.i === at && view === 'ses') exDone(ok); }, ok ? 1500 : 900);
   },
   q(i) { const ex = cur(), st = ex.st; if (st.sel >= 0) return; st.sel = i; const ok = st.opts[i] === ex.a, me = ses, at = ses.i; tapped(ok); beep(ok); render(); if (!ok) goInView();
@@ -376,6 +383,7 @@ const X = {
       ses.timer = setTimeout(() => { if (ses !== me || ses.i !== at) return; st.sel = []; st.bad = false; if (st.miss >= 2) { st.show = true; X.arrSay(); } render(); }, 800); return;
     }
     render();
+    if (ex.spell && (ex.lang || dir()) === 'luo') { const t = st.tiles[k]; tapSound(LG(t).length > 1 ? sylItem(t) : lsound(t)); }   // #30: a Dholuo tile says its syllable or letter (not the tap that completes the word: the word)
   },
   arrOut(n) { const st = cur().st; if (st.show || st.sel.length === st.parts.length) return; st.sel.splice(n, 1); render(); },
   mL(i) { const st = cur().st; if (st.done[st.L[i].id]) return; st.a = i; st.bad = -1; sayT(st.L[i]); render(); },
