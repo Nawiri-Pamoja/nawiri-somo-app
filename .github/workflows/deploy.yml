@@ -18,23 +18,22 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
-  # Two jobs, as GitHub recommends: building/testing uploads the site, publishing happens in a second job.
-  # (In one job, GitHub sometimes does not list the just-uploaded site yet: "No artifacts named github-pages".)
+  # Three jobs: building uploads the site, the tests run beside it in parallel parts (#270), publishing happens last,
+  # only when the site is built and every part is green. (Building and publishing are two jobs as GitHub recommends:
+  # in one job, GitHub sometimes does not list the just-uploaded site yet: "No artifacts named github-pages".)
+  # Only from main: a run started by hand on another branch would publish that branch (#270). Every job checks it.
   build:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    # A run takes about 25 min (9 Dec 2026: the tests alone 23). Without a limit a run that stands still keeps the "pages" queue for six
-    # hours (seen on 8 Dec: 40 min in the install step), and no later deploy, also of helpers' sends, can start.
-    timeout-minutes: 60
+    # Building alone takes about a minute (9 Dec 2026). Without a limit a run that stands still keeps the "pages" queue
+    # for six hours (seen on 8 Dec: 40 min in the install step), and no later deploy, also of helpers' sends, can start.
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
 
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
 
       - name: Keep polished recordings between runs
         uses: actions/cache@v4
@@ -55,13 +54,11 @@ jobs:
           python3 build.py
           cat review/community-report.md >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Browser for the tests
-        run: |
-          bash tools/ci_install.sh pytest playwright
-          bash tools/ci_browser.sh
-
-      - name: Run all tests before publishing
-        run: python -m pytest -q tests
+      # Until #270 the tests ran in this job, after the build above, and rebuilt the app their own way (tests/conftest.py:
+      # NP_NO_POLISH=1); that build was the one published, recordings unpolished. Build the same way again, so the split
+      # publishes exactly what was published before (whether to publish the polished recordings is a separate decision).
+      - name: Build the site as the tests build it (recordings not polished)
+        run: NP_NO_POLISH=1 python3 build.py
 
       - name: Assemble site (only the files the app needs)
         run: |
@@ -87,8 +84,13 @@ jobs:
         with:
           path: _site
 
+  parts:
+    if: github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/suite.yml     # all tests before publishing, in parallel parts (#270)
+
   deploy:
-    needs: build
+    needs: [build, parts]                   # publishes only when the site is built and every part is green
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment:
       name: github-pages

@@ -61,7 +61,12 @@ worker/              the receiving Cloudflare Worker for "Send" + tests + local 
 config.json          Worker address (sendUrl) and review queue URL – injected as CONFIG by build.py
 sw.js                service worker (VERSION/AUDIO are set by the deploy workflow)
 tests/               pytest + Playwright, ~14 minutes, see tests/README.md
-.github/workflows/   deploy.yml (job build: merge, build, tests, upload, at most 45 min · job deploy: publish, retries once), tests.yml (not for `inbox/` pull requests, #209), inbox.yml (check + merge each send, issues), claude.yml (`@claude` runs and their review)
+.github/workflows/   suite.yml (all tests in four parallel jobs, one per part of tests/groups.py, #270; called by the next three) ·
+                     deploy.yml (only from main · job build: merge, build, upload · job parts: the tests, beside it · job deploy:
+                     publish when both are green, retries once), tests.yml (job parts, then the check `test`: green only when
+                     every part is; not for `inbox/` pull requests, #209), inbox.yml (job check: validate, build · job parts ·
+                     job merge: merge each send, start the deploy, issues), claude.yml (`@claude` runs and their review; the
+                     bot still runs `python -m pytest -q tests` on one machine)
 index.html, audio/*, audio/manifest.json, pics/manifest.json, review/queue.json, review/audio/, .cache/   generated, git-ignored
 MD/                  Philipp's private notes, git-ignored
 ```

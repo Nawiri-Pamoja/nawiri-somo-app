@@ -10,23 +10,24 @@ permissions:
   contents: read
 
 jobs:
-  test:
+  parts:
     # A send from the app (pull request from a branch inbox/…) is tested by inbox.yml on the same commit before it is
     # merged, and nothing reads this run's result for it: do not run the whole suite a second time (#209).
     if: ${{ !startsWith(github.head_ref, 'inbox/') }}
+    # All tests (every lesson, tracing, mastery, reading check, helper contributions, send and review, offline),
+    # in parallel parts (#270, tests/groups.py)
+    uses: ./.github/workflows/suite.yml
+
+  test:
+    # The check a pull request shows, under its old name: the coordination and Philipp read “test”, and the
+    # reviewer's job starts this workflow on its branch (claude.yml). Green only when every part is green:
+    # a failed, cancelled or skipped part makes it red.
+    needs: parts
+    if: ${{ always() && !startsWith(github.head_ref, 'inbox/') }}
     runs-on: ubuntu-latest
-    timeout-minutes: 45   # the suite takes about 24 min (9 Dec 2026; 13 to 17 min a day earlier, it grows with every issue); the install step has its own limits (tools/ci_install.sh)
+    timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - name: Install
+      - name: All parts green
         run: |
-          bash tools/ci_install.sh pytest playwright fonttools   # with ffmpeg for the recording checks (#78); every download has a time limit
-          bash tools/ci_browser.sh
-      - name: Run all tests (every lesson, tracing, mastery, reading check, helper contributions, send and review, offline)
-        run: python -m pytest -q tests
+          echo "parts: ${{ needs.parts.result }}"
+          test "${{ needs.parts.result }}" = success
