@@ -202,6 +202,35 @@ MD/                  Philipp's private notes, git-ignored
   with pauses). Known cost of the rule, measured over every stroke of every glyph at 360×740 and 320×568: an “e” lifted
   where its curve passes its own start dot (at about two thirds) and continued 2 mm or more further on is a new try,
   so the rest alone does not count and fades. `tests/test_writing_fade.py`.
+  **The direction of a closed stroke; the 8** (#184, decided by Philipp, 7 Dec 2026, from #143 A5; `rightWay()`): a
+  closed stroke (its ends less than 14 units apart: `o`, the round parts of `a b d g p q`, `0`, `O`, `Q`, the circle)
+  must begin within `tol * 2.6` of its start and turn the same way as the model (the sign of the enclosed area). In an
+  8 the two loops turn opposite ways and nearly cancel; the model's lower loop is a little bigger, so a child's 8 with
+  the upper loop 20 % bigger got the ✗, and one with a lift in it nearly always. A closed stroke that crosses itself
+  (`crossed()`: it encloses less than 25 % of the area of its box – the 8 has 6 %, all the others 78 %; decided from the
+  stroke, not from the character) keeps the start rule, and its direction is read as for an open stroke: from the order
+  of the ink along the model (where the first quarter of the ink lies on the model against the last quarter). Measured
+  at 360×740 and 320×568, guided and dots: the upper loop up to 1.6 times and the lower loop up to 1.4 times as big, a
+  lift anywhere, a shaky finger (1 mm) → accepted without ✗; backwards → ✗, now also with a bigger upper loop (the sign
+  tipped there too, and it was accepted). Known, and left as it is: of the two 8s made of two rings that only touch,
+  the one whose lower ring turns the wrong way is accepted now (was ✗) and the one whose upper ring turns the wrong way
+  gets the ✗ (was accepted); an 8 begun at the crossing gets the ✗ at the guided level too (dots: as before).
+  **A piece of an 8 is not the 8 yet** (found by the review of #184): the tolerance is wide against a small loop, so the
+  first half of the stroke already covers 80 % of it (coverage, #81). Before, the sign happened to call such a piece
+  wrong up to 60 % of the stroke, and it counted from 65 %; with the new direction rule alone the first 52 % (guided) or
+  56 % (dots) counted as the finished 8, so a child who lifted just after the middle saw a green S. Now a stroke that
+  crosses itself counts only when at least 62 % of its length was drawn (`knot()`, `KNOT_LEN`, in `judge()`): less is
+  nothing yet, no ✗, and the rest may follow (both pieces then count together, #183). About the limit there was before,
+  not a stricter one: the whole 8 drawn smaller is accepted down to 65 % of its size (dots: 70 %), as it was. Still
+  known (strict `xfail`, #81): the first 62 % and more count as the 8, and the lower loop the wrong way round is not
+  seen. `tests/test_writing_eight.py`.
+  **The start dot above the finished ink** (#184): `paint()` drew the start dot, its number and the arrows of the stroke
+  that is due first and the green ink of the finished strokes on top. Where a stroke starts on the stroke before, the
+  child saw a green knob without a number and no arrow (26 stroke starts in 20 glyphs: `n m h r b p u`,
+  `A B D E F G H M N P R T`, `5`). At the guided level they are now drawn above the green ink, still under a try that
+  waits (blue), the live stroke and the replay; the orange band stays under the ink. The dots level is unchanged on
+  purpose (the issue): there the dot is drawn first, so at the same 26 places its number is under the ink. The finished
+  letter has no start dot, the free level never had one. `tests/test_writing_startdot.py` reads the canvas.
   **Letter introduction on a low window** (#195, decided by Philipp, 7 Dec 2026; `lintro`, `eintro` in app_write.js): the
   introduction's board gets 30 % of the window height, so on a window lower than 700 px (a small phone, a browser tab, a
   device held sideways) the letter was 7 mm high, a stroke 3 mm beside the line did not count (coverage, which #180 does
