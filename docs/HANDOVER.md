@@ -214,9 +214,16 @@ MD/                  Philipp's private notes, git-ignored
   lift anywhere, a shaky finger (1 mm) → accepted without ✗; backwards → ✗, now also with a bigger upper loop (the sign
   tipped there too, and it was accepted). Known, and left as it is: of the two 8s made of two rings that only touch,
   the one whose lower ring turns the wrong way is accepted now (was ✗) and the one whose upper ring turns the wrong way
-  gets the ✗ (was accepted); an 8 begun at the crossing gets the ✗ at the guided level too (dots: as before). The first
-  52 % (guided) or 56 % (dots) of an 8 count as the 8, because the tolerance is wide against a small loop (coverage,
-  #81); before, the sign called such a piece wrong up to 60 % and it counted from 65 %. `tests/test_writing_eight.py`.
+  gets the ✗ (was accepted); an 8 begun at the crossing gets the ✗ at the guided level too (dots: as before).
+  **A piece of an 8 is not the 8 yet** (found by the review of #184): the tolerance is wide against a small loop, so the
+  first half of the stroke already covers 80 % of it (coverage, #81). Before, the sign happened to call such a piece
+  wrong up to 60 % of the stroke, and it counted from 65 %; with the new direction rule alone the first 52 % (guided) or
+  56 % (dots) counted as the finished 8, so a child who lifted just after the middle saw a green S. Now a stroke that
+  crosses itself counts only when at least 62 % of its length was drawn (`knot()`, `KNOT_LEN`, in `judge()`): less is
+  nothing yet, no ✗, and the rest may follow (both pieces then count together, #183). About the limit there was before,
+  not a stricter one: the whole 8 drawn smaller is accepted down to 65 % of its size (dots: 70 %), as it was. Still
+  known (strict `xfail`, #81): the first 62 % and more count as the 8, and the lower loop the wrong way round is not
+  seen. `tests/test_writing_eight.py`.
   **The start dot above the finished ink** (#184): `paint()` drew the start dot, its number and the arrows of the stroke
   that is due first and the green ink of the finished strokes on top. Where a stroke starts on the stroke before, the
   child saw a green knob without a number and no arrow (26 stroke starts in 20 glyphs: `n m h r b p u`,

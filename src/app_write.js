@@ -41,6 +41,8 @@ const shoelace = pts => { let a = 0; for (let i = 0; i < pts.length; i++) { cons
    triangle would have 50 %). Decided from the stroke, not from the character. */
 const crossed = (pts, area) => { const xs = pts.map(p => p[0]), ys = pts.map(p => p[1]);
   return Math.abs(area) < .25 * (Math.max(...xs) - Math.min(...xs)) * (Math.max(...ys) - Math.min(...ys)); };
+const knot = s => s.length >= 6 && Math.hypot(s[0][0] - s[s.length - 1][0], s[0][1] - s[s.length - 1][1]) < 14 && crossed(s, shoelace(s));   // a closed stroke that crosses itself, as rightWay() sees it
+const KNOT_LEN = .62;                          // #184: the share of such a stroke's length that must be drawn before it counts
 function rightWay(model, ink, tol) {           // did the child start at the start and go the right way?
   const len = model.length; if (len < 6) return true;
   const s = model[0], e = model[len - 1], d0 = Math.hypot(ink[0][0] - s[0], ink[0][1] - s[1]);
@@ -195,9 +197,16 @@ function writer(box, ex, done) {
     if (s.length === 1) return !ink.length ? 0 : near(s[0], ink, tol * 1.4) ? 1 : precision(ink, s, tol * 2) < .5 ? -1 : 0;
     // how many of the next strokes does the ink cover? (children often write "a" in one go, without lifting)
     const drawn = list.reduce((t, q) => t + plen(q), 0);
+    /* #184: a piece of an 8 is not the 8 yet. Its loops are small against the tolerance, so the first half of the stroke
+       already "covers" 80 % of it; until #184 the direction rule happened to call such a piece wrong (up to 60 % of the
+       stroke, it counted from 65 %). Now that a piece is no longer wrong (a lift), a stroke that crosses itself counts only
+       when at least 62 % of its length was drawn (`KNOT_LEN`); less is nothing yet (no ✗), and the rest may follow. About
+       the limit there was before, not a stricter one: an 8 drawn smaller is accepted down to 65 % of its size (guided;
+       dots 70 %: coverage), as it was. */
+    const whole = !knot(s) || drawn >= KNOT_LEN * plen(s);
     let k = 0, need = 0;
     while (st.cur + k < strokes.length && strokes[st.cur + k].length > 1 && coverage(strokes[st.cur + k], ink, tol) >= .8 && ends(strokes[st.cur + k], ink, k && !along(strokes[st.cur + k], ink, tol) ? tol : endTol(tol)) &&
-      (k === 0 || drawn >= .8 * (need + plen(strokes[st.cur + k])))) { need += plen(strokes[st.cur + k]); k++; }   // a later stroke counts only if it was really drawn too
+      (k === 0 ? whole : drawn >= .8 * (need + plen(strokes[st.cur + k])))) { need += plen(strokes[st.cur + k]); k++; }   // a later stroke counts only if it was really drawn too
     const target = [].concat(...strokes.slice(st.cur, st.cur + Math.max(k, 1)));
     if (!k) return ink.length > 6 && precision(ink, s, tol * 1.8) < .55 ? -1 : 0;
     if (precision(ink, target, tol * 1.8) < .8) return -1;          // the letter, but with scribbles beyond it
