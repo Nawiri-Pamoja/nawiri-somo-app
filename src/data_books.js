@@ -131,8 +131,8 @@ ma en japuonj.|This is the teacher.|👩‍🏫
 japuonj ndiko e bao.|The teacher writes on the board.|✍️
 nyithindo somo.|The children read.|📖
 japuonj mor.|The teacher is happy.|😊`,
-`b25|🐃|jowi|The buffalo
-ma en jowi.|This is a buffalo.|🐃
+`b25|🦬|jowi|The buffalo
+ma en jowi.|This is a buffalo.|🦬
 jowi duong' ahinya.|The buffalo is very big.|🦬
 jowi chamo lum.|The buffalo eats grass.|🌿
 aneno jowi gi liech.?|I see a buffalo and an elephant.|🐘`,
