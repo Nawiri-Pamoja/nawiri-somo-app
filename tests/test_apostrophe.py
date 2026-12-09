@@ -38,6 +38,22 @@ def test_word_search_finds_the_same_with_either_apostrophe(page):
     assert len(plain) >= 3 and 'cow' in plain
     for q in ['dhiang’', 'dhiangʼ', 'DHIANG‘']: assert found(q) == plain, q
 
+def test_word_search_finds_a_stored_text_that_holds_the_typographic_apostrophe(page):
+    """English stays as typed, and an old correction may hold ’: the search compares both sides through apos(),
+       so the keyboard that wrote the ’ also finds it again (found by the review of #226)."""
+    page.evaluate(HELPER)
+    page.evaluate("()=>{openAdd();$('aen').value='I don’t know him';$('aluo').value='ok ang’eye';saveAdd()}"); page.wait_for_timeout(100)
+    assert page.evaluate("()=>[S.added.at(-1).en, S.added.at(-1).luo]") == ['I don’t know him', "ok ang'eye"]
+    page.evaluate("()=>{S.edits.ani_cow={luo:'dhiang’',status:'corrected',note:'',at:100,by:'Mary'};save();go('dict',{from:'helper'})}"); page.wait_for_timeout(200)
+    def found(q):
+        page.fill('#dq', q); page.wait_for_timeout(100)
+        return page.locator('#dl .dr .dt b').all_inner_texts()
+    for q in ['don’t know him', "don't know him", 'DON‘T KNOW']: assert found(q) == ['I don’t know him'], q
+    plain = found("dhiang'")
+    assert 'cow' in plain and len(plain) >= 3
+    for q in ['dhiang’', 'dhiangʼ']: assert found(q) == plain, q
+    assert page.evaluate("()=>[S.edits.ani_cow.luo, S.added.at(-1).en]") == ['dhiang’', 'I don’t know him']      # nothing stored is rewritten
+
 def test_helpers_dholuo_is_stored_with_the_apostrophe(page):
     page.evaluate(HELPER); page.wait_for_timeout(200)
     # retyping the same word with ’ is no correction

@@ -106,15 +106,6 @@ MD/                  Philipp's private notes, git-ignored
   Choices (pick, q, ch, tf) keep the space of the feedback line and ▶ under the answers from the start (`ansArea()`,
   hidden with `ghost` until the tap; also a 🔊 or word that appears only after the tap), so nothing moves and a quick
   second tap hits the same card (#31).
-  **The apostrophe of ng' as typed** (#226, decided by Philipp, 8 Dec 2026): some keyboards write ’ (U+2019), ‘, ʼ, `
-  or ´ where a person types `'`, so a right answer in a typing task (`tech_password`, *wach maling'ling'*) shook and cost a
-  star, the word search found nothing, and a helper's `dhiang’` was stored as a correction that `LG()` reads as dh · i · a
-  · ng. `apos()` (app_core.js) turns exactly these five into `'` and nothing else. It is used on what is typed: the typing
-  task (`norm()`, before the other characters are filtered; capitals, spaces, brackets and a leading “to ” as before),
-  the word search (`dictList()`, the query) and a helper's Dholuo before it is compared or stored (`saveEdit()` `#eluo`,
-  `saveAdd()` `#aluo`, the super-helper's “Correct is:” `revAnswer('fix')`). Not on notes, English, names, the admin's
-  comment, nor on texts already stored (`np2`, backup files, `contributions/` load as they are). `LG()` is unchanged:
-  ng' and ng stay two letters. The server does the same with the same five characters (`APOS`, #231).
   **That place lies inside a low window** (#211, decided by Philipp, 8 Dec 2026): after a wrong tap the screen goes on only
   with ▶, and on a window lower than about 660 px (a small phone, a browser tab) it was below the edge (four pictures,
   first sound, an English word with four pictures; only a swipe showed it). Below 700 px height (`@media (max-height:699px)`
@@ -145,6 +136,20 @@ MD/                  Philipp's private notes, git-ignored
   the end of font loading draw the page in view again from the same first line (`bookRedraw()`). A long line wraps
   inside its card (`.story .hand` wraps, the column is `minmax(0, 1fr)`): at 320 px the end of the sentence was outside
   the window in b11 and b26–b31.
+  **The apostrophe of ng' as typed** (#226, decided by Philipp, 8 Dec 2026): some keyboards write ’ (U+2019), ‘, ʼ, `
+  or ´ where a person types `'`, so a right answer in a typing task (`tech_password`, *wach maling'ling'*) shook and cost a
+  star, the word search found nothing, and a helper's `dhiang’` was stored as a correction that `LG()` reads as dh · i · a
+  · ng. `apos()` (app_core.js) turns exactly these five into `'` and nothing else. It is used on what is typed: the typing
+  task (`norm()`, before the other characters are filtered; capitals, spaces, brackets and a leading “to ” as before),
+  the word search (`dictList()`: the query, and for the comparison also the entries' English and Dholuo, so a stored
+  text that holds ’ – a helper's own English word `I don’t know him`, an old correction `dhiang’` – is found with either
+  apostrophe; nothing stored is rewritten) and a helper's Dholuo before it is compared or stored (`saveEdit()` `#eluo`,
+  `saveAdd()` `#aluo`, the super-helper's “Correct is:” `revAnswer('fix')`). Not on notes, English, names, the admin's
+  comment, nor on texts already stored (`np2`, backup files, `contributions/` load as they are). `LG()` is unchanged:
+  ng' and ng stay two letters. The server does the same with the same five characters (`APOS`, #231). A device that
+  already holds a correction with ’ (`dhiang’`) shows it in the word sheet as stored; “Save” there without a change now
+  stores the text with `'` (for *cow*: the word itself, status `confirmed`), and that goes out with the next send – the
+  device reads ng' again.
 - **Handwriting.** `data_hand.js` strokes (coordinates: 0 top line, 50 middle, 100 base, 150 descender) feed both
   `tools/make_font.py` (font) and `writer()` in app_write.js (tracing). Levels: 0 demo, 1 guided (start dot, arrows,
   stroke order, direction check), 2 dots, 3 free on four lines (shape + position checked), `copy` (self-compare).

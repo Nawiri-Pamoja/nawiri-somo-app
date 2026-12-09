@@ -309,7 +309,7 @@ VIEWS.dict = app => {
 };
 function dictList() {
   const q = apos(ctx.q || '').toLowerCase().trim(); let its = ctx.topic ? TOPICS[ctx.topic].ids.map(I) : KIND.w.concat(KIND.p, KIND.s).filter(it => !/^(d_|st_|tr_|bk_)/.test(it.id));
-  if (q) its = its.filter(it => it.en.toLowerCase().includes(q) || luoOf(it).toLowerCase().includes(q));
+  if (q) its = its.filter(it => apos(it.en).toLowerCase().includes(q) || apos(luoOf(it)).toLowerCase().includes(q));   // both sides: a stored text may hold ’ (a helper's English, an old correction)
   const tot = its.length; its = its.slice(0, ctx.topic || q ? 120 : 40);
   $('dl').innerHTML = `<p class="note">${tot} ${tot > its.length ? '· type to search' : ''}</p>` + its.map(it => { const s = statusOf(it);
     return `<div class="dr"><span class="dp ${/^[0-9]{3,}$/.test(it.pic) ? 'dn' + it.pic.length : ''} ${/^[0-9]+$/.test(it.pic) ? 'dig' : ''}">${emo(it.pic, it)}</span><span class="dt"><b>${esc(it.en)}</b><i>${esc(luoOf(it) || '–')}${s === 'unsure' ? ' <u title="not checked">?</u>' : s !== 'base' ? ' ✓' : ''}</i></span>
