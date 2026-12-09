@@ -4,8 +4,8 @@ name: Check what helpers sent
 # inbox/…, adding one file in contributions/inbox/. This workflow checks it, runs all tests, merges it and
 # starts the deploy. Review happens later and elsewhere: tools/merge_contributions.py puts everything from
 # normal helpers into review/queue.json, and only super-helpers' work or approvals go live.
-# Three steps since #270: check and build (job check), all tests in parallel parts (job parts, read-only), then
-# merge and issues (job merge), only when the check and every part are green.
+# Since #270 three jobs: check and build (job check) and, beside it, all tests in parallel parts (job parts); then
+# merge and issues (job merge), only when the check and every part are green. Both first jobs can only read.
 on:
   pull_request:
     paths: ['contributions/**']
@@ -53,8 +53,10 @@ jobs:
           cat review/community-report.md >> "$GITHUB_STEP_SUMMARY"
 
   parts:
-    needs: check
-    uses: ./.github/workflows/suite.yml   # all tests, in parallel parts (#270); suite.yml only reads (contents: read)
+    # beside the check, not after it: a slow install there (5 min, seen on 9 Dec) does not delay the tests. The send is
+    # untrusted input either way; these jobs only read (suite.yml: contents: read), and nothing is merged unless the
+    # check is green too.
+    uses: ./.github/workflows/suite.yml   # all tests, in parallel parts (#270)
 
   merge:
     needs: [check, parts]
