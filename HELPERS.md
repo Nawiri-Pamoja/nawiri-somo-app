@@ -189,7 +189,8 @@ There are super-helpers for **Dholuo** and for **English**.
 - **Admin** (one person, at the moment Philipp): gets everything from “Something else”, and everything passed on with
   “🚩 Not OK – to the admin”. Things from “Something else” become GitHub issues by themselves; for passed-on notes the admin
   taps **🐙 Make an issue** (with a comment or translation if needed), **✓ Done** or **✗ Dismiss**. A passed-on
-  correction, word or recording the admin can only **✗ Remove** (or leave for **Later**): only a super-helper of that
+  correction, word or recording the admin can only **✗ Remove**, remove it with **🐙 Make an issue** (when the app
+  seems to have recorded or saved something wrongly), or leave it for **Later**: only a super-helper of that
   language can put something into the app.
 - Pictures or something longer: e-mail **somo@nawiri-pamoja.org**.
 

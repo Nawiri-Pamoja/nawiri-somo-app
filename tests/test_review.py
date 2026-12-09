@@ -291,3 +291,97 @@ def test_no_names_in_public_only_helper_numbers_and_roles(tmp_path):
     contrib(r, 'visit-2026', 'b.json', 'Field Team', 'd9')
     note(r / 'contributions' / 'visit-2026' / 'b.json', [{'id': '', 'lang': 'admin', 'text': 'from the visit', 'at': 800}])
     title, body = MI.issue(*MI.wanted([str(r / 'contributions' / 'visit-2026' / 'b.json')], r)[0]); assert '- From: Nawiri Pamoja (' in body
+
+def test_admin_makes_an_issue_of_a_passed_on_edit_word_or_recording(tmp_path, capsys):
+    """Issue #166: an admin's 🐙 (issue) on a passed-on edit, word or recording counts like the admin's ✗: removed, never
+    live. make_issues.py makes one issue per entry, label "passed-on" (not "feedback"), no names, never twice."""
+    import make_issues as MI, shutil
+    r = setup(tmp_path)
+    for f in ('data_words.js', 'data_talk.js', 'data_ins.js'): shutil.copy(pathlib.Path(M.ROOT) / 'src' / f, r / 'src' / f)   # English of an entry id
+    contrib(r, 'inbox', '2026-12-01-d1-aaaa.json', 'Kid Tester', 'd1', edits={'ani_dog': {'luo': 'rude word', 'at': 100}},
+            added=[{'en': 'mango juice', 'luo': 'a joke', 'at': 100}], audio={'ani_cow|luo': {'mime': 'audio/wav', 'ts': 100, 'data': WAV}})
+    contrib(r, 'inbox', '2026-12-02-d2-bbbb.json', 'Mary Atieno', 'd2', edits={'ani_dog': {'luo': 'guok?', 'at': 200}}, audio={'ani_cat|luo': {'mime': 'audio/wav', 'ts': 200, 'data': WAV}})
+    p = r / 'contributions' / 'inbox' / '2026-12-02-d2-bbbb.json'; d = json.loads(p.read_text())
+    d['notes'] = [{'id': 'ani_ant', 'lang': 'luo', 'text': 'a note', 'at': 201}]; p.write_text(json.dumps(d))
+    q = ids(M.main(r, quiet=True)['queue'])
+    dog, word, cow, cat, note = q['edit:ani_dog'], q['word:mango juice'], q['audio:ani_cow|luo'], q['audio:ani_cat|luo'], [v for k, v in q.items() if k.startswith('note:')][0]
+    assert len(dog) == 2
+    sh = {'name': 'Achieng Super', 'langs': ['luo']}; adm = {'name': 'Philipp Admin', 'langs': ['en', 'admin']}
+    contrib(r, 'inbox', '2026-12-03-d5-cccc.json', 'Achieng Super', 'd5', role=sh, decisions=[{'c': c, 'a': 'fwd', 'at': 500} for c in dog + word + cow + note])
+    # the admin answers 🐙 on everything passed on, and on a recording that was never passed on (ignored: no right to decide it)
+    dec = [{'c': c, 'a': 'issue', 'v': 'The app saved an empty text? @someone', 'at': 1765200000000} for c in dog + word] + \
+          [{'c': c, 'a': 'issue', 'v': '', 'at': 1765200000000} for c in cow + cat]
+    contrib(r, 'inbox', '2026-12-08-d3-dddd.json', 'Philipp Admin', 'd3', role=adm, decisions=dec)
+    out = M.main(r, quiet=True)
+    assert out['live'] == {} and sorted(cd['c'] for cd, _ in out['rejected']) == sorted(dog + word + cow)
+    assert {who for _, who in out['rejected']} == {'the admin (→ GitHub issue)'}
+    assert sorted((i['q'].split('|')[0] if i['kind'] == 'note' else i['q'], i['lang']) for i in out['queue']) == [('audio:ani_cat|luo', 'luo'), ('note:ani_ant', 'admin')]
+    assert 'rude word' not in (r / 'src' / 'data_community.js').read_text() and not (r / 'audio' / 'luo' / 'ani_cow.wav').exists()
+    assert '| the admin (→ GitHub issue) |' in (r / 'review' / 'community-report.md').read_text()
+    # the issues: one per entry, not for the recording that was never passed on, not for the note (no 🐙 for it)
+    f = str(r / 'contributions' / 'inbox' / '2026-12-08-d3-dddd.json')
+    made = MI.main(['--dry-run', f, f], r)                                         # the same file twice: still once each
+    assert [t for t, _, _ in made] == ['Passed on as not OK: recording ani_cow (Dholuo)', 'Passed on as not OK: correction ani_dog',
+                                       'Passed on as not OK: new word mango juice'] and {l for _, _, l in made} == {'passed-on'}
+    rec, edit, new = [b for _, b, _ in made]
+    assert '- Entry: `ani_cow` · English: `cow`' in rec and 'a recording (not attached; it stays in the public `contributions/inbox/2026-12-01-d1-aaaa.json` file)' in rec
+    assert '**Admin:** (no comment)' in rec and '- Passed on by: the Dholuo super-helper' in rec and 'from Helper 1, ' in rec
+    assert 'Dholuo `rude word` · from Helper 1' in edit and 'Dholuo `guok?` · from Helper 2' in edit and '- Entry: `ani_dog` · English: `dog`' in edit
+    assert '**Admin:** The app saved an empty text? @someone' in edit and '- Answered by the admin: 2025-12-08' in edit
+    assert 'Dholuo `a joke`' in new and 'English: `mango juice`' in new
+    names = ('Kid Tester', 'Mary Atieno', 'Achieng', 'Philipp', 'Kid', 'Mary')
+    assert all(n not in t + b for t, b, _ in made for n in names)
+    assert all(not MI.NOTE_ID.findall(b) for _, b, _ in made)                                     # not read as a note (#79)
+    assert MI.parse_closed(json.dumps([{'body': b, 'stateReason': 'COMPLETED'} for _, b, _ in made])) == {}
+    assert ('Somo passed-on %s ·' % dog[0]) in edit                                                # the oldest suggestion's id: looked up before making it
+    assert MI.wanted([f], r) == []                                                                  # no note issue from these answers
+    assert MI.main(['--dry-run', str(r / 'contributions' / 'inbox' / '2026-12-03-d5-cccc.json')], r) == []   # a 🚩 alone makes none
+    # a newer answer of the Dholuo super-helper wins: then no issue is made from the admin's file
+    contrib(r, 'inbox', '2026-12-09-d5-eeee.json', 'Achieng Super', 'd5', role=sh, decisions=[{'c': c, 'a': 'ok', 'at': 1765300000000} for c in word])
+    out = M.main(r, quiet=True)
+    assert list(out['live']) == [('word', 'mango juice')]
+    assert [t for t, _, _ in MI.main(['--dry-run', f], r)] == ['Passed on as not OK: recording ani_cow (Dholuo)', 'Passed on as not OK: correction ani_dog']
+    capsys.readouterr()
+
+def test_a_passed_on_issue_keeps_helper_text_inside_code_marks(tmp_path):
+    """Review of #166: the English of a new word is typed by any helper. It stood in the issue's footer and title as plain
+    markdown, where it can mention an account, embed a picture or link the issue into another one."""
+    import make_issues as MI, re
+    r = setup(tmp_path)
+    bad = '@Octocat ![x](http://e.x/a.png) </sub> #1'
+    contrib(r, 'inbox', '2026-12-01-d1-aaaa.json', 'Kid Tester', 'd1', added=[{'en': bad, 'luo': 'see [here](http://e.x) @Octocat #2', 'at': 100}])
+    word = [i['opts'][0]['c'] for i in M.main(r, quiet=True)['queue'] if i['kind'] == 'word']
+    contrib(r, 'inbox', '2026-12-03-d5-cccc.json', 'Achieng Super', 'd5', role={'name': 'Achieng Super', 'langs': ['luo']}, decisions=[{'c': c, 'a': 'fwd', 'at': 500} for c in word])
+    contrib(r, 'inbox', '2026-12-08-d3-dddd.json', 'Philipp Admin', 'd3', role={'name': 'Philipp Admin', 'langs': ['en', 'admin']}, decisions=[{'c': c, 'a': 'issue', 'v': '', 'at': 1765200000000} for c in word])
+    M.main(r, quiet=True)
+    (title, body, label), = MI.main(['--dry-run', str(r / 'contributions' / 'inbox' / '2026-12-08-d3-dddd.json')], r)
+    assert title == 'Passed on as not OK: new word Octocat x http e x a png sub 1' and label == 'passed-on'
+    outside = re.sub(r'`[^`]*`', '', body)                                # what GitHub reads as markdown
+    assert not re.search(r'octocat|e\.x|</sub> #|#[12]\b|!\[', outside, re.I), outside
+    assert 'English: `%s`' % bad in body and 'Dholuo `see [here](http://e.x) @Octocat #2`' in body   # still there to read, as code
+    assert body.rstrip().endswith('<sub>Somo passed-on %s · word · answer here; the helper does not see GitHub.</sub>' % word[0])
+
+
+def test_issue_maker_does_not_make_the_same_issue_twice(tmp_path):
+    """Issue #166: with gh, an issue whose id is already in a body is not made again; the label is "passed-on"."""
+    import make_issues as MI
+    r = setup(tmp_path)
+    contrib(r, 'inbox', 'a.json', 'Kid', 'd1', edits={'ani_dog': {'luo': 'rude word', 'at': 100}})
+    dog = ids(M.main(r, quiet=True)['queue'])['edit:ani_dog']
+    contrib(r, 'inbox', 'b.json', 'Achieng', 'd5', role={'name': 'Achieng', 'langs': ['luo']}, decisions=[{'c': dog[0], 'a': 'fwd', 'at': 500}])
+    contrib(r, 'inbox', 'c.json', 'Philipp', 'd3', role={'name': 'Philipp', 'langs': ['en', 'admin']}, decisions=[{'c': dog[0], 'a': 'issue', 'v': 'x', 'at': 600}])
+    f = str(r / 'contributions' / 'inbox' / 'c.json')
+    calls, exists = [], []
+    class R:
+        def __init__(s, out=''): s.returncode, s.stdout, s.stderr = 0, out, ''
+    def fake(*a):
+        calls.append(a)
+        return R(str(len(exists))) if a[:2] == ('issue', 'list') else (exists.append(1), R('https://github.com/x/1'))[1] if a[:2] == ('issue', 'create') else R()
+    old = MI.gh; MI.gh = fake
+    try:
+        assert len(MI.main([f], r)) == 1 and MI.main([f], r) == []
+    finally: MI.gh = old
+    create = [a for a in calls if a[:2] == ('issue', 'create')]
+    assert len(create) == 1 and create[0][-2:] == ('--label', 'passed-on') and 'feedback' not in create[0]
+    assert ('label', 'create', 'passed-on') == calls[0][:3] and not any(a[:3] == ('label', 'create', 'feedback') for a in calls)
+    assert any(a[:2] == ('issue', 'list') and '"Somo passed-on %s" in:body' % dog[0] in a for a in calls)

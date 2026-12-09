@@ -70,3 +70,46 @@ def test_the_admin_sees_a_forwarded_edit_without_approve_buttons(page):
       ctx.fix=true;go('rev',{})}"""); page.wait_for_timeout(200)
     t = page.inner_text('#app'); assert 'rude word' in t and '✗ Remove' in t and 'Right' not in t and 'Correct is' not in t and '🚩' not in t
     assert page.locator('#rfix').count() == 0
+
+
+def test_the_admin_makes_an_issue_of_a_passed_on_recording_with_a_comment(page):
+    """Issue #166: next to ✗ Remove and Later › a calm 🐙 Make an issue with the optional comment field of notes; it
+    answers every suggestion `issue`, and the item leaves the list. Still no ✓, ✎ or 🚩."""
+    page.evaluate(SPY); page.evaluate(SUP, ['en', 'admin'])
+    page.evaluate("""()=>{REVQ=[{q:'audio:ani_cow|luo',kind:'audio',lang:'admin',id:'ani_cow',now:false,
+      opts:[{c:'ddddddddddd1',by:'Helper 1',at:5,fwd:'the Dholuo super-helper',url:'review/audio/x.webm'},
+            {c:'ddddddddddd2',by:'Helper 2',at:6,fwd:'the Dholuo super-helper',url:'review/audio/y.webm'}]}];go('rev',{})}"""); page.wait_for_timeout(300)
+    t = page.inner_text('#app')
+    assert 'Passed on as not OK.' in t and '✗ Remove' in t and 'Later ›' in t and '✓' not in t and '✎' not in t and '🚩' not in t
+    b = page.locator('#app button.btn.alt:has-text("🐙 Make an issue")'); assert b.count() == 1
+    assert page.locator('#riss').count() == 0 and page.evaluate("()=>FA.length") == 0
+    b.click(); page.wait_for_timeout(100)
+    assert page.locator('#riss').count() == 1 and page.locator('#app button:has-text("🐙 Make an issue")').count() == 0
+    assert '✗ Remove' in page.inner_text('#app') and page.evaluate("()=>Object.keys(S.rev.ans).length") == 0
+    page.fill('#riss', '  The clip is empty: the app saved nothing?  ')
+    page.click('#rissgo'); page.wait_for_timeout(100)
+    assert page.evaluate("()=>['ddddddddddd1','ddddddddddd2'].map(c=>[S.rev.ans[c].a,S.rev.ans[c].v])") == [['issue', 'The clip is empty: the app saved nothing?']] * 2
+    assert 'All checked' in page.inner_text('#app') and page.evaluate("()=>$('toast').textContent").startswith('🐙 Becomes an issue')
+    assert page.evaluate("()=>[ctx.iss, unsentAnswers().length]") == [False, 2]
+    page.click('text=↶ undo'); page.wait_for_timeout(100)                                             # undo brings it back
+    assert page.evaluate("()=>[openItems().length, S.rev.ans.ddddddddddd1]") == [1, None] and page.locator('#riss').count() == 0
+
+
+def test_the_admin_makes_an_issue_of_a_passed_on_edit_without_a_comment(page):
+    page.evaluate(SUP, ['en', 'admin'])
+    page.evaluate("""()=>{REVQ=[{q:'edit:ani_dog',kind:'edit',lang:'admin',id:'ani_dog',now:'',opts:[{c:'bbbbbbbbbbb1',by:'Helper 1',at:5,fwd:'the Dholuo super-helper',luo:'rude word'},
+      {c:'bbbbbbbbbbb2',by:'Helper 2',at:6,fwd:'the Dholuo super-helper',luo:'guok?'}]},
+      {q:'word:mango juice',kind:'word',lang:'admin',id:'',opts:[{c:'ccccccccccc1',by:'Helper 1',at:5,fwd:'the Dholuo super-helper',en:'mango juice',luo:'a joke',pic:'🥭'}]}];
+      go('rev',{})}"""); page.wait_for_timeout(200)
+    t = page.inner_text('#app'); assert 'rude word' in t and '✗ Remove' in t and 'Right' not in t and 'Correct is' not in t and '✓' not in t
+    page.click('#app button.btn.alt:has-text("🐙 Make an issue")'); page.wait_for_timeout(100)
+    page.click('text=Later ›'); page.wait_for_timeout(100)                                           # Later closes the comment field
+    assert 'a joke' in page.inner_text('#app') and page.locator('#riss').count() == 0
+    page.click('#app button.btn.alt:has-text("🐙 Make an issue")'); page.wait_for_timeout(100)
+    page.click('#rissgo'); page.wait_for_timeout(100)
+    assert page.evaluate("()=>[S.rev.ans.ccccccccccc1.a, S.rev.ans.ccccccccccc1.v, S.rev.ans.bbbbbbbbbbb1]") == ['issue', '', None]
+    page.evaluate("()=>{ctx.skip=[];render()}"); page.wait_for_timeout(100)                         # the edit again: both suggestions
+    page.click('#app button.btn.alt:has-text("🐙 Make an issue")'); page.wait_for_timeout(100); page.click('#rissgo'); page.wait_for_timeout(100)
+    assert page.evaluate("()=>['bbbbbbbbbbb1','bbbbbbbbbbb2'].map(c=>S.rev.ans[c].a)") == ['issue', 'issue'] and 'All checked' in page.inner_text('#app')
+    page.evaluate("()=>go('outbox')"); page.wait_for_timeout(400)
+    assert page.inner_text('#app').count('make a GitHub issue') == 3
