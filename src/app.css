@@ -165,6 +165,9 @@ input,button{font-family:inherit}
 body.full{overflow-x:clip}.sx .go.bk{position:sticky;bottom:10px;z-index:3}.go.pulse{animation:gopulse 1s 6}@keyframes gopulse{50%{transform:scale(1.06);box-shadow:0 6px 0 #c97a1c,0 0 0 10px rgba(247,156,52,.3)}}
 .node.again .ne{border-color:var(--sun);background:#fff3df}.bar .tick{width:100%;background:var(--sky);animation:tick linear forwards}@keyframes tick{to{width:0}}
 .bp{font-size:40px;margin-right:12px;flex:none}.story button{display:flex;align-items:center}.nt2.en{color:#8a8473;font-size:15px;font-weight:500}
+/* booklet pages (#230): long lines wrap; bkpg: lines at the top, ▶ at the lower edge */
+.story{grid-template-columns:minmax(0,1fr)}.story button>span:last-child{min-width:0;overflow-wrap:break-word}.story .hand{white-space:normal}
+.exb.bkpg{justify-content:flex-start}.exb.bkpg .go.bk{margin-top:auto}.small-link.bkb{align-self:flex-start;margin:0;padding:6px 24px 6px 6px;min-width:48px;min-height:44px;text-align:left}
 table.chk{width:100%;border-collapse:collapse;font-size:20px}table.chk td{padding:8px 4px;border-bottom:1px solid var(--line)}table.chk td:first-child{font-size:28px;width:40px}
 .dt small{display:block;color:#6b665a;font-size:13px;opacity:1}
 .day{flex-wrap:wrap}.due small{display:inline;margin-left:6px;font-size:13px;opacity:.8}.stats span{text-align:center;flex:1}.stats small{font-size:12px;line-height:1.15;margin-top:2px}

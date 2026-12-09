@@ -551,12 +551,35 @@ function bookSession(u) {
   const sh = its.map(luoOf).filter(t => t.length <= 16).sort((a, b) => a.length - b.length)[0]; if (sh) q.push(W(sh, 'copy'));
   return q;
 }
+/* #230: a booklet in pages of the whole lines that fit above ▶, measured when drawn (st.i first line, k lines, back:
+   the pages before). All fit under the title card: one page as before; not even one: it scrolls, ▶ sticky (#211). */
+const BOOK_WAIT = 500;   // ms after a turn in which ▶ ignores taps (#31)
 EX.book = (ex, el) => {
-  const its = ex.u.ids.map(I);
-  el.innerHTML = `<div class="card"><div class="pic md">${emo(ex.u.e)}</div><div class="tt">${H(ex.u.book.luo)}</div></div>
-    <div class="story">${its.map(it => `<button onclick="spk++;sayLuo(I('${it.id}'))"><span class="bp">${emo(it.pic, it)}</span><span><span class="tt2">${H(luoOf(it))}</span><span class="nt2 en">${esc(it.en)}</span></span></button>`).join('')}</div>
-    ${nextBtn('exDone(true,false)', '', 'bk')}`;   // bk: ▶ stays at the lower edge of the window (#211, app.css)
+  const st = ex.st || (ex.st = {i: 0, k: 0, back: [], at: 0}), R = e => e.getBoundingClientRect();
+  if (scrollY) scrollTo(0, 0);
+  el.classList.remove('bkpg');
+  el.innerHTML = (st.i ? '<button class="small-link bkb" onclick="X.bookBack()" aria-label="Back">‹</button>' : `<div class="card"><div class="pic md">${emo(ex.u.e)}</div><div class="tt">${H(ex.u.book.luo)}</div></div>`) + `
+    <div class="story">${ex.u.ids.slice(st.i).map(I).map(it => `<button onclick="spk++;sayLuo(I('${it.id}'))"><span class="bp">${emo(it.pic, it)}</span><span><span class="tt2">${H(luoOf(it))}</span><span class="nt2 en">${esc(it.en)}</span></span></button>`).join('')}</div>
+    ${nextBtn('X.bookGo()', '', 'bk')}`;   // bk: ▶ stays at the lower edge of the window (#211, app.css)
+  const ls = [...el.querySelectorAll('.story button')], go = el.querySelector('.go.bk'), g = R(go);
+  st.k = ls.length;
+  if (!st.i && g.top >= 0 && g.bottom <= innerHeight && ls.every(l => R(l).bottom <= g.top)) return;
+  el.classList.add('bkpg');
+  const bot = ls.map(l => R(l).bottom), gap = 16 + (parseFloat(getComputedStyle(el).rowGap) || 0);   // .story's margin + gap
+  ls.forEach(l => l.style.display = 'none'); const top = R(go).top; ls.forEach(l => l.style.display = '');
+  let k = 0; while (k < ls.length && bot[k] + gap <= top) k++;
+  if (!k) return el.classList.remove('bkpg');
+  ls.slice(k).forEach(l => l.remove()); st.k = k;
+  if (document.fonts && document.fonts.status !== 'loaded') document.fonts.ready.then(() => bookRedraw(ex));
 };
+const bookRedraw = ex => { if (view === 'ses' && ex && ex.t === 'book' && cur() === ex) EX.book(ex, $('exb')); };
+const bookTurn = (st, i) => { st.i = i; st.at = Date.now(); scrollTo(0, 0); render(); };
+X.bookGo = () => { const ex = cur(), st = ex.st; if (Date.now() - st.at < BOOK_WAIT) return;
+  if (st.i + st.k >= ex.u.ids.length) return exDone(true, false);
+  st.back.push(st.i); bookTurn(st, st.i + st.k); };
+X.bookBack = () => { const st = cur().st; if (st.back.length) bookTurn(st, st.back.pop()); };
+let bookRT;   // a turned device: the page in view again from the same first line
+addEventListener('resize', () => { clearTimeout(bookRT); bookRT = setTimeout(() => ses && bookRedraw(cur()), 150); });
 
 /* ================= READING CHECK (short, timed – like the EGRA test used in Kenyan schools) ================= */
 const CHECK_PARTS = [['letters', '🔤', 'Letters: tap the picture that starts with the letter', 60], ['words', '📖', 'Words: read the word, tap its picture', 60],
