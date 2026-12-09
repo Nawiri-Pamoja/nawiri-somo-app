@@ -508,8 +508,21 @@ MD/                  Philipp's private notes, git-ignored
   remove `nokid` from its line. `firstSound()` also leaves out the topics `cvc` and `tr` (English reading copies:
   `cvc_pot` 🍲 is *agulu* like 🏺), as `decodable()` does for reading. A letter lesson with fewer than 3
   clear picture words keeps the drills of the few words it has (the other pictures to tap are clear ones too) and gets
-  an extra “find the letter” task and syllables (today a, m, o, t, i, k, u, n, h, f and, since #117, j). Booklets are not filtered: their pictures belong to sentences, not to
+  an extra “find the letter” task and syllables (today a, m, o, t, i, k, u, n, h, f and, since #117, j). Booklets are not filtered by `kidPic` for their own pages: their pictures belong to sentences, not to
   topic words. Own pictures for such words: #75.
+- **The picture tasks before a booklet** (#245, with #242–#244 and #246, decided by Philipp, 9 Dec 2026): before a booklet
+  each line was asked as “read the line, tap its picture” with the wrong pictures from the same booklet. A booklet's pages
+  are about the same things, so a wrong picture usually also showed a word of the line (*kom ni e ot* with 🏠), and a line
+  with a symbol (*baba ber* ❤️) was offered beside 👨🍼. Now (`bookPicks()` in app_write.js, computed, not hand-picked):
+  a line is asked only if its picture is the picture of a word (`KIND.w`, also a decoration picture `~`: *kuon* 🍚) whose
+  Dholuo stands in the line (whole words in a row, `bkWords()`/`bkHas()`; skin tone and FE0F ignored), or the page has its
+  own picture `pics/own/<page id>.svg` (`OWN`). The other lines are only read in the booklet (today 103 of 134 lines keep
+  a task; the list of the others goes to the illustrator, #75). The wrong pictures are clear pictures (`kidPic`, not `pl`,
+  `cvc`, `tr`) of words that are neither the picture of a page of the booklet, nor a word whose Dholuo stands in one of its
+  lines, nor a look-alike of such a word (`only`: never filled up from the booklet or other sentences); `options()` keeps
+  its rules (no two the same, no look-alikes), 3 pictures. A booklet whose lines all lose their task starts with the booklet
+  (none today). b25 shows the buffalo as 🦬 on every page and its tile (🐃 is `nokid`, #117); its first two lines then
+  have no task, since the word *jowi* has 🐃. Picture tasks outside the booklets are unchanged.
 - **Look-alike pictures never in the same task** (issue #116). At card size 🧑🏿 head, 👨🏿 man, 👦🏿 boy, 🧔🏿 beard … are
   one head with shoulders. The groups are data: `PIC_LOOKALIKE` at the end of `data_words.js` (one line per group, item
   ids; a new word or a changed picture only needs an id there; the name `LOOKALIKE` is the look-alike *letters*).
