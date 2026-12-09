@@ -290,6 +290,10 @@ MD/                  Philipp's private notes, git-ignored
   `inbox/`/`unreviewed/`. Everything else goes to `review/queue.json` (+ polished audio in `review/audio/`), published
   with the site; the SW never caches `/review/`. Change ids `c` = sha1(kind|key|device|ts|value)[:12], so re-sends dedupe.
   Newest accepted version wins; pending suggestions older than or equal to the live one are dropped as superseded.
+  Dholuo that arrives (`luo` of an edit or a new word, the `v` of a `fix`) has ’ ‘ ʼ ` ´ turned into `'` (`APOS`,
+  `luo_txt()`, #231: an older app or a backup file may still hold them; the app does the same with #226, `apos()`), so `LG()`
+  reads ng', and texts that differ only in the kind of apostrophe count as the same text. Notes, English, names and the
+  admin's comment stay as typed; `c` is made from the text as sent. A test compares `APOS` with the app's `apos()` (a strict `xfail` until #226 is on `main`).
   **The app's stamps only count up** (#151, `stamp()` in app_core.js: `max(Date.now(), S.lastStamp + 1, S.lastSend + 1, S.lastFile + 1)`):
   `ts` of recordings, `at` of corrections, new words, notes and review answers, and the `now` of a send or file
   (→ `S.lastSend` / `S.lastFile`). So a wrong device clock (empty battery: 2010, or a year ahead) never hides unsent work or makes a
