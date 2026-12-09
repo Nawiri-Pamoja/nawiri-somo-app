@@ -19,7 +19,9 @@ ONE = """async ([s, cmp]) => { const it = I(s) || KIND.w.find(x => luoOf(x) === 
   return Object.assign((0, eval)('(' + cmp + ')')(), {it: it.id, want: luoOf(it)}); }"""
 EN = "() => { ctx = {av: '🦁'}; mkP('en', 'B'); }"
 # every word any letter lesson can ask as a first reading (generated as in test_read_first.py)
-FIRST = """() => { const s = new Set(); PATH.filter(u => u.kind === 'LT').forEach(u => { for (let k = 0; k < 8; k++) letterSession(u).forEach(e => { if (e.first) s.add(e.it.id); }); }); return [...s].map(id => [id, luoOf(I(id))]); }"""
+# (A lesson draws 4 of its words by chance. 8 lessons per letter missed a few words each time: marateng' in about one
+#  run of ten, and then the test failed. 150 lessons per letter give every word, each time: 176, about 5 s.)
+FIRST = """() => { const s = new Set(); PATH.filter(u => u.kind === 'LT').forEach(u => { for (let k = 0; k < 150; k++) letterSession(u).forEach(e => { if (e.first) s.add(e.it.id); }); }); return [...s].map(id => [id, luoOf(I(id))]); }"""
 CLAY = "() => { const e = document.createElement('i'); e.style.color = 'var(--clay)'; document.body.appendChild(e); const c = getComputedStyle(e).color; e.remove(); return c; }"
 
 
@@ -46,7 +48,7 @@ def test_a_short_word_is_big_and_on_one_line(browser, app_url, w):
 def test_every_first_reading_fits_one_line_at_320(browser, app_url):
     c, pg = phone(browser, app_url, 320, 568)
     words = pg.evaluate(FIRST)
-    assert len(words) > 100 and {"marateng'", 'nyithindo', 'pilipili'} <= {w for _, w in words}, len(words)
+    assert len(words) > 170 and {"marateng'", 'nyithindo', 'pilipili'} <= {w for _, w in words}, len(words)
     bad, sizes = [], []
     for i, s in words:                                                              # the item the lesson asks, by its id
         r = pg.evaluate(ONE, [i, TEXT])
