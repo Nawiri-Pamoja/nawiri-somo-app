@@ -203,6 +203,12 @@ MD/                  Philipp's private notes, git-ignored
   window, and a child who scrolls back to try again keeps the page). `eintro` gives its two boards 44 % instead of 30 %. Only the size
   of the board changes (`maxW`, `maxH` for `writer()`); `check()` and its tolerances in model units are the same. From
   700 px on nothing changes; the size is set when the screen is drawn (a rotation while it is open is not followed).
+  **No whole name to trace in the capital-letter lessons** (#182, decided by Philipp, 7 Dec 2026, from #143 A5): each
+  `CAP` lesson had one screen to trace an example name with dots (“Achieng'”). The board is scaled to the width of the
+  name, so at 360 px a small letter was 4.6 mm high and the board forgave 1.4 mm: 94 % of the tries of a careful finger
+  were not accepted. `capSession()` leaves the screen out, nothing takes its place (each capital guided and with dots,
+  its small letter, “which name begins with …” and the two pairs written freely stay). It comes back when the board for
+  words and names is bigger (after the trip; see also #81). `tests/test_capital_lessons.py`.
   ↺ starts the whole letter again; 👀 shows the whole letter on a clean board; after 3 misses
   ▶ appears, so nobody gets stuck – and, while tracing, also after 3 pen-downs after which nothing happened (no stroke
   counted, no ✗; `st.idle`, #180): an accepted stroke sets that count back to 0, a ✗ does not; no new symbol, no sound.
