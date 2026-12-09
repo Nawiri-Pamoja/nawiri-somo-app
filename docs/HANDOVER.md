@@ -581,6 +581,17 @@ MD/                  Philipp's private notes, git-ignored
   The pause runs once per opening of the path (`ctx.hs`): the screen is drawn again 0.8 s after the app starts (it opens
   the path of an only profile by itself) and when another copy of the app saved, and such a redraw neither puts the page
   back to the top nor starts a new pause; the node is looked up when the pause ends.
+  **Back from a lesson to its own stage** (#247, specified by the coordination, 9 Dec 2026, from Philipp's own test): the
+  path opened at the frontier after every lesson, so a child repeating an earlier lesson, or a helper with “All lessons
+  open”, landed in another stage. Now a lesson opened from the path (`startSession(u, q, path)`: a node, ▶ and ↻ of the
+  result screen, a dialogue or story opened from the path) remembers when it starts whether it is the child's next lesson
+  (`ses.back = pathAt(u)`: `null` for the frontier, else `{stage, at}`). ✕ (`quitSession()`), the back key in the lesson
+  and on the result screen, the result screen's path pill and its ▶ where there is no next lesson to open (`toPath()`),
+  and the ✕ of a dialogue or story from the path (`dlgBack()`) open the path with `{stage, at}`: that stage, and the
+  lesson's node (`#atnode`) scrolled to the middle at once, once per opening (`ctx.atd`; no #218 pause). The next lesson
+  comes back without a stage as before: after finishing, the path shows the new next lesson, also in a new stage (decided
+  by the coordination: the child sees what it has just opened). Unchanged: the review 🔁, the reading check, dialogues and
+  stories from “Play”'s lists, ▶ on the result screen opening the next lesson, the stage tiles and the bottom bar's path tab.
 - **Profile animals** (issue #35). 24 emoji animals (`AVS`, all familiar in Boro); a new child picks one no one has.
   When all 24 are taken, the “+” screen shows every animal again with a coloured ring (`freeAvs()`): the profile gets
   `p.ring` (1, 2, …; colours `RINGS` from `design/tokens.json`, repeating after 4), drawn by `avH(p)` wherever the animal

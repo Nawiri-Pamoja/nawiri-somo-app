@@ -13,6 +13,7 @@ function backTarget() {
     case 'who': return null;
     case 'home': case 'newp': return () => go('who');
     case 'ses': return quitSession;
+    case 'res': return toPath;                         // after a lesson: as the result screen's way to the path (#247)
     case 'outbox': return ctx.lesson && ses ? () => go('ses') : () => go('helper');
     case 'recorder': if (ctx.sc === 'plan' && ctx.blk != null) return () => go('recorder', {lang: 'luo', sc: 'plan'});   // inside a block: back to the plan (#136)
     // fall through
@@ -22,7 +23,7 @@ function backTarget() {
     case 'gate': case 'helper': case 'learners': case 'legend': return adultLeave;   // back to where ⚙ was tapped; ends helper mode (within the Helpers page it stays on)
     case 'dict': return ctx.from === 'helper' ? () => go('helper') : () => go(P() ? 'home' : 'who');
     case 'list': case 'memory': return () => go('games');
-    case 'dlg': case 'story': return ctx.k ? () => go('list', {k: ctx.k}) : () => go('home');
+    case 'dlg': case 'story': return dlgBack;
     default: return () => go(P() ? 'home' : 'who');
   }
 }

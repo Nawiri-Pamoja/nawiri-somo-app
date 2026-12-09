@@ -139,14 +139,16 @@ VIEWS.home = app => {
     ${st.id === 'B' ? litRow(p) : ''}
     <div class="path">${units.map((u, n) => { const open = u.idx < 0 || unlocked(p, u), s = p.stars[u.id] || 0, now = u.idx === fr;
       const ok = u.idx < 0 ? s > 0 : passed(p, u);
-      return `<button class="node z${n % 4} ${open ? '' : 'lock'} ${ok ? 'done' : s ? 'again' : ''} ${now ? 'now' : ''}" ${open ? `onclick="openUnit('${u.id}')"` : 'disabled'} ${now ? 'id="nownode"' : ''}>
+      return `<button class="node z${n % 4} ${open ? '' : 'lock'} ${ok ? 'done' : s ? 'again' : ''} ${now ? 'now' : ''}" ${open ? `onclick="openUnit('${u.id}')"` : 'disabled'} ${u.id === ctx.at ? 'id="atnode"' : now ? 'id="nownode"' : ''}>
         <span class="ne ${/^[A-Za-z'0-9]+$/.test(u.e) ? 'txt' : ''}">${open ? esc(u.e) : '🔒'}</span><span class="nl">${TT(u.en, u.luo)}</span><span class="ns">${'⭐'.repeat(s)}${'☆'.repeat(3 - s)}</span></button>`; }).join('')}</div>`;
   const n = $('nownode'); if (n && !ctx.stage) homeScroll(n);
+  /* back from a lesson that was not the next one (#247): its node in view at once (no #218 pause); once per opening, a redraw keeps the page */
+  if ($('atnode') && !ctx.atd) { ctx.atd = 1; setTimeout(() => { const a = $('atnode'); if (a && view === 'home') a.scrollIntoView({block: 'center'}); }); }
 };
 function openUnit(id, k) {          // k: opened from the list of dialogues/stories in "Play" (✕ goes back there)
   const u = id === 'H_own' ? ownUnit() : PATH.find(x => x.id === id); if (!u) return;
   if (u.kind === 'D') return go('dlg', {u, n: 1, k}); if (u.kind === 'ST') return go('story', {u, tr: false, k});
-  startSession(u, sessionFor(u));
+  startSession(u, sessionFor(u), !k);
 }
 function startReview() { const p = P(), q = reviewSession(p); startSession({id: null, en: 'Review'}, q); }
 /* Result screen. Not passed yet (B/B2, `again`, #163): ↻ pulses, below it the path pill – no ✕ (a big ✕ under the stars
@@ -157,14 +159,14 @@ VIEWS.res = app => {
   const r = ses.res, p = P(), pl = plantOf(p.seeds), u = ses.u && ses.u.id && PATH.find(x => x.id === ses.u.id), again = u && gated(u) && !passed(p, u);
   const redo = `${ses.u && ses.u.id ? `openUnit('${ses.u.id}')` : 'startReview()'}`;
   const nx = u && !again && PATH[u.idx + 1], more = nx && unlocked(p, nx);      // ▶ = go on: the next lesson, as in every exercise
-  const two = r.firstBook && r.goal, pill = `<button class="topath" onclick="go('home')"><span>${icon('path', '🛤️')}</span>${TT('Path', 'Yo')}</button>`;
+  const two = r.firstBook && r.goal, pill = `<button class="topath" onclick="toPath()"><span>${icon('path', '🛤️')}</span>${TT('Path', 'Yo')}</button>`;
   const sun = r.goal ? '<div class="sungoal"><span class="sun">☀️</span><span>🎉 3/3</span></div>' : '';
   app.innerHTML = `<div class="card res${two ? ' two' : ''}">${r.firstBook ? '<div class="bookgoal" role="img" aria-label="Your first little book!"><span class="bk">📖</span><span>🎉</span></div>' : ''}${two ? sun : ''}<div class="stars">${'⭐'.repeat(r.stars)}<span class="off">${'⭐'.repeat(3 - r.stars)}</span></div>
     ${two ? '' : sun}
     <div class="tt">${again ? 'Tem kendo! ' + tone('💪') : dir() === 'en' ? 'Ber ahinya!' : 'Well done!'}</div>${again ? '<div class="nt">Once more – you are getting it!</div>' : ''}<div class="gain">+${r.gain} 🌱${r.kept ? ` <span class="kept" onclick="tip('kept')">💧 +${r.kept} 🌱</span>` : ''}</div>
     <div class="seeds"><span class="plant">${pl[1]}</span> <span class="nt">${p.seeds} 🌱</span></div></div>
     ${again ? `<div class="row2"><button class="go pulse" onclick="${redo}">${icon('again', '↻')}</button></div>${pill}`
-      : `<div class="row2 rbtn"><button class="go alt" onclick="${redo}">${icon('again', '↻')}</button><button class="go" onclick="${more ? `openUnit('${nx.id}')` : "go('home')"}">${icon('next', '▶')}</button></div>
+      : `<div class="row2 rbtn"><button class="go alt" onclick="${redo}">${icon('again', '↻')}</button><button class="go" onclick="${more ? `openUnit('${nx.id}')` : 'toPath()'}">${icon('next', '▶')}</button></div>
         ${more ? pill : ''}`}`;
   /* one spoken line once per result, in the home language (dir 'en': only the Dholuo recording; none → silent; a tap
      stops it): the first booklet (#162) its own line, not passed yet “try once more”, otherwise “well done” (#29) */
@@ -172,18 +174,19 @@ VIEWS.res = app => {
 };
 
 /* ---------- dialogue + story ---------- */
-const xBack = () => `<button class="x xtop" onclick="${ctx.k ? `go('list',{k:'${ctx.k}'})` : "go('home')"}" aria-label="Back">✕</button>`;     // as in lessons
+const xBack = () => `<button class="x xtop" onclick="dlgBack()" aria-label="Back">✕</button>`;     // as in lessons
+function dlgBack() { if (ctx.k) return go('list', {k: ctx.k}); const b = pathAt(ctx.u); go('home', b || undefined); }   // from the path: as a lesson's ✕ (#247)
 VIEWS.dlg = app => {
   const u = ctx.u, its = u.ids.map(I), n = Math.min(ctx.n, its.length);
   app.innerHTML = `${xBack()}<h2>${emo(u.e)} ${TT(u.en, u.luo)}</h2><div class="chat">${its.slice(0, n).map(it => `<div class="b ${it.who === 'a' ? 'app' : 'me'}" onclick="sayT(I('${it.id}'))"><div class="bt"><span class="tt2">${esc(tText(it))}</span><span class="nt2">${esc(nText(it))}</span></div><span>🔊</span></div>`).join('')}</div>
-    ${n < its.length ? nextBtn('ctx.n++;render()') : nextBtn(`startSession(ctx.u,sessionFor(ctx.u))`, '✓ ▶')}`;
+    ${n < its.length ? nextBtn('ctx.n++;render()') : nextBtn(`startSession(ctx.u,sessionFor(ctx.u),!ctx.k)`, '✓ ▶')}`;
   sayT(its[n - 1]); window.scrollTo(0, document.body.scrollHeight);
 };
 VIEWS.story = app => {
   const u = ctx.u, its = u.ids.map(I);
   app.innerHTML = `${xBack()}<h2>${emo(u.e)} ${TT(u.en, u.luo)}</h2><div class="chips"><button class="chip ${ctx.tr ? 'on' : ''}" onclick="ctx.tr=!ctx.tr;render()">👁 ${dir() === 'en' ? 'Dholuo' : 'English'}</button></div>
     <div class="story">${its.map(it => `<button onclick="sayT(I('${it.id}'))"><span class="tt2">${esc(tText(it))}</span>${ctx.tr ? `<span class="nt2">${esc(nText(it))}</span>` : ''}</button>`).join('')}</div>
-    ${nextBtn(`startSession(ctx.u,sessionFor(ctx.u))`, '❓ ▶')}`;
+    ${nextBtn(`startSession(ctx.u,sessionFor(ctx.u),!ctx.k)`, '❓ ▶')}`;
 };
 
 /* ---------- games ----------

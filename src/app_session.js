@@ -124,12 +124,18 @@ function reviewSession(p) {
 
 /* ---------- runner ---------- */
 let ses = null;
-function startSession(u, q) {
+function startSession(u, q, path) {      // path: a lesson opened from the path (#247)
   /* a choice task left with no other choice (look-alikes left out, #116) is left out: never a bad picture */
   for (let i = q.length - 1; i >= 0; i--) if (q[i].t === 'pick' && pickSt(q[i]).opts.length < 2) q.splice(i, 1);
   stopSound(); if (!q.length) { toast('Nothing to practise here yet'); return; }
-  ses = {u, q, i: 0, right: 0, graded: 0, miss: {}, seen: {}, kept: 0, fast: 0, ins: {}}; go('ses');
+  /* back to the path (#247): a lesson of the path that was not the child's next lesson (frontier) when it started comes
+     back to its own stage with its node in view; the next lesson, the review, the reading check, Play's lists as before */
+  ses = {u, q, i: 0, right: 0, graded: 0, miss: {}, seen: {}, kept: 0, fast: 0, ins: {}, back: path ? pathAt(u) : null}; go('ses');
 }
+const pathAt = u => u && u.stage && P() && u.idx !== frontier(P()) ? {stage: u.stage, at: u.id} : null;
+/* the path after a lesson (✕, the ways to the path on the result screen, the back key; #247) */
+const pathCtx = () => ses && ses.back ? {stage: ses.back.stage, at: ses.back.at} : undefined;
+function toPath() { go('home', pathCtx()); }
 function exDone(ok, graded) {
   const ex = ses.q[ses.i]; clearTimeout(ses.timer);
   if (ex.it) ses.seen[ex.it.id] = ex.it;
@@ -156,7 +162,7 @@ function finishSession() {
   touchDay(p); save(); keepStorage();      // ask the browser to keep the storage (#154, no prompt)
   ses.res = {stars, gain, kept, first: !old, goal: p.today === 3, firstBook}; beep(true); go('res');
 }
-function quitSession() { stopSound(); cancelSayRec(); ses = null; go('home'); }
+function quitSession() { stopSound(); cancelSayRec(); const c = pathCtx(); ses = null; go('home', c); }
 
 const HINT = {book: '📖', part: '⏱️', meet: '👀 👂', pick: '👆', arr: '🧩', match: '🔗', say: '🎙️', lintro: '🔤 👂', eintro: '🔤 👂', write: '✍️', type: '⌨️', q: '❓', ch: '👆', find: '🔍', blend: '🔗', kb: '⌨️', tf: '✅ ❌'};
 /* a wrong tap on a choice very soon after the options appeared looks like guessing (no 💧 bonus then, never a penalty);
