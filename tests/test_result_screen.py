@@ -14,12 +14,15 @@ FIN = """([id, right, goal, kept])=>{ if(goal){const p=P(); p.last=dayN(); p.tod
   ses={u, q:[], i:0, right, graded:10, miss:{}, seen:{}, kept:kept||0, fast:0, ins:{}}; finishSession(); return ses.res}"""
 STATES = {'plain': ['LES', 10, 0, 0], 'book': ['B_bk_b01', 10, 0, 0], 'sun': ['LES', 10, 1, 0],
           'both': ['B_bk_b01', 10, 1, 3], 'again': ['LES', 5, 0, 0]}
+# what a control shows: its text, with an icon (#58: `icon()` shows a file of design/icons/ui/ instead of the emoji) the
+# emoji the icon stands for, which is the icon's aria-label. So the tests name ↻ ▶ ✕ whether or not there is a file.
+SIGN = "e=>{const c=e.cloneNode(true);c.querySelectorAll('.ico').forEach(i=>i.replaceWith(i.getAttribute('aria-label')));return c.textContent.trim()}"
 BOX = """()=>[...document.querySelectorAll('#app .row2 .go')].map(e=>{const r=e.getBoundingClientRect();
-  return {t:e.textContent, top:r.top, bottom:r.bottom, left:r.left, right:r.right}})"""
+  return {t:(%s)(e), top:r.top, bottom:r.bottom, left:r.left, right:r.right}})""" % SIGN
 
 
 def buttons(page):
-    return page.evaluate("()=>[...document.querySelectorAll('#app button')].map(b=>b.textContent.trim())")
+    return page.evaluate("()=>[...document.querySelectorAll('#app button')].map(%s)" % SIGN)
 
 
 def test_not_passed_yet_has_no_x_but_the_path_pill(page):
@@ -30,9 +33,9 @@ def test_not_passed_yet_has_no_x_but_the_path_pill(page):
     assert not any('✕' in b for b in buttons(page)), buttons(page)
     assert '✕' not in page.inner_text('#app')
     go = page.locator('#app .row2 .go')
-    assert go.count() == 1 and go.inner_text() == '↻' and 'pulse' in go.get_attribute('class') and 'alt' not in go.get_attribute('class')
+    assert go.count() == 1 and go.evaluate(SIGN) == '↻' and 'pulse' in go.get_attribute('class') and 'alt' not in go.get_attribute('class')
     pill = page.locator('#app .topath')
-    assert pill.count() == 1 and '🛤️' in pill.inner_text() and 'Yo' in pill.inner_text() and 'Path' in pill.inner_text()
+    assert pill.count() == 1 and '🛤️' in pill.evaluate(SIGN) and 'Yo' in pill.inner_text() and 'Path' in pill.inner_text()
     # the pill sits under ↻
     assert page.evaluate("()=>document.querySelector('#app .topath').getBoundingClientRect().top >= document.querySelector('#app .row2 .go').getBoundingClientRect().bottom")
     # stars, text and seeds as before
