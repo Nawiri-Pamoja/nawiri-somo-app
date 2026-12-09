@@ -543,7 +543,7 @@ MD/                  Philipp's private notes, git-ignored
   A Dholuo letter tile or key says the letter's sound (`lsound()`), a syllable tile its syllable (`tapSound()`); the tap that
   completes the word says the word (right) or only beeps (wrong). English tiles, sentence tiles and the English letter
   lessons' “find the letter” (`lang: 'en'`) stay silent. “Find the letter”: after the beep the tapped letter's sound, right or wrong.
-  The keyboard (`kb`) says the word once when it opens (`st.said`). True/false reads a Dholuo sentence after the answer too.
+  The keyboard (`kb`) says the word once when it opens (`ses.fresh`, #208 below). True/false reads a Dholuo sentence after the answer too.
   Hear and tap the picture (`a>p`), learner of English, wrong: the Dholuo word, then the English (`sayBoth()`), as on `meet`.
   **A screen speaks by itself once, on arrival** (#208, from Philipp's own test, 8 Dec 2026): `sesView()` sets `ses.fresh`
   only on the first drawing of a task, and every exercise that speaks when drawn (`meet`, `pick`, `arr`, `say`, `type`,
