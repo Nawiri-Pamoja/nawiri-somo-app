@@ -590,7 +590,12 @@ MD/                  Philipp's private notes, git-ignored
   and the ✕ of a dialogue or story from the path (`dlgBack()`) open the path with `{stage, at}`: that stage, and the
   lesson's node (`#atnode`) scrolled to the middle at once, once per opening (`ctx.atd`; no #218 pause). The next lesson
   comes back without a stage as before: after finishing, the path shows the new next lesson, also in a new stage (decided
-  by the coordination: the child sees what it has just opened). Unchanged: the review 🔁, the reading check, dialogues and
+  by the coordination: the child sees what it has just opened). The same holds when the lesson was not the frontier at
+  its start but its finish moves the next lesson into another stage than its own (`finishSession()` compares the
+  frontier's stage before and after and sets `ses.back = null`, `ses.opened`; found by the review: from stage C on the
+  lesson after the frontier is open too, so the last lesson of a stage can be finished first), and for ↻ on that result
+  screen (`startSession()` hands `opened` on while the view is the result screen: ✕ in the repeated lesson, or its
+  result, still show the new stage). Opened from the path again later, that lesson comes back to its own stage. Unchanged: the review 🔁, the reading check, dialogues and
   stories from “Play”'s lists, ▶ on the result screen opening the next lesson, the stage tiles and the bottom bar's path tab.
 - **Profile animals** (issue #35). 24 emoji animals (`AVS`, all familiar in Boro); a new child picks one no one has.
   When all 24 are taken, the “+” screen shows every animal again with a coloured ring (`freeAvs()`): the profile gets

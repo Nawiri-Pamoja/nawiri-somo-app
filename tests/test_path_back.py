@@ -118,6 +118,66 @@ def test_the_next_lesson_comes_back_as_before(browser, app_url, w, h):
         c.close()
 
 
+@pytest.mark.parametrize('w,h', [(360, 740), (360, 560)])
+def test_a_lesson_that_opens_the_next_stage_shows_the_new_stage(browser, app_url, w, h):
+    """Found by the review of #247: the last lesson of a stage that was not the frontier when it started (from stage C
+       on the lesson after the frontier is open too), and ↻ on the result screen that opened the stage."""
+    c, page = open_page(browser, app_url, viewport={'width': w, 'height': h})
+    try:
+        # the last lesson of C is finished while the one before it is still open
+        make(page, 'D')
+        last = page.evaluate("PATH[firstIdx('D')-1]")
+        page.evaluate("()=>{const p=P(),f=firstIdx('D');delete p.stars[PATH[f-1].id];delete p.stars[PATH[f-2].id];save();go('home')}")
+        assert page.evaluate("PATH[frontier(P())].idx") == last['idx'] - 1 and page.evaluate(ON) == 'C'
+        assert page.evaluate("i=>unlocked(P(),PATH[i])", last['idx'])
+        open_from_path(page, last['id'])
+        assert page.evaluate("ses.back.stage") == 'C'                  # not the next lesson when it starts
+        page.evaluate("finishSession()"); page.wait_for_timeout(100)
+        assert page.evaluate("PATH[frontier(P())].idx") == last['idx'] + 1
+        page.click('.topath')
+        at_frontier(page)
+        assert page.evaluate(ON) == 'D'
+        # the same finish, then the back key on the result screen
+        page.evaluate("()=>{const p=P(),f=firstIdx('D');delete p.stars[PATH[f-1].id];save();go('home')}")
+        open_from_path(page, last['id'])
+        page.evaluate("finishSession()"); page.wait_for_timeout(100)
+        page.go_back()
+        at_frontier(page)
+        assert page.evaluate(ON) == 'D'
+        # the last lesson of C as the next lesson, ↻ on its result screen, then ✕ in the repeated lesson
+        make(page, 'D')
+        page.evaluate("()=>{const p=P();delete p.stars[PATH[firstIdx('D')-1].id];save();go('home')}")
+        page.click('#nownode'); page.wait_for_timeout(150)
+        assert page.evaluate("ses.u.id") == last['id']
+        page.evaluate("finishSession()"); page.wait_for_timeout(100)
+        page.click('.rbtn .go.alt'); page.wait_for_timeout(150)
+        assert page.evaluate("[view, ses.u.id]") == ['ses', last['id']]
+        page.click('.sxtop .x')
+        at_frontier(page)
+        assert page.evaluate(ON) == 'D'
+        # ↻ twice, finished again, the pill
+        page.evaluate("()=>{const p=P();delete p.stars[PATH[firstIdx('D')-1].id];save();go('home')}")
+        page.click('#nownode'); page.wait_for_timeout(150)
+        page.evaluate("finishSession()"); page.wait_for_timeout(100)
+        for _ in range(2):
+            page.click('.rbtn .go.alt'); page.wait_for_timeout(150)
+            page.evaluate("finishSession()"); page.wait_for_timeout(100)
+        page.click('.topath')
+        at_frontier(page)
+        assert page.evaluate(ON) == 'D'
+        # opened from the path again later, it is an earlier lesson like any other: its own stage
+        open_from_path(page, last['id'])
+        page.click('.sxtop .x')
+        at_lesson(page, 'C', last['id'])
+        open_from_path(page, last['id'])
+        page.evaluate("finishSession()"); page.wait_for_timeout(100)
+        page.click('.topath')
+        at_lesson(page, 'C', last['id'])
+        assert page.errors == [], page.errors
+    finally:
+        c.close()
+
+
 @pytest.mark.parametrize('w,h', SIZES)
 def test_all_lessons_open_a_lesson_of_stage_g(browser, app_url, w, h):
     c, page = open_page(browser, app_url, viewport={'width': w, 'height': h})
