@@ -218,6 +218,12 @@ MD/                  Philipp's private notes, git-ignored
   letters go back above one after the other as the window gets higher, the wide ones first (`m`, `w` from about 845 px,
   `a` from about 970 px, all 21 at 1,200 px); at such a step a letter is under 1 mm smaller than just below it.
   `.lside` is not bound to a height, so the CSS is the same.
+  **No whole name to trace in the capital-letter lessons** (#182, decided by Philipp, 7 Dec 2026, from #143 A5): each
+  `CAP` lesson had one screen to trace an example name with dots (“Achieng'”). The board is scaled to the width of the
+  name, so at 360 px a small letter was 4.6 mm high and the board forgave 1.4 mm: for the reviews' model of a careful
+  finger 94 % of the names were not accepted at the first try. `capSession()` leaves the screen out, nothing takes its place (each capital guided and with dots,
+  its small letter, “which name begins with …” and the two pairs written freely stay). It comes back when the board for
+  words and names is bigger (after the trip; see also #81). `tests/test_capital_lessons.py`.
   ↺ starts the whole letter again; 👀 shows the whole letter on a clean board; after 3 misses
   ▶ appears, so nobody gets stuck – and, while tracing, also after 3 pen-downs after which nothing happened (no stroke
   counted, no ✗; `st.idle`, #180): an accepted stroke sets that count back to 0, a ✗ does not; no new symbol, no sound.
