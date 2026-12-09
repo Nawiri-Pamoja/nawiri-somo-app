@@ -114,7 +114,7 @@ MD/                  Philipp's private notes, git-ignored
   pictures in one card (plurals 🐄🐄) stay on one line at every height (`:has(.emo+.emo)`, at most 64 px; at 360 px they
   took two lines and the card grew by 73 px). Where it still cannot fit (today: a word with its picture, phrases and
   sentences in both directions, `t>n` and `n>t`, stage C on, at 560 and 568 px, a few at 616), a wrong tap brings ▶
-  into view (`goInView()`, app_session.js, also used by `introDone()`); a right tap never scrolls, and the next task
+  into view (`goInView()`, app_session.js, also used by `introDone()` and, #212, the ways out of the introduction's board); a right tap never scrolls, and the next task
   opens at the top of the page again (`sesView()`). The one-line plural card needs `:has()` (Chrome 105+; older: two
   lines and the scroll). From 700 px on nothing changes.
   **The booklet page** (`EX.book`, #211, decided by the coordination, 8 Dec 2026): its ▶ (`.go.bk`) is `position: sticky`
@@ -196,7 +196,11 @@ MD/                  Philipp's private notes, git-ignored
   56 px) on the right (`.lside`, a grid; the right column at least 118 px); with “quick edit” the ✎ stands in that
   column. A digraph takes the arrangement that gives the bigger letter: beside the buttons on a wide window, on a narrow
   one the board above with 44 % of the height like the normal board – the page is then higher than the window, so the
-  finished tracing brings ▶ into view (`introDone()`). `eintro` gives its two boards 44 % instead of 30 %. Only the size
+  finished tracing brings ▶ into view (`introDone()`). A child who cannot finish gets it too (#212, approved by Philipp,
+  8 Dec 2026): the board's ways out (three misses, three strokes without effect, the second replay after taps – on the
+  introduction `showNext()` has no `.wnext` to show) bring ▶ into view with the same scrolling, without the pulse (it
+  stays the sign of a finished tracing) and once per board (`st.out`: after it the upper part of the board is above the
+  window, and a child who scrolls back to try again keeps the page). `eintro` gives its two boards 44 % instead of 30 %. Only the size
   of the board changes (`maxW`, `maxH` for `writer()`); `check()` and its tolerances in model units are the same. From
   700 px on nothing changes; the size is set when the screen is drawn (a rotation while it is open is not followed).
   ↺ starts the whole letter again; 👀 shows the whole letter on a clean board; after 3 misses

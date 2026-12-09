@@ -4,10 +4,14 @@ Before, the board got 30 % of the window height: the letter to trace was 7–8 m
 not counted, and ▶ was below the window. Now the board stands on the left, as tall as the window allows, and the key
 word and the syllables on the right; a digraph on a narrow window keeps the board above with 44 % of the height, and
 the finished tracing brings ▶ into view. From 700 px on nothing changes.
+#212: a child who cannot finish got nothing there: the board's three ways out (three misses, three strokes without effect,
+the second replay after taps) show the ▶ of a writing screen, which the introduction does not have. Now they bring the
+introduction's ▶ into view too, once and without the pulse.
 1 mm = 6.3 CSS px (Android: 160 px per inch). All inputs are fixed (no random numbers)."""
 import pytest
 from conftest import open_page
 from test_writing_check import fine
+from test_writing_touch import part
 
 LOW = [(360, 560), (360, 640), (320, 568), (1024, 552)]
 HIGH = [(360, 740), (412, 860)]
@@ -28,7 +32,7 @@ window.__liInfo = async (l, quick) => {
   return {l, sc, mm: 50 * sc / 6.3, lw: hwLayout(l.replace('abc_', '')).w + 32, cv: __liRect(cv), css: [parseFloat(cv.style.width), parseFloat(cv.style.height)],
     card: __liRect(q('.card')), go: __liRect(q('.go')), kw: __liRect(kw), word: __liRect(kw.querySelector('.hand')), text: kw.querySelector('.hand').textContent, font: parseFloat(getComputedStyle(kw.querySelector('.hand')).fontSize), side: q('.card').classList.contains('lside'),
     kwFit: kw.scrollWidth <= kw.clientWidth && kw.scrollHeight <= kw.clientHeight, pen: pen && __liRect(pen),
-    btn: [...document.querySelectorAll('#exb button')].map(__liRect), W: window.innerWidth, H: window.innerHeight, docW: document.documentElement.scrollWidth, strokes: cv._strokes};
+    btn: [...document.querySelectorAll('#exb button')].map(__liRect), o: cv._map(0, 0), W: window.innerWidth, H: window.innerHeight, docW: document.documentElement.scrollWidth, strokes: cv._strokes};
 };
 window.__liDraw = (cv, pts) => { const r = cv.getBoundingClientRect();
   const ev = (type, p) => { const [x, y] = cv._map(p[0], p[1]);
@@ -38,6 +42,23 @@ window.__liDraw = (cv, pts) => { const r = cv.getBoundingClientRect();
 window.__liTrace = async (l, strokes) => { const cv = await __liOpen(l);
   for (const s of strokes) { __liDraw(cv, s); if (cur().wst.st.ok) break; }
   const st = cur().wst.st; return {ok: st.ok, miss: st.miss, cur: st.cur}; };
+// #212: every scrolling the app asks for is counted (▶ comes into view with window.scrollBy), and every scrolling that
+// has ended (`scrollend`; a browser without it: -1, then only the place of ▶ says that it is over)
+window.__liScrolls = 0; { const by = window.scrollBy; window.scrollBy = function () { __liScrolls++; return by.apply(window, arguments); }; }
+window.__liEnds = 0; document.addEventListener('scrollend', () => __liEnds++);
+// the events of a scrolling that is over (the page put to the top) are sent with the next pictures: let them pass
+window.__liFrames = async () => { for (let k = 0; k < 3; k++) await new Promise(requestAnimationFrame); };
+window.__liTop = async () => { window.scrollTo(0, 0); await __liFrames(); return window.scrollY; };
+window.__liCv = () => [...document.querySelectorAll('#exb .wcv')].pop();
+window.__liIdle = cv => new Promise(done => { const f = () => cv._replay() ? requestAnimationFrame(f) : done(); f(); });   // a replay has ended
+window.__liState = () => { const st = cur().wst.st, b = document.querySelector('#exb .go');
+  return {ok: st.ok, miss: st.miss, cur: st.cur, idle: st.idle || 0, reps: st.reps || 0, replay: __liCv()._replay(), go: __liRect(b), pulse: b.classList.contains('pulse'),
+    scrolls: __liScrolls, ends: 'onscrollend' in window ? __liEnds : -1, y: window.scrollY, H: window.innerHeight, W: window.innerWidth, t: cur().t, at: ses.i}; };
+// pen-downs on the board that is open, one after the other; `wait`: the replay that runs ends before each of them
+window.__liMore = async (strokes, wait) => { const cv = __liCv(); await __liFrames(); __liEnds = 0;
+  for (const s of strokes) { if (wait) await __liIdle(cv); __liDraw(cv, s); }
+  return __liState(); };
+window.__liPlay = async (l, strokes, wait) => { await __liOpen(l); __liScrolls = 0; return __liMore(strokes, wait); };
 true
 """
 
@@ -105,6 +126,77 @@ def test_a_finished_digraph_brings_next_into_view(phone):   # on a wide window �
         low.wait_for_function("""() => { const b = document.querySelector('#exb .go'), r = b.getBoundingClientRect();
           return b.classList.contains('pulse') && r.top >= 0 && r.bottom <= innerHeight - 13 && cur().t === 'lintro'; }""", timeout=5000)
 
+# ================= #212: a child who cannot finish gets ▶ into view too =================
+def edges(i):
+    """the board's edges in model units: left, top, width, height"""
+    return -i['o'][0] / i['sc'], -i['o'][1] / i['sc'], i['css'][0] / i['sc'], i['css'][1] / i['sc']
+def miss_line(i):
+    """a line across the board, 1 mm inside its lower edge (its upper edge where the first stroke goes below the base line): a ✗"""
+    x0, y0, w, h = edges(i); mm = PX_MM / i['sc']
+    y = y0 + h - mm if max(p[1] for p in i['strokes'][0]) <= 110 else y0 + mm
+    return fine([[[x0 + mm, y], [x0 + w - mm, y]]])[0]
+def short_bit(i): return part(i['strokes'][0], 0, 4 * PX_MM / i['sc'])   # the first 4 mm of the first stroke: no stroke, no ✗, not a tap
+def tap_dot(i): return [i['strokes'][0][0]]                               # a tap on the start dot
+# the board's ways out: the pen-downs, and the board afterwards (misses, strokes without effect, replays after taps).
+# Taps: the third brings the first replay, the fourth stops it and is not counted (as in test_writing_touch.py), the
+# seventh brings the second replay; nothing has to be waited for. Six taps with the first replay played to its end: below.
+WAYS = {'three misses': (lambda i: [miss_line(i)] * 3, (3, 0, 0)),
+        'three strokes without effect': (lambda i: [short_bit(i)] * 3, (0, 3, 0)),
+        'the second replay after taps': (lambda i: [tap_dot(i)] * 7, (0, 0, 2))}
+WAY_IDS = ['misses', 'strokes', 'taps']
+INSIDE = ['a', 'l', 'p', 'w']   # single letters; the first stroke of p goes below the base line (the line for a miss is then at the top)
+def play(pg, l, strokes, wait=False): return pg.evaluate("([l, s, w]) => __liPlay(l, s, w)", [l, strokes, wait])
+def more(pg, strokes): return pg.evaluate("s => __liMore(s)", strokes)
+def state(pg): return pg.evaluate("() => __liState()")
+def stuck(r, want): return not r['ok'] and r['cur'] == 0 and (r['miss'], r['idle'], r['reps']) == want and r['t'] == 'lintro' and r['at'] == 0
+def scrolled(pg, pulse):
+    """waits for the end of the scrolling since the last pen-downs (the browser's `scrollend`, no fixed time): ▶ then ends
+    16 px above the lower edge of the window (the pulse grows it by up to 2 px)"""
+    pg.wait_for_function("""pulse => { const b = document.querySelector('#exb .go'), r = b.getBoundingClientRect(), d = innerHeight - 16 - r.bottom;
+      return (__liEnds > 0 || !('onscrollend' in window)) && b.classList.contains('pulse') === pulse && r.top >= 0 && d >= -3 * pulse - 1 && d <= 1; }""", arg=pulse, timeout=5000)
+    return state(pg)
+
+@pytest.mark.parametrize('way', WAYS, ids=WAY_IDS)
+def test_a_way_out_of_the_board_brings_next_into_view(phone, way):   # before #212: nothing scrolled, only a swipe up showed ▶
+    make, want = WAYS[way]
+    for l in DIGRAPHS:
+        i = info(phone, l)
+        assert i['go']['b'] > i['H'], (l, i['go'])                       # before anything is drawn ▶ is below the window
+        r = play(phone, l, make(i))
+        assert stuck(r, want), (l, r)                                    # nothing is traced, the screen is still the introduction
+        assert r['scrolls'] == 1, (l, r)
+        r = scrolled(phone, False)                                       # ▶ is completely inside the window and does not pulse
+        assert inside(r['go'], r) and not r['pulse'] and stuck(r, want), (l, r)
+
+def test_six_taps_bring_next_into_view(phone):   # the first replay plays to its end, as in test_writing_touch.py (slow: one digraph)
+    i = info(phone, 'ch'); p = tap_dot(i)
+    r = play(phone, 'ch', [p] * 3)
+    assert stuck(r, (0, 0, 1)) and r['replay'] and r['scrolls'] == 0 and r['y'] == 0, r   # the first replay: nothing scrolls yet
+    r = phone.evaluate("s => __liMore(s, true)", [p] * 3)
+    assert stuck(r, (0, 0, 2)) and r['replay'] and r['scrolls'] == 1, r
+    r = scrolled(phone, False)
+    assert inside(r['go'], r) and not r['pulse'] and stuck(r, (0, 0, 2)), r
+
+def test_the_way_out_scrolls_once_and_a_finished_tracing_still_pulses(phone):
+    for l in ('ch', "ng'"):                                              # ng': the longest way to ▶ at 320×568
+        i = info(phone, l); line = miss_line(i)
+        play(phone, l, [line] * 3); scrolled(phone, False)
+        assert phone.evaluate("() => __liTop()") == 0, l                 # the child scrolls back to see the whole board and tries again
+        r = more(phone, [line])
+        assert stuck(r, (4, 0, 0)) and r['scrolls'] == 1 and r['y'] == 0 and r['go']['b'] > r['H'], (l, r)   # the page stays where the child put it
+        r = more(phone, fine(i['strokes']))
+        assert r['ok'], (l, r)
+        r = scrolled(phone, True)                                        # the finished tracing: the page scrolls and ▶ pulses, as before
+        assert r['scrolls'] == 2 and r['t'] == 'lintro', (l, r)
+
+@pytest.mark.parametrize('way', WAYS, ids=WAY_IDS)
+def test_a_way_out_scrolls_nothing_where_next_is_inside_the_window(low, way):   # single letters, and digraphs on a wide window
+    make, want = WAYS[way]
+    for l in INSIDE + (DIGRAPHS if low.size[0] >= 700 else []):   # that ▶ is inside for every single letter: test_next_is_inside_the_window
+        i = info(low, l); r = play(low, l, make(i))
+        assert stuck(r, want), (l, r)
+        assert r['scrolls'] == 0 and r['y'] == 0 and inside(r['go'], r) and not r['pulse'], (l, r)
+
 def test_nothing_is_cut_off(low):
     bad = []
     for l in SINGLE + DIGRAPHS:
@@ -154,3 +246,8 @@ def test_high_windows_are_unchanged(high):
         assert inside(i['go'], i), (l, i['go'])
     if high.size == (360, 740): assert info(high, 'm')['css'] == [147, 222]
     e = info(high, 'abc_a'); assert e['cv']['h'] == round(.3 * h), e['cv']
+
+def test_a_way_out_scrolls_nothing_on_high_windows(high):   # #212: ▶ is inside the window from the start
+    for l in INSIDE + DIGRAPHS:
+        i = info(high, l); r = play(high, l, [miss_line(i)] * 3)
+        assert stuck(r, (3, 0, 0)) and r['scrolls'] == 0 and r['y'] == 0 and inside(r['go'], r) and not r['pulse'], (l, r)
