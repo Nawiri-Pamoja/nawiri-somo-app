@@ -606,9 +606,27 @@ Object.assign(X, {
 });
 
 /* ================= READING BOOKS ================= */
+/* #245: the picture tasks before a booklet. A line is asked only if its picture shows a word of the line: the picture of
+   a word whose Dholuo stands in the line (also a decoration picture `~`: next to the line it is clear; or the page's own
+   picture, pics/own/<page id>.svg); a symbol (❤️) or another drawing
+   (🐶 for the dog 🐕) gets no task, the line is read in the booklet. The other pictures are clear pictures of other words
+   (kidPic): never the picture of a page of the booklet, nor of (or a look-alike of) a word whose Dholuo stands in one of
+   its lines, nor any picture from the topic of such a word: *chiemo* (food) stands in the line, so no banana beside it,
+   *winyo* (bird), so no other animal – so a wrong picture never also fits the line. Computed, so it follows the data and
+   helpers' corrections. */
+const bkWords = s => String(s).toLowerCase().replace(/[’‘ʼ`´]/g, "'").split(/\s+/).map(w => w.replace(/[^a-z']/g, '').replace(/^'+/, '')).filter(Boolean);
+const bkHas = (w, L) => w.length > 0 && L.some((_, i) => w.every((x, j) => L[i + j] === x));   // the words w, in a row, in the line L
+const bkPic = s => String(s).replace(/[\uFE0F\u{1F3FB}-\u{1F3FF}]/gu, '');
+function bookPicks(its) {
+  const lines = its.map(it => bkWords(luoOf(it))), ws = KIND.w.filter(x => x.pic && luoOf(x)).map(x => [x, bkWords(luoOf(x))]);
+  const said = ws.filter(([, w]) => lines.some(L => bkHas(w, L))), off = new Set(its.concat(said.map(([x]) => x)).map(x => bkPic(x.pic))), sh = sharedPics(), tp = new Set(said.map(([x]) => x.topic));
+  ws.forEach(([x]) => { if (tp.has(x.topic)) off.add(bkPic(x.pic)); });   // also a picture that a word of such a topic shares (🌾 farm and millet)
+  const alt = ws.map(([x]) => x).filter(x => kidPic(x, sh) && !['pl', 'cvc', 'tr'].includes(x.topic) && !off.has(bkPic(x.pic)) && !said.some(([y]) => lookAlike(x, y)));
+  return its.filter((it, i) => OWN[it.id] || said.some(([x, w]) => bkPic(x.pic) === bkPic(it.pic) && bkHas(w, lines[i])))
+    .map(it => Object.assign(pk(it, 'n>p', alt, 3, 1), {only: true}));   // only: the other pictures only from alt (pickSt)
+}
 function bookSession(u) {
-  const its = u.ids.map(I).filter(it => it && luoOf(it)), q = [];
-  its.forEach(it => q.push(pk(it, 'n>p', its, 3, 1)));
+  const its = u.ids.map(I).filter(it => it && luoOf(it)), q = bookPicks(its);
   q.push({t: 'book', u});
   const sh = its.map(luoOf).filter(t => t.length <= 16).sort((a, b) => a.length - b.length)[0]; if (sh) q.push(W(sh, 'copy'));
   return q;
