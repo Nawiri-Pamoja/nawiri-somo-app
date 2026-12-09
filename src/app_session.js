@@ -383,7 +383,8 @@ const X = {
     } catch (e) { if (micState() !== 'denied') toast('🎙️ ✗'); }   // refused: micAsk() drew the screen again without 🎙️, no toast
   },
   sayNext() { const ex = cur(); cancelSayRec(); if (navigator.mediaDevices && window.MediaRecorder && micState() !== 'denied') countSkill(ex, !!(ex.st && ex.st.blob)); exDone(true, false); },   // 🗣️ only where the device can record
-  syl(s) { const it = I('syl_' + s); ++spk; if (canLuo(it)) sayLuo(it); else toast('🎙️ No Dholuo voice yet – helpers can record it'); },
+  syl(s) { const ex = cur(), it = I('syl_' + s) || (ex && ex.l && slug(ex.l) === s ? I(ltId(ex.l)) : null);   // the first button of a letter introduction is the letter itself: a vowel is a syllable, a consonant has its own sound (lt_…)
+    if (!it) return; ++spk; if (canLuo(it)) sayLuo(it); else toast('🎙️ No Dholuo voice yet – helpers can record it'); },
   elSay() { sayAbc(cur().it); },
   type() {
     const ex = cur(), st = ex.st, i = $('tin'); if (!i) return;
