@@ -379,7 +379,9 @@ function capSession(u) {
   shuffle(u.letters).forEach(C => q.push({t: 'ch', kind: 'cap', prompt: H(C, 'xl'), opts: shuffle([C.toLowerCase()].concat(shuffle('abdeghmnqrty'.split('').filter(x => x !== C.toLowerCase())).slice(0, 3))).map(v => ({v, h: H(v, 'lg')})), ans: C.toLowerCase()}));
   shuffle(u.letters).slice(0, 3).forEach(C => { const nm = NAMES[C], others = shuffle(Object.values(NAMES).filter(x => x[0] !== C)).slice(0, 2);
     q.push({t: 'ch', kind: 'name', prompt: H(C, 'xl'), opts: shuffle([nm].concat(others)).map(v => ({v, h: H(v, 'md')})), ans: nm, sayIt: I('name_' + C.toLowerCase())}); });
-  const nm = NAMES[u.letters[0]]; if (nm.length <= 8) q.push(W(nm, 2));
+  // #182: no screen here to trace a whole name (was W(NAMES[u.letters[0]], 2)): the board is scaled to the width of the name,
+  // so its letters are smaller than a child's finger and nearly every try failed. It comes back when the board for words
+  // and names is bigger (after the trip).
   q.push(W(u.letters.map(c => c + c.toLowerCase()).slice(0, 2).join(' '), 3));
   return q;
 }
