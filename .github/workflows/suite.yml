@@ -17,7 +17,7 @@ jobs:
       matrix:
         part: [1, 2, 3, 4] # one job per part of tests/groups.py (tests/test_groups.py checks this line)
     runs-on: ubuntu-latest
-    timeout-minutes: 30    # set after measuring (#270)
+    timeout-minutes: 25    # a part takes 6.5 to 9 min, 12 with a slow install (9 Dec 2026, 36 jobs); the install step has its own limits
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
