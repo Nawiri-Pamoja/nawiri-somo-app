@@ -30,7 +30,7 @@
    - Among accepted versions of the same entry the newest wins. Suggestions older than the live version, or
      equal to it, are dropped as superseded.
    - Dholuo that arrives (the luo of an edit or a new word, a super-helper's "Correct is:") has the typographic
-     apostrophes ’ ‘ ʼ ` ´ turned into ' (APOS, like the app since #226), so ng' stays one letter and texts that differ
+     apostrophes ’ ‘ ʼ ` ´ turned into ' (APOS, like the app with #226), so ng' stays one letter and texts that differ
      only in the kind of apostrophe are the same text (#231). Change ids are made from the text as sent.
 
    Nobody is named in public except in the thank-you list (issue #149, decided by Philipp, 6 Dec 2026): in

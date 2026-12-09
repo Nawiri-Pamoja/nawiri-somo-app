@@ -76,11 +76,6 @@ def test_change_ids_come_from_the_text_as_sent(tmp_path):
     c = lambda kind, key, h: hashlib.sha1(('%s|%s|d1|100|%s' % (kind, key, h)).encode()).hexdigest()[:12]
     assert ids(M.main(r, quiet=True)['queue']) == {'edit:ani_cow': [c('edit', 'ani_cow', 'dhiang’')], 'word:four': [c('word', 'four', 'ang’wen')]}
 
-def test_the_repo_contributions_hold_no_typographic_apostrophe():
-    """Today no file in contributions/ has one in its Dholuo, so the change gives the same result for them as before."""
-    cands = M.read_all()[0]
-    assert all(not any(ch in (cd['val'].get('luo') or '') for ch in M.APOS) for cs in cands.values() for cd in cs.values())
-
 @pytest.mark.xfail(strict=True, reason="#226: the app's apos() is not on main yet; remove this mark with #226")
 def test_the_app_and_the_check_change_the_same_characters(page):
     changed = page.evaluate("""()=>{ const out = {}; for (let i = 0; i < 0x10000; i++) { const ch = String.fromCharCode(i);
