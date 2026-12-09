@@ -498,8 +498,12 @@ MD/                  Philipp's private notes, git-ignored
   check (`ses.chk`), and after the spoken instruction (`insHeld()`); a newer sound or a tap stops an older one.
   First sound (`ch` `first`): after the letter's sound each picture's Dholuo word, in the order on the screen, 250 ms apart,
   the card being named marked (`.opt.sel`, the way-in mark; `X.chSay()`, once per screen; 🔊 repeats both); a tap on a
-  picture answers at once and stops the names. After the answer a tap on a picture says its word and its first letter
-  lights up briefly (`chWord()`, `pulse` twice); nothing is counted again.
+  picture answers at once and stops the names. After the answer a tap on a picture says its word, and where the word
+  begins with the lesson's letter that letter lights up briefly (`chWord()`, `pulse` twice; the red mark of `hiFirst()`
+  inside a wrong picture's word, the last a of *Kenya*, does not light up: it is no first sound); nothing is counted
+  again. For 0.8 s after the answer the pictures ignore taps (`CH_WAIT`: a quick second tap, as in #31, would stop the
+  answer's word and say the wrong picture's instead). Both found by the review of #30. Known and left for #248: after a
+  right answer the screen goes on after its fixed time, so a long word or a Dholuo true/false sentence can be cut off.
   A Dholuo letter tile or key says the letter's sound (`lsound()`), a syllable tile its syllable (`tapSound()`); the tap that
   completes the word says the word (right) or only beeps (wrong). English tiles, sentence tiles and the English letter
   lessons' “find the letter” (`lang: 'en'`) stay silent. “Find the letter”: after the beep the tapped letter's sound, right or wrong.

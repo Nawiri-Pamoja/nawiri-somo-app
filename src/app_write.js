@@ -430,9 +430,12 @@ function swSession(u) {
 /* #195: where ▶ is below the window (a digraph on a low, narrow window), the finished tracing brings it into view */
 function introDone() { const b = goInView(); if (b) b.classList.add('pulse'); }
 function chMark(ex, i, k) { ex.st.nm = i; ex.st.nk = k; document.querySelectorAll('#exb .opts .opt').forEach((b, j) => b.classList.toggle('sel', j === i)); }
-function chWord(ex, i) {   // first sound, after the answer: the picture's word, its first letter lights up for a moment
-  const it = ex.opts[i], b = document.querySelectorAll('#exb .opts .opt')[i], h = b && b.querySelector('.hlt');
-  if (h) { h.classList.remove('fl'); void h.offsetWidth; h.classList.add('fl'); }
+const CH_WAIT = 800;       // first sound: so long after the answer the pictures ignore taps (a quick second tap, as in #31, would replace the answer's word)
+function chWord(ex, i) {   // first sound, after the answer: the picture's word; the mark lights up for a moment where the word begins with the letter
+  const it = ex.opts[i], b = document.querySelectorAll('#exb .opts .opt')[i], h = b && b.querySelector('.under > .hlt:first-child');
+  /* only a mark at the start of the word: hiFirst() also marks the letter inside a wrong picture's word (the last a of
+     Kenya), and a flash there would show a first sound that is none */
+  if (h && !h.previousSibling) { h.classList.remove('fl'); void h.offsetWidth; h.classList.add('fl'); }
   stopSound(); if (hasLuo(it)) { ++spk; sayLuo(it); } }
 Object.assign(EX, {
   write(ex, el) {
@@ -524,7 +527,7 @@ Object.assign(X, {
      card being named marked (st.nm). Only before the answer and not in the reading check; a picture without a recording
      is skipped. tap = the 🔊 (stops what plays); a tap on a picture answers and stops the names (X.ch). */
   async chSay(tap) { const ex = cur(); if (ex.kind !== 'first') return; if (tap) stopSound(); const k = ++spk, st = ex.st;
-    if (canLuo(lsound(ex.l))) await sayLuo(lsound(ex.l));
+    if (canLuo(lsound(ex.l))) await sayLuo(lsound(ex.l)); else if (await insHeld()) return;   // no sound of the letter: the names (and their mark) still wait for the spoken instruction
     const live = () => k === spk && view === 'ses' && !!ses && cur() === ex && st.sel < 0;
     if (!live() || ses.chk) return;
     /* a stopped recording never ends: the name also ends as soon as the names are no longer wanted, so no mark stays */
@@ -534,9 +537,9 @@ Object.assign(X, {
       chMark(ex, i, k); await say(it); if (!live()) break; }
     if (st.nk === k && st.nm >= 0 && ses && cur() === ex) chMark(ex, -1); },
   ch(i) {
-    const ex = cur(), st = ex.st; if (st.sel >= 0) { if (ex.kind === 'first' && !ses.chk) chWord(ex, i); return; }
+    const ex = cur(), st = ex.st; if (st.sel >= 0) { if (ex.kind === 'first' && !ses.chk && Date.now() - st.t >= CH_WAIT) chWord(ex, i); return; }
     if (ex.kind === 'first') { stopSound(); st.nm = -1; }   // #30: the names stop
-    st.sel = i; const opts = ex.kind === 'first' ? ex.opts.map(o => ({v: o.id})) : ex.opts, ok = opts[i].v === ex.ans, me = ses, at = ses.i;
+    st.sel = i; st.t = Date.now(); const opts = ex.kind === 'first' ? ex.opts.map(o => ({v: o.id})) : ex.opts, ok = opts[i].v === ex.ans, me = ses, at = ses.i;
     tapped(ok); beep(ok); render(); if (!ok) goInView(); ++spk;
     if (ex.kind === 'first') { const it = I(ex.ans); if (canLuo(it)) sayLuo(it); }
     else if (ex.kind === 'count') { const it = I(['', 'num_one', 'num_two', 'num_three', 'num_four', 'num_five', 'num_six', 'num_seven', 'num_eight', 'num_nine'][ex.num]) || I('num_zero'); if (it) sayBoth(it); }

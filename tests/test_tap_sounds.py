@@ -119,6 +119,7 @@ def test_after_the_answer_a_tap_on_a_picture_says_its_word_and_flashes_its_lette
     page.locator('#exb .opts .opt').nth(wrong).click()                                     # a wrong answer: the screen waits for ▶
     page.wait_for_function(f"()=>({LUO})().slice(-1)[0]==='{ans}|luo'")
     before = page.evaluate("()=>JSON.stringify([ses.i, ses.graded, ses.right, ses.fast, cur().st.sel, ses.q.length, P().skill||{}])")
+    page.wait_for_timeout(900)                                                              # the pictures ignore taps for 0.8 s after the answer
     other = next(i for i in range(3) if i not in (wrong, right))
     for i in [other, right]:
         page.evaluate("()=>{LOG.length=0}")
@@ -131,6 +132,64 @@ def test_after_the_answer_a_tap_on_a_picture_says_its_word_and_flashes_its_lette
     assert after == before                                                                  # nothing counted twice
     page.click('#exb .go'); page.wait_for_timeout(200)
     assert page.evaluate("()=>[ses.graded, ses.i]") == [1, 1]                               # ▶ goes on as before (the re-ask follows)
+    page.evaluate("()=>quitSession()")
+
+
+def test_a_quick_second_tap_after_the_answer_does_not_replace_the_answers_word(page):
+    """Found by the review of #30: a wrong picture tapped twice in a row stopped the answer's word and said the wrong one."""
+    page.evaluate(KID, 'en'); page.evaluate(SPY)
+    ans, opts, snd = first_task(page)
+    rec(page, [snd] + opts)
+    page.evaluate("()=>startSession({id:null,en:'Test'},[T])")
+    wait_luo(page, 1)
+    wrong = next(i for i, o in enumerate(opts) if o != ans)
+    page.evaluate("""(i)=>{const b=document.querySelectorAll('#exb .opts .opt')[i]; b.click(); window.N0=LOG.length;
+      return new Promise(r=>setTimeout(()=>{document.querySelectorAll('#exb .opts .opt')[i].click(); r()},150))}""", wrong)
+    page.wait_for_timeout(300)
+    assert luo_log(page)[-1] == ans + '|luo'                                                # the second tap said nothing
+    assert page.evaluate("()=>LOG[LOG.length-1]") == 'play'                                 # and the answer's word still plays
+    assert page.locator('#exb .under b.hlt.fl').count() == 0
+    page.wait_for_timeout(700)                                                              # later the same tap teaches
+    page.locator('#exb .opts .opt').nth(wrong).click()
+    page.wait_for_function(f"()=>({LUO})().slice(-1)[0]==='{opts[wrong]}|luo'")
+    page.evaluate("()=>quitSession()")
+
+
+def test_only_a_letter_at_the_start_of_the_word_lights_up(page):
+    """Found by the review of #30: hiFirst() marks the lesson's letter wherever it first stands in a word (the last a of
+       Kenya); in a task about the first sound only a mark at the start of the word may flash."""
+    page.evaluate(KID, 'en'); page.evaluate(SPY)
+    for _ in range(60):                                         # a task with a wrong picture whose word holds the letter further on
+        ans, opts, snd = first_task(page, 'a')
+        inside = [i for i, o in enumerate(opts) if o != ans and page.evaluate("(i)=>luoOf(I(i)).toLowerCase().indexOf('a')", o) > 0]
+        if inside: break
+    assert inside, 'no first-sound task of a with the letter inside a wrong word'
+    rec(page, [snd] + opts)
+    page.evaluate("()=>startSession({id:null,en:'Test'},[T])")
+    wait_luo(page, 1)
+    page.locator('#exb .opts .opt').nth(inside[0]).click()                                  # a wrong answer: the screen waits for ▶
+    page.wait_for_timeout(900)
+    for i, o in enumerate(opts):
+        page.locator('#exb .opts .opt').nth(i).click()
+        page.wait_for_function(f"()=>({LUO})().slice(-1)[0]==='{o}|luo'")
+        starts = page.evaluate("(i)=>luoOf(I(i)).toLowerCase().startsWith('a')", o)
+        assert page.locator('#exb .opts .opt').nth(i).locator('.under b.hlt.fl').count() == (1 if starts else 0), o
+    assert page.locator('#exb .opts .opt').nth(inside[0]).locator('.under b.hlt').count() == 1   # the old red mark stays
+    assert page.locator('#exb .opts .opt').nth(opts.index(ans)).locator('.under b.hlt.fl').count() == 1
+    page.evaluate("()=>quitSession()")
+
+
+def test_without_the_letters_sound_the_first_mark_waits_for_the_instruction(page):
+    """Found by the review of #30: with the instruction and the pictures recorded but not the letter's sound, the first
+       card was marked while the instruction still played."""
+    page.evaluate(KID, 'en'); page.evaluate(SPY)
+    ans, opts, snd = first_task(page)
+    rec(page, ['ins_first'] + opts)
+    page.evaluate("()=>{S.set.sw=false; startSession({id:null,en:'Test'},[T])}")
+    page.wait_for_function("()=>LOG.includes('play')"); page.wait_for_timeout(500)
+    assert luo_log(page) == ['ins_first|luo'] and page.evaluate(MARK) == [False, False, False]
+    page.evaluate("()=>FAKE[0].onended()"); wait_luo(page, 2)
+    assert luo_log(page) == ['ins_first|luo', opts[0] + '|luo'] and page.evaluate(MARK) == [True, False, False]
     page.evaluate("()=>quitSession()")
 
 
