@@ -135,6 +135,7 @@ input,button{font-family:inherit}
 .hand{display:inline-block;white-space:nowrap}.tfs .hand,.wlab .hand.md{white-space:normal}.hand.xl{font-size:104px;font-size:clamp(96px,26vw,150px);line-height:1;color:var(--sky)}.hand.lg{font-size:48px;font-size:clamp(46px,12vw,64px);line-height:1.1}.hand.md{font-size:26px;font-size:clamp(26px,6.5vw,36px)}
 .prompt .hand.xl{padding:.12em 0 .2em}/* #112: room for ascenders, the apostrophe of ng' and descenders (g, j, p, y) inside the card */
 .hand.ans{font-size:34px;color:var(--green-d)}b.hlt{color:var(--bad);font-weight:inherit}
+.under b.hlt.fl{display:inline-block;line-height:1;border-radius:8px;animation:pulse .5s 2}   /* #30: a tap on a picture after the first-sound answer: its first letter lights up for a moment */
 /* #213: the Dholuo word to read before tapping its picture: big, dark, on one line (readFit() takes the next size where it is too wide); a line with spaces wraps */
 .rdw{max-width:100%}.rdw .hand.kw{font-size:34px}.rdw .hand.ln{white-space:normal;overflow-wrap:anywhere}
 .avs{display:flex;flex-wrap:wrap;justify-content:center}.av{width:112px}
@@ -232,7 +233,7 @@ h2.sec{margin-top:26px;border-bottom:3px solid var(--line);padding-bottom:4px}
 .aitem{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;background:#fff;border:3px solid var(--line);border-radius:18px;box-shadow:0 4px 0 var(--line);padding:8px 12px;margin-bottom:12px;font-size:19px;font-weight:700;text-align:left}
 .aitem .e{flex:none;width:40px;font-size:32px;text-align:center}.aitem .al{flex:1}.aitem .gbadge{position:static;flex:none}.aitem.on{border-color:var(--green);background:#e4f4e9}.aitem:active{transform:translateY(4px);box-shadow:none}
 @keyframes aslide{from{transform:translateX(100%)}}@keyframes afade{from{opacity:0}}
-@media (prefers-reduced-motion:reduce){#amenu,.apanel,.namehint.on,.node.now .ne,.go.pulse,.bigspk.rec.on{animation:none}}
+@media (prefers-reduced-motion:reduce){#amenu,.apanel,.namehint.on,.node.now .ne,.go.pulse,.bigspk.rec.on,.under b.hlt.fl{animation:none}}
 .mynotes{font-size:14px;color:#6b665a;margin:10px 0}.mynotes ul{list-style:none;padding:0;margin:4px 0}.mynotes li{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:3px 0}.mynotes li span{color:var(--ink);font-weight:700}.mynotes summary{cursor:pointer;padding:4px 0}
 .keepw:empty{display:none}.revtop .sendnow{margin:4px 0;white-space:nowrap}
 .chkl .chkno,.chkl .chkg{display:block;padding-left:12px}.chkl .chkg{font-style:italic}.lrn .cdue{color:var(--clay)}
