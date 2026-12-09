@@ -228,8 +228,10 @@ MD/                  Philipp's private notes, git-ignored
   that is due first and the green ink of the finished strokes on top. Where a stroke starts on the stroke before, the
   child saw a green knob without a number and no arrow (26 stroke starts in 20 glyphs: `n m h r b p u`,
   `A B D E F G H M N P R T`, `5`). At the guided level they are now drawn above the green ink, still under a try that
-  waits (blue), the live stroke and the replay; the orange band stays under the ink. The dots level is unchanged on
-  purpose (the issue): there the dot is drawn first, so at the same 26 places its number is under the ink. The finished
+  waits (blue), the live stroke and the replay; the orange band stays under the ink. **The dots level too** (#274,
+  decided by Philipp, 9 Dec 2026, from the review of #184: #184 had left it as it was, so at the same 26 places its
+  number was under the ink): its start dot and number are drawn above the green ink in the same order; the arrows and
+  the orange band stay guided-only. Only the picture: what the board accepts is untouched. The finished
   letter has no start dot, the free level never had one. `tests/test_writing_startdot.py` reads the canvas.
   **Letter introduction on a low window** (#195, decided by Philipp, 7 Dec 2026; `lintro`, `eintro` in app_write.js): the
   introduction's board gets 30 % of the window height, so on a window lower than 700 px (a small phone, a browser tab, a
