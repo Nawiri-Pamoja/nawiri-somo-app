@@ -323,7 +323,8 @@ MD/                  Philipp's private notes, git-ignored
   (⚙ ▶ 🔊 …, #58) nor `tone()` in UI strings. `.emo` is sized like the emoji it replaces (1.15em, negative margins), so no
   line or card grows. The service worker fills the files into the `AUDIO` media cache (#150; unchanged files are copied
   from the old cache) and serves `/pics/` cache first; the deploy fingerprints `audio/` and `pics/` together.
-- **Control icons** (#58, step 4; the icons themselves wait for the choice of the open icon set, #38): `build.py` embeds
+- **Control icons** (#58; since 9 Dec 2026 eleven of the twelve wired names have a file, `next` (▶) keeps its emoji until its shape is decided: Tabler Icons, MIT, chosen by Philipp as an
+  interim set until the designer draws our own; `design/icons/LICENSES.md`): `build.py` embeds
   every `design/icons/ui/<name>.svg` inline as `UI` (name → SVG, `tools/ui_icons.py`: only plain drawings – an allow list
   of the elements `svg g path circle ellipse rect line polyline polygon defs title`, and no event handler, link,
   `style`, `src` or `url(…)`: any other element would leave the inline SVG as HTML and could load something from
@@ -333,6 +334,8 @@ MD/                  Philipp's private notes, git-ignored
   header `settings`; bottom bar `path`, `games`, `words`; lesson `close` (✕), `next` (▶ of `nextBtn()` and the result
   screen), `again` (↻ result screen), `edit` (the ✎ of “✎ Jokony”), `listen` (🔊 in the exercises), `record`/`stop`
   (say exercise), `show` (👀 writing board), `path` (result-screen pill). Everything else still writes its emoji.
+  A further icon comes with the pull request that calls its name: every file is embedded, used or not (the eleven are
+  about 4.3 KB). Tests and docs still name the controls by their emoji (▶, ✕, 🔊): it is the icon's `aria-label`.
 - **Community data – send and review (v5).** App “Send” → `worker/somo-inbox.js` (checks size/consent, verifies the
   super-helper key, writes `role` into the file, strips any role/decisions sent by normal helpers) → one pull request
   per send into `contributions/inbox/` (title and commit “From the app: a helper” / “… a super-helper (luo)”, #170) → `inbox.yml` (validate, build, all tests, squash-merge, start deploy).
@@ -835,8 +838,8 @@ answer the full sentence with all punctuation is shown. Distractors are compared
 - No endless animations (#155, battery): the pulse of the next lesson on the path (`pulse`) and of ↻ / ▶ (`.go.pulse`,
   `gopulse`) run 6 times, then stand still; with `prefers-reduced-motion` not at all. The red 🎙️ while recording in
   `say` pulses as long as it records (at most 8 s), not with `prefers-reduced-motion`.
-- Learning pictures are files since #59 step 2, so they look the same everywhere. The control icons (⚙ ▶ 🔊 …, #58) are
-  still the device's emoji until their SVGs arrive in `design/icons/ui/` (`icon()`, section 3); they have no people, so no skin-tone squares. A picture missing from Noto stays emoji text
+- Learning pictures are files since #59 step 2, so they look the same everywhere. Eleven control icons (⚙ ✕ 🔊 …, #58) are
+  files too (`design/icons/ui/`, `icon()`, section 3); the other controls are still the device's emoji; they have no people, so no skin-tone squares. A picture missing from Noto stays emoji text
   (`tools/vendor_pics.py` lists them). #118 swapped six pictures children misread: 😂 → 😆 *to laugh* (tears = crying),
   🧑🏿‍🎤 → 🎤 *to sing*, 🧔🏿 → 👨🏿‍🍼 *father* (no longer “father = beard”), 😫 → 🥱 *tired*, 🐛 → 🪱 *worm*, 👋🏿 → 🤝🏿 *to greet*.
   🤝🏿 is written with its skin tone in the data: 🤝 is not in `MOD_BASE`, or `tone()` would skip 🧑🏿‍🤝‍🧑🏿 *friend*.

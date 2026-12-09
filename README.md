@@ -224,4 +224,5 @@ docs/HANDOVER.md                       for developers and coding agents
   adaptations under the same licence.
 - **Program code:** [MIT](LICENSE).
 - **NPHand school font:** [SIL Open Font License 1.1](OFL.txt).
+- **Control icons** (`design/icons/ui/`): [Tabler Icons](https://github.com/tabler/tabler-icons), [MIT](design/icons/LICENSES.md).
 - The Nawiri Pamoja name and logo are not covered by these licences.
