@@ -104,7 +104,8 @@ def passed_issue(e, eng=None):
     code = lambda t: '`%s`' % str(t).replace('`', "'").replace('\n', ' ')    # untrusted text: no markdown, no @mentions
     kind, cds = e['kind'], e['cds']
     eid = e['key'].split('|')[0]
-    what = KINDS.get(kind, kind) + ' ' + (eid if kind != 'word' else cds[-1]['val'].get('en') or eid).replace('\n', ' ')[:80]
+    plain = lambda t: ' '.join(re.sub(r"[^\w '\-]+", ' ', str(t)).split())     # a title has no code marks: letters, digits, space, ' and - only
+    what = KINDS.get(kind, kind) + ' ' + (eid if kind != 'word' else plain(cds[-1]['val'].get('en') or eid) or 'without English')[:80]
     title = 'Passed on as not OK: ' + what + (' (%s)' % LANGS.get(e['lang'], e['lang']) if kind == 'audio' else '')
     en = cds[-1]['val'].get('en') if kind == 'word' else (eng if eng is not None else english()).get(eid)
     body = ['A %s was passed on to the admin as not OK in the Somo app, and the admin made this issue of it. It never goes live.' % KINDS.get(kind, kind), '']
@@ -116,7 +117,9 @@ def passed_issue(e, eng=None):
     body.append('- Passed on by: %s' % (e.get('fwd') or 'the super-helper'))
     if e.get('at'): body.append('- Answered by the admin: %s' % day(e['at']))
     body += ['', '**Admin:** %s' % (e.get('comment') or '(no comment)')]
-    body += ['', '<sub>Somo passed-on %s · %s:%s · answer here; the helper does not see GitHub.</sub>' % (e['id'], kind, code(e['key'])[1:-1])]
+    # (the footer names the id only: the key of a new word is its English as a helper typed it, and outside code marks
+    #  it could mention an account, embed a picture or link itself into another issue)
+    body += ['', '<sub>Somo passed-on %s · %s · answer here; the helper does not see GitHub.</sub>' % (e['id'], kind)]
     return title, '\n'.join(body)
 
 def issue(cd, comment, admin=''):

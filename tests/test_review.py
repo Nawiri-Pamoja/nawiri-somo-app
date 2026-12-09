@@ -343,6 +343,25 @@ def test_admin_makes_an_issue_of_a_passed_on_edit_word_or_recording(tmp_path, ca
     assert [t for t, _, _ in MI.main(['--dry-run', f], r)] == ['Passed on as not OK: recording ani_cow (Dholuo)', 'Passed on as not OK: correction ani_dog']
     capsys.readouterr()
 
+def test_a_passed_on_issue_keeps_helper_text_inside_code_marks(tmp_path):
+    """Review of #166: the English of a new word is typed by any helper. It stood in the issue's footer and title as plain
+    markdown, where it can mention an account, embed a picture or link the issue into another one."""
+    import make_issues as MI, re
+    r = setup(tmp_path)
+    bad = '@Octocat ![x](http://e.x/a.png) </sub> #1'
+    contrib(r, 'inbox', '2026-12-01-d1-aaaa.json', 'Kid Tester', 'd1', added=[{'en': bad, 'luo': 'see [here](http://e.x) @Octocat #2', 'at': 100}])
+    word = [i['opts'][0]['c'] for i in M.main(r, quiet=True)['queue'] if i['kind'] == 'word']
+    contrib(r, 'inbox', '2026-12-03-d5-cccc.json', 'Achieng Super', 'd5', role={'name': 'Achieng Super', 'langs': ['luo']}, decisions=[{'c': c, 'a': 'fwd', 'at': 500} for c in word])
+    contrib(r, 'inbox', '2026-12-08-d3-dddd.json', 'Philipp Admin', 'd3', role={'name': 'Philipp Admin', 'langs': ['en', 'admin']}, decisions=[{'c': c, 'a': 'issue', 'v': '', 'at': 1765200000000} for c in word])
+    M.main(r, quiet=True)
+    (title, body, label), = MI.main(['--dry-run', str(r / 'contributions' / 'inbox' / '2026-12-08-d3-dddd.json')], r)
+    assert title == 'Passed on as not OK: new word Octocat x http e x a png sub 1' and label == 'passed-on'
+    outside = re.sub(r'`[^`]*`', '', body)                                # what GitHub reads as markdown
+    assert not re.search(r'octocat|e\.x|</sub> #|#[12]\b|!\[', outside, re.I), outside
+    assert 'English: `%s`' % bad in body and 'Dholuo `see [here](http://e.x) @Octocat #2`' in body   # still there to read, as code
+    assert body.rstrip().endswith('<sub>Somo passed-on %s · word · answer here; the helper does not see GitHub.</sub>' % word[0])
+
+
 def test_issue_maker_does_not_make_the_same_issue_twice(tmp_path):
     """Issue #166: with gh, an issue whose id is already in a body is not made again; the label is "passed-on"."""
     import make_issues as MI
