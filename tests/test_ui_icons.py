@@ -139,3 +139,19 @@ def test_the_go_on_button_keeps_its_size_with_its_icon(browser, app_url):
             assert pg.errors == [], pg.errors
         finally:
             c.close()
+
+
+def test_the_placeholder_of_the_go_on_button_holds_what_the_button_holds(page):
+    """#275, from the review: before a wrong tap a hidden placeholder keeps the place of ▶ (#31: nothing moves). It must
+    hold the same content as the button that replaces it (the icon, or the emoji without a file), so both are equally
+    high on every device; with the glyph in the placeholder and the icon in the button that held only by luck of the font."""
+    from test_instructions import KID
+    page.evaluate(KID, 'en')
+    page.evaluate("""()=>{const pool=['ani_goat','ani_cow','ani_chicken','ani_fish'].map(I);
+      startSession({id:null,en:'Test'}, [pk(pool[0],'a>p',pool,3), {t:'meet', it:I('ani_cat')}])}""")
+    page.wait_for_selector('#app .go.ghost', state='attached')
+    ghost = page.evaluate("()=>{const g=document.querySelector('#app .go.ghost'), r=g.getBoundingClientRect(); return {html:g.innerHTML, h:r.height, top:r.top}}")
+    page.evaluate("()=>X.pick(pickSt(cur()).opts.findIndex(o=>o.id!=='ani_goat'))")
+    page.wait_for_selector('#app button.go')
+    btn = page.evaluate("()=>{const g=document.querySelector('#app button.go'), r=g.getBoundingClientRect(); return {html:g.innerHTML, h:r.height, top:r.top}}")
+    assert ghost['html'] and ghost == btn, (ghost, btn)

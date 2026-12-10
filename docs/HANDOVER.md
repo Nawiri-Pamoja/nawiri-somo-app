@@ -105,7 +105,8 @@ MD/                  Philipp's private notes, git-ignored
   with picture), book, part (reading-check part screen).
   Choices (pick, q, ch, tf) keep the space of the feedback line and ▶ under the answers from the start (`ansArea()`,
   hidden with `ghost` until the tap; also a 🔊 or word that appears only after the tap), so nothing moves and a quick
-  second tap hits the same card (#31).
+  second tap hits the same card (#31). The hidden ▶ holds what the button holds (`icon('next', '▶')`, #275), so both
+  are equally high on every device.
   **That place lies inside a low window** (#211, decided by Philipp, 8 Dec 2026): after a wrong tap the screen goes on only
   with ▶, and on a window lower than about 660 px (a small phone, a browser tab) it was below the edge (four pictures,
   first sound, an English word with four pictures; only a swipe showed it). Below 700 px height (`@media (max-height:699px)`

@@ -227,8 +227,9 @@ const picH = (it, cls) => { const txt = [...it.pic].length > 2 && /^[\w½=']+$/.
 const pen = it => helper && QUICK && ITEMS[it.id] ? `<button class="pen" onclick="openEdit('${it.id}','lesson')" aria-label="Correct">✎</button>` : '';   // only with "quick edit" on
 const nextBtn = (fn, lab, cls) => `<button class="go${cls ? ' ' + cls : ''}" onclick="${fn}" aria-label="Next">${lab || icon('next', '▶')}</button>`;
 /* under the choices: the feedback line and ▶ (after a wrong tap) keep their place from the start, hidden (`ghost`) until
-   needed, so nothing moves after a tap and a quick second tap hits the same card (#31) */
-const ansArea = (lock, good, fb) => `<div class="fbz">${fb ? `<div class="fb ${lock ? (good ? 'ok' : 'no') : 'ghost'}" ${lock ? '' : 'aria-hidden="true"'}>${fb}</div>` : ''}${lock && !good ? nextBtn('exDone(false)') : '<div class="go ghost" aria-hidden="true">▶</div>'}</div>`;
+   needed, so nothing moves after a tap and a quick second tap hits the same card (#31). The placeholder holds what the
+   button holds (the icon or the emoji, #275): equally high on every device by construction, whatever its font for ▶ */
+const ansArea = (lock, good, fb) => `<div class="fbz">${fb ? `<div class="fb ${lock ? (good ? 'ok' : 'no') : 'ghost'}" ${lock ? '' : 'aria-hidden="true"'}>${fb}</div>` : ''}${lock && !good ? nextBtn('exDone(false)') : `<div class="go ghost" aria-hidden="true">${icon('next', '▶')}</div>`}</div>`;
 /* #211: where the place of ▶ is still below the window (a lower window than the layout is made for, a long feedback line),
    ▶ is brought into view when it appears: after a wrong tap on a choice, after a finished letter introduction (#195)
    or one the child cannot finish (#212, `showNext()` in app_write.js) */
