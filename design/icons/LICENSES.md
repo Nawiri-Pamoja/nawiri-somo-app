@@ -4,7 +4,9 @@
 
 The control icons in `ui/` are files of [Tabler Icons](https://github.com/tabler/tabler-icons) (version 3.56.0,
 commit `ee6275c`), copied unchanged and renamed by the control's job. Chosen by Philipp on 9 Dec 2026 (issue #58) as
-an interim set until the designer draws our own.
+an interim set until the designer draws our own. All are from `icons/outline/` (line icons) except `ui/next.svg`, which
+is from `icons/filled/` (Philipp's choice of 9 Dec 2026, #275: the filled triangle for the big go-on button); like the
+others it is the file as it is, without the licence comment at its top.
 
 | File here | File in Tabler Icons |
 |---|---|
@@ -19,6 +21,7 @@ an interim set until the designer draws our own.
 | `ui/record.svg` | `icons/outline/microphone.svg` |
 | `ui/stop.svg` | `icons/outline/player-stop.svg` |
 | `ui/show.svg` | `icons/outline/eye.svg` |
+| `ui/next.svg` | `icons/filled/player-play.svg` |
 
 ```
 MIT License

@@ -1,7 +1,7 @@
 """Issue #162: the first booklet a child passes is its own moment. The result screen shows a big 📖 🎉 above the stars
 (visible without reading) and plays the line `ins_book_done` once in the home language (learners of English: only the
 Dholuo recording; none → silent). Not passed yet, passed again, a second booklet, lessons and reviews: as before."""
-from conftest import open_page
+from conftest import open_page, SIGN as SHOWN   # a control's text, an icon as its emoji (#58)
 from test_instructions import SPY, REC, KID
 
 # finishes unit `id` with `right` of 10 graded answers, as the lesson runner does at its end
@@ -28,7 +28,7 @@ def test_first_booklet_shows_the_sign_and_plays_its_line_once(page):
     assert page.evaluate("()=>[insNow, FAKE[0].paused]") == [None, True]
     # stars, seeds and ▶ as on every result screen
     assert page.locator('.res .stars').count() == 1 and '+15 🌱' in page.inner_text('.res .gain')
-    assert page.locator('.row2 .go:not(.alt)').inner_text() == '▶'
+    assert page.locator('.row2 .go:not(.alt)').evaluate(SHOWN) == '▶'
     # passing it again: no sign, nothing played
     page.evaluate("()=>{LOG.length=0}")
     r = page.evaluate(FINISH, ['B_bk_b01', 10]); page.wait_for_timeout(200)
