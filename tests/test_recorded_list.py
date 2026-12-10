@@ -1,4 +1,5 @@
-"""#193: "Recorded (N)" in the recorder's lists "Sounds" and "Instructions" (the dictionary has neither). A small switch
+"""#193: "Recorded (N)" in the recorder's lists "Sounds" and "Instructions" (the dictionary has neither; since #267 also
+   in every other list and each block of the plan, tests/test_recorded_plan.py). A small switch
    above the entry lists the entries of the list that have a recording on this device; a tap opens the entry view of #177
    ("● Record again" in the main place, "▶ Listen", 🗑, ✎ on the card). Also after a reload and after a send; a new take
    replaces the old one (newer stamp, not sent); ✎ changes the written line (not sent). Without the switch: as before.
@@ -101,9 +102,9 @@ def test_no_switch_without_recordings_and_fits_320(browser, served):
         for sc in ('syl', 'ins'):                                             # nothing recorded: pale, not a button (its line is there from the start)
             rec_view(pg, sc); assert switch(pg) == [['Recorded (0)', False]] and pg.locator('#app .recd button').count() == 0
         keep(pg, 'syl_ma', 'ani_dog')
-        rec_view(pg, 'w'); assert switch(pg) == []                            # the other lists have the dictionary
+        rec_view(pg, 'w'); assert switch(pg) == [['Recorded (1)', False]]     # since #267 in every list
         pg.evaluate("()=>go('recorder',{lang:'luo',sc:'plan',blk:0})"); pg.wait_for_timeout(200)
-        assert switch(pg) == []                                               # the plan's blocks are as before
+        assert switch(pg) == [['Recorded (1)', False]]                        # and in the plan's blocks (#267)
         rec_view(pg, 'ins'); assert switch(pg) == [['Recorded (0)', False]]   # nothing recorded among the instructions
         rec_view(pg, 'syl'); assert switch(pg) == [['Recorded (1)', False]]; fits(pg, 320)
         pg.locator('#app .recd .chip').click(); pg.wait_for_timeout(200); fits(pg, 320)
