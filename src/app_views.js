@@ -719,7 +719,6 @@ function recBox(id) { const off = micState() === 'denied';   // refused (#175): 
   return (off ? micCard('micRetry()') : '') + ['luo', 'en'].filter(l => l === 'luo' || I(id).en).map(l => [l, recRow(id, l)]).filter(x => !off || x[1])
     .map(([l, h]) => `<div class="recline"><b>${l === 'luo' ? 'Dholuo' : 'English'}</b>${h}</div>`).join(''); }
 function refreshRec() { const b = $('recbox'); if (b && curEditId) b.innerHTML = recBox(curEditId); if (view === 'recorder' && !$('modal')) render(); }
-const RDSC = ['syl', 'ins'];   // the lists with "Recorded (N)" (#193): the kinds the dictionary does not have
 const RSCOPES = [['plan', '📋 Plan'], ['path', 'In lesson order'], ['syl', 'Sounds'], ['w', 'Words'], ['p', 'Phrases'], ['s', 'Sentences'], ['g', 'Built sentences, letters, names'], ['abc', 'English letters'], ['sw', 'Little words'], ['ins', 'Instructions']];
 const NUMID = ['num_zero', 'num_one', 'num_two', 'num_three', 'num_four', 'num_five', 'num_six', 'num_seven', 'num_eight', 'num_nine'];
 function lessonOrder(lang, at) {      // the order in which children meet things: record from the top
@@ -818,20 +817,22 @@ VIEWS.recorder = app => {
     <div class="chips">${RSCOPES.filter(r => lang === 'en' ? !['syl', 'plan'].includes(r[0]) : !['abc', 'sw'].includes(r[0])).map(r => `<button class="chip ${sc === r[0] ? 'on' : ''}" onclick="go('recorder',{sc:'${r[0]}',lang:'${lang}'})">${r[1]}</button>`).join('')}</div>`;
   if (sc === 'plan' && ctx.blk == null) return planView(app, scopes);
   const P = sc === 'plan' ? planBlocks() : null, blk = P ? Math.min(Math.max(+ctx.blk || 0, 0), P.B.length - 1) : -1;
-  const pool = P ? P.B[blk].items : recPool(sc, lang), done = P ? planDone(P)[blk] : pool.filter(it => hasAudio(it.id, lang)).length;
-  /* "Recorded (N)" (#193): in "Sounds" and "Instructions" (the dictionary has neither) a switch lists the entries of the
-     list that have a voice (`ctx.rd`), to listen, record again, 🗑 or ✎. Without it: as before. N counts what "Recorded
-     here" counts (`hasAudio()`: on this device or published), so an entry whose take is published but no longer on this
-     device (🗑 after a send, another device, cleared browser data) can still be reached. The switch has its own line
-     from the start (pale and not a button at 0), so the main button below never moves when recordings come. */
-  const inRd = !P && RDSC.includes(sc), mine = inRd ? pool.filter(it => hasAudio(it.id, lang)) : [], rd = !!ctx.rd && inRd;
+  const pool = P ? P.B[blk].items : recPool(sc, lang);
+  /* "Recorded (N)" (#193; since #267 in every list and in each block of the plan): a switch lists the entries of the list
+     or block that have a voice (`ctx.rd`), to listen, record again, 🗑 or ✎. Without it: as before. N counts what "Recorded
+     here" and the block's count count (`hasAudio()`: on this device or published), so an entry whose take is published but
+     no longer on this device (🗑 after a send, another device, cleared browser data) can still be reached. The switch has
+     its own line from the start (pale and not a button at 0), so the main button below never moves when recordings come. */
+  const mine = pool.filter(it => hasAudio(it.id, lang)), rd = !!ctx.rd, at = P ? `,blk:${blk}` : '';
+  const done = P ? planDone(P)[blk] : mine.length;      // the same number: planDone() counts what hasAudio() counts, in one pass
   if (!ctx.list) { ctx.list = rd ? mine : pool.filter(it => !hasAudio(it.id, lang)); ctx.i = rd ? -1 : 0; }
-  const rdSw = !inRd ? '' : mine.length || rd ? `<button class="chip ${rd ? 'on' : ''}" onclick="go('recorder',{lang:'${lang}',sc:'${sc}'${rd ? '' : ',rd:1'}})">Recorded (${mine.length})</button>` : `<span class="chip off">Recorded (0)</span>`;
-  const L = ctx.list, chips = scopes + (P ? `<p class="note ptop"><b>Block ${blk + 1} · ${P.B[blk].e} ${esc(P.B[blk].en)} · ${done} / ${pool.length}</b>${planBar(done, pool.length)}</p>`
+  const rdSw = mine.length || rd ? `<button class="chip ${rd ? 'on' : ''}" onclick="go('recorder',{lang:'${lang}',sc:'${sc}'${at}${rd ? '' : ',rd:1'}})">Recorded (${mine.length})</button>` : `<span class="chip off">Recorded (0)</span>`;
+  const L = ctx.list, out = P ? `<button class="small-link" onclick="go('recorder',{lang:'luo',sc:'plan'})">‹ Plan</button>` : `<button class="small-link" onclick="go('helper')">‹ Helpers</button>`;
+  const chips = scopes + (P ? `<p class="note ptop"><b>Block ${blk + 1} · ${P.B[blk].e} ${esc(P.B[blk].en)} · ${done} / ${pool.length}</b>${planBar(done, pool.length)}</p><div class="recd">${rdSw}</div>`
     : `<div class="recd"><p class="note">Recorded here: <b>${done}</b> of ${pool.length}</p>${rdSw}</div>`);
   if (rd && (ctx.i < 0 || ctx.i >= L.length)) { ctx.i = -1;   // the list of what is recorded here: tap one
-    app.innerHTML = chips + (L.length ? `<p class="note">Tap one to listen, record it again or correct it.</p><div class="chips rdl">${L.map((x, k) => `<button class="chip ${x.kind === 'ins' ? 'line' : ''}" onclick="ctx.i=${k};render()">${esc(sayText(x, lang) || x.en)}</button>`).join('')}</div>`
-      : `<div class="card"><div class="tt">Nothing recorded here on this device.</div></div>`) + `<div class="revtop"><button class="small-link" onclick="go('helper')">‹ Helpers</button>${sendNowPill()}</div>`;
+    app.innerHTML = chips + (L.length ? `<p class="note">Tap one to listen, record it again or correct it.</p><div class="chips rdl">${L.map((x, k) => { const t = sayText(x, lang) || x.en; return `<button class="chip ${x.kind === 'ins' || / /.test(t) ? 'line' : ''}" onclick="ctx.i=${k};render()">${esc(t)}</button>`; }).join('')}</div>`
+      : `<div class="card"><div class="tt">Nothing recorded here on this device.</div></div>`) + `<div class="revtop">${out}${sendNowPill()}</div>`;
     return; }
   const back = !rd && ctx.back && ctx.last && I(ctx.last);          // "‹ Last one": also from the end of a block, where the entry kept last was its last one
   if (P && ctx.i >= L.length && !back) return planEnd(app, chips, blk, pool.length - done);
@@ -849,7 +850,7 @@ VIEWS.recorder = app => {
   app.innerHTML = chips + `<p class="note">${back || rd ? (hasAudio(it.id, lang) ? 'Kept already. ▶ Listen, or record it again.' : 'Say it once, clearly.') : `${ctx.i + 1} / ${L.length} · ${write ? 'No Dholuo yet. Write it first, then record it.' : 'Say it once, clearly. ' + tip}`}</p>
     <div class="card">${['syl', 'abc'].includes(it.kind) || it.kind === 'g' && !it.luo ? '' : `<button class="pen" onclick="openEdit('${it.id}')">✎</button>`}<div class="pic lg ${it.kind === 'syl' ? 'txt' : ''}">${emo(it.pic, it)}</div>
     <div class="tt">${write ? '…' : esc(sayText(it, lang))}</div>${other ? `<div class="nt">${esc(other)}</div>` : ''}</div>
-    <div class="recline c recmain">${main}</div><div class="recline c recsub">${row}</div><div class="recnav">${nav}</div><div class="revtop">${P ? `<button class="small-link" onclick="go('recorder',{lang:'luo',sc:'plan'})">‹ Plan</button>` : `<button class="small-link" onclick="go('helper')">‹ Helpers</button>`}${busy ? '' : sendNowPill()}</div>`;
+    <div class="recline c recmain">${main}</div><div class="recline c recsub">${row}</div><div class="recnav">${nav}</div><div class="revtop">${out}${busy ? '' : sendNowPill()}</div>`;
 };
 const b64 = blob => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(',')[1]); r.onerror = rej; r.readAsDataURL(blob); });
 /* One file with everything from this device. tools/merge_contributions.py turns these files into the published app.
