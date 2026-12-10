@@ -378,7 +378,8 @@ MD/                  Philipp's private notes, git-ignored
   header `settings`; bottom bar `path`, `games`, `words`; lesson `close` (✕), `next` (▶ of `nextBtn()` and the result
   screen, and since #285 the memory game won, the writing board's grey `.wnext`, “✓ ▶” and “❓ ▶” of dialogues and
   stories, the reading check's end), `again` (↻ result screen, memory game won, two players after a win), `close` also in
-  the two-player middle bar, `edit` (the ✎ of “✎ Jokony”), `listen` (🔊 in the exercises), `record`/`stop`
+  the two-player middle bar, top left of dialogues and stories (`xBack()`), in the locked memory game and on the letters
+  sheet of stage B (#285), `edit` (the ✎ of “✎ Jokony”), `listen` (🔊 in the exercises), `record`/`stop`
   (say exercise), `show` (👀 writing board), `path` (result-screen pill). Everything else still writes its emoji.
   Every name passed to `icon('…')` has its file and every file is called (`tests/test_control_icons.py`, #285: write
   the name out in the call).

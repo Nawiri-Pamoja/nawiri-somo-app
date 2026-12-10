@@ -111,7 +111,7 @@ const stageOpt = (p, id) => id !== 'H' && firstIdx(id) < firstIdx(p.start || 'A'
 const litCells = b => LIT_SEQ.map((l, i) => { const ok = passed(P(), PATH.find(u => u.kind === 'LT' && u.l === l));
   return b && ok ? `<button class="lc ok" aria-label="${esc(l)}" onclick="litSay(${i})">${H(l)}</button>` : `<span class="lc${ok ? ' ok' : ''}">${H(l)}</span>`; }).join('');
 const litRow = () => { const c = litCells(), a = 'aria-label="Letters learnt"'; return c.includes(' ok') ? `<button class="lrow tap" ${a} onclick="litSheet()">${c}</button>` : `<div class="lrow" role="img" ${a}>${c}</div>`; };
-function litSheet() { sheet(`<div class="lrow lbig">${litCells(1)}</div>`, [['✕', 'closeModal()', 'alt']]); const m = $('modal'); m.classList.add('lsh'); m.onclick = e => e.target === m && closeModal(); }   // lsh: ✕ stays at the sheet's lower edge (27 letters are higher than a 320 px wide window); closeModal() → litShut()
+function litSheet() { sheet(`<div class="lrow lbig">${litCells(1)}</div>`, [[icon('close', '✕'), 'closeModal()', 'alt']]); const m = $('modal'); m.classList.add('lsh'); m.onclick = e => e.target === m && closeModal(); }   // lsh: ✕ stays at the sheet's lower edge (27 letters are higher than a 320 px wide window); closeModal() → litShut()
 function litSay(i) { const it = lsound(LIT_SEQ[i]); stopSound(); if (canLuo(it)) sayLuo(it); }
 /* #283: the sheet closed (✕, a tap outside, the back key): the next lesson back into view if it is not completely inside
    the window (under the header, above the bottom bar), as at the end of the pause. Not after a stage tile or #247 (ctx.stage).
@@ -185,7 +185,7 @@ VIEWS.res = app => {
 };
 
 /* ---------- dialogue + story ---------- */
-const xBack = () => `<button class="x xtop" onclick="dlgBack()" aria-label="Back">✕</button>`;     // as in lessons
+const xBack = () => `<button class="x xtop" onclick="dlgBack()" aria-label="Back">${icon('close', '✕')}</button>`;     // as in lessons
 function dlgBack() { if (ctx.k) return go('list', {k: ctx.k}); const b = pathAt(ctx.u); go('home', b || undefined); }   // from the path: as a lesson's ✕ (#247)
 VIEWS.dlg = app => {
   const u = ctx.u, its = u.ids.map(I), n = Math.min(ctx.n, its.length);
@@ -220,7 +220,7 @@ function gameSetup(p, game) {
 }
 /* Dialogues, stories and typing open when their course stage is reached (🔒 before: children see there is more to come) */
 const stageReached = (p, k) => { const u = PATH.find(x => x.kind === k); return !!u && (S.set.openAll || frontier(p) >= firstIdx(u.stage)); };
-const gameLock = () => `<div class="card"><div class="pic xl">🔒</div><button class="go alt" onclick="go('games')">✕</button></div>`;
+const gameLock = () => `<div class="card"><div class="pic xl">🔒</div><button class="go alt" onclick="go('games')">${icon('close', '✕')}</button></div>`;
 VIEWS.games = app => {
   const p = P(), due = reviewDue(p).length;
   const tile = (g, on, act, e, en, luo, sm) => `<button class="tile ${on ? '' : 'off'}" data-g="${g}" ${on ? `onclick="${act}"` : 'disabled'}><span class="e">${on || g === 'rev' ? e : '🔒'}</span>${TT(en, luo)}<small>${sm || ''}</small></button>`;

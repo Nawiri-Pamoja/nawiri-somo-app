@@ -2,7 +2,9 @@
 `icon('again')`, `icon('close')`, design/icons/ui/), as the result screen and the exercises do since #273 and #275, so a
 child never meets two different signs for the same thing. The places: the memory game won (↻ ▶), the two-player middle
 bar (✕, after a win ✕ ↻; also the locked game's ✕), the writing board's grey ▶ after misses (`.skip.wnext`), the end of a
-dialogue (“✓ ▶”) and of a story (“❓ ▶”), and the reading check's result (▶). And: every name the app passes to
+dialogue (“✓ ▶”) and of a story (“❓ ▶”), and the reading check's result (▶). Found by the reviewer of this change, not
+in the issue's table: the ✕ top left of every dialogue and story (`xBack()`), the locked memory game's ✕ (`gameLock()`)
+and the ✕ that closes the letters sheet of stage B (`litSheet()`). And: every name the app passes to
 `icon('…')` has its file, and every file is called somewhere."""
 import re
 import pytest
@@ -27,6 +29,10 @@ PLACES = {
     'story end': ("()=>{go('story',{u:PATH.find(u=>u.kind==='ST'),tr:false})}", [('#app button.go', '❓ ▶')]),
     'reading check end': ("""()=>{const p=P();p.checks=[{at:Date.now(),r:{letters:{ok:12,n:20},words:{ok:3,n:8},sentences:{ok:2,n:5},writing:{ok:1,n:4}}}];
                              save();go('chkres',{pid:p.id})}""", [('#app > button.go', '▶')]),
+    'dialogue top': ("()=>{const u=PATH.find(u=>u.kind==='D');go('dlg',{u,n:1})}", [('#app > button.x.xtop', '✕')]),
+    'story top': ("()=>{go('story',{u:PATH.find(u=>u.kind==='ST'),tr:false})}", [('#app > button.x.xtop', '✕')]),
+    'memory locked': ("()=>{const p=P(),k=p.prog;p.prog={};go('memory',{});p.prog=k}", [('#app .card .go.alt', '✕')]),   # no word known: 🔒
+    'letters sheet': ("()=>{closeModal();go('home',{});litSheet()}", [('#modal .sendb button', '✕')]),
 }
 
 
@@ -120,6 +126,7 @@ def test_the_icons_sit_in_their_buttons_like_the_emoji(browser, app_url, w, h):
                   g=document.createRange();g.setStart(b.firstChild,0);g.setEnd(b.firstChild,1);const t=g.getBoundingClientRect();
                   return Math.abs((t.top+t.bottom)/2-(i.top+i.bottom)/2) < t.height/2 && t.right <= i.left}""")
                 assert one, (w, h, place)                                                     # ✓ / ❓ and ▶ on one line
+        pg.evaluate("()=>closeModal()")                                                      # the letters sheet, the last place
         # the middle bar of the duel: as high as with the emoji ✕ (and ↻)
         for js in (DUEL, "()=>{go('duel',{});ctx.score=[5,2];render()}"):
             pg.evaluate(js); pg.wait_for_timeout(100)
