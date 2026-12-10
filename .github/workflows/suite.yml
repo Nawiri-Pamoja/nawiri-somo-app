@@ -1,0 +1,35 @@
+name: Test suite in parts
+
+# The whole suite, split into parallel jobs (#270). Called by tests.yml, deploy.yml and inbox.yml: every place
+# that runs all tests. tests/groups.py decides which test file runs in which part; a file named in no part runs
+# in the last one. Each caller has a job that waits for this one and is green only when every part is green.
+# One browser per runner, one part per runner: no pytest-xdist (the tests depend on timing, #270).
+on:
+  workflow_call:
+
+permissions:
+  contents: read           # also when the caller has more (inbox.yml): the tests only read
+
+jobs:
+  part:
+    strategy:
+      fail-fast: false     # every part runs to its end: all failures are listed, not only the first part's
+      matrix:
+        part: [1, 2, 3, 4] # one job per part of tests/groups.py (tests/test_groups.py checks this line)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25    # a part takes 6.5 to 9 min, 12 with a slow install (9 Dec 2026, 36 jobs); the install step has its own limits
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install
+        run: |
+          bash tools/ci_install.sh pytest playwright fonttools   # with ffmpeg for the recording checks (#78); every download has a time limit
+          bash tools/ci_browser.sh
+      - name: Tests, part ${{ matrix.part }} (tests/groups.py)
+        # the job count is passed along: if the matrix above and tests/groups.py disagree, the part fails
+        run: python tests/groups.py ${{ matrix.part }} ${{ strategy.job-total }}

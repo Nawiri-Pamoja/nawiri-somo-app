@@ -4,7 +4,12 @@
 pip install pytest playwright fonttools          # and Node 22 for the Worker tests
 python -m playwright install chromium
 python -m pytest -q tests          # about 24 minutes (9 Dec 2026)
+python tests/groups.py             # the four parts GitHub runs in parallel (#270)
+python tests/groups.py 2           # one part alone, as its GitHub job runs it (about 7 minutes)
+python tests/groups.py 2 -- -x     # … with more pytest options
 ```
+
+On GitHub the suite runs in **four parallel jobs** (`.github/workflows/suite.yml`, called by `tests.yml`, `deploy.yml` and `inbox.yml`), one per part of `tests/groups.py`, and a last job `test` that is green only when every part is green. A file named in no part runs in the last part, so a new test file is never left out; when that part grows longer than the others, move files into a named part (seconds per file: `pytest --durations=0`, summed per file). Every part runs with `NP_NO_POLISH=1` from the start, as the whole run does from its second file on: `tools/merge_contributions.py` reads it once, when it is imported, and without it `test_review.py` fails after `test_recorder_main.py` (which imports that module through `test_recording_week.py`).
 
 | File | What it checks |
 |---|---|
@@ -66,6 +71,7 @@ python -m pytest -q tests          # about 24 minutes (9 Dec 2026)
 | `test_toast_place.py` | #178: the toast stands at the top under the header and never takes a tap: after “✓ Keep” it leaves the next entry (card text, buttons) free at 360×740 and 960×600, at the end of a block “📤 Send now”; in the review list after 🚩 every button of the next item is what a tap at its centre reaches and “✓ Done” works; in a lesson (360×740, 320×568) it is inside the screen and ✕ takes a tap. |
 | `test_send.py` | the full path with the real Worker: send on mobile data / offline → Dholuo and English super-helpers review (A/B recordings) → only approved things go live |
 | `test_ui_icons.py` | #58, step 4: `tools/ui_icons.py` embeds only plain drawings (an allow list of drawing elements; a script, a style, text, a link, an event handler, `url(…)`, an `<img>`, `<embed>`, `<form>` or any other HTML is refused; typical fill-based and line-based icons pass) and every file in `design/icons/ui/` is embedded; without an icon file the emoji stays; with icons injected the header ⚙, the bottom bar, ✕, ✎, ▶ and 🔊 show the icon in the size of the emoji, with the emoji as label for screen readers, and still work; in the bottom bar at 360×560 and 320×568 an icon is in the middle of its tab, clear of the label, and the bar keeps its height. #275: at 360×560, 360×616 and 320×568 the big go-on button of the first lesson screen and ▶ of the result screen hold the icon `next` (the repo's file, without it a test drawing) with ▶ as its label: the same box as with the emoji, the icon white, 1.15em, in the middle across and as low as ↻ beside it. `SIGN` (`conftest.py`) reads a control's text with every icon as its emoji, so tests pass with and without a file. |
+| `test_groups.py` | #270: every `tests/test_*.py` runs in exactly one part of `tests/groups.py` (a file named nowhere in the last), the parts keep the order of the whole run, the matrix in `suite.yml` has every part and a wrong job count fails the part before pytest; `tests.yml`, `deploy.yml` and `inbox.yml` run the parts, none the whole suite in one job; the check `test` needs every part, the deploy publishes and a send is merged only when every part is green |
 
-`.github/workflows/tests.yml` runs them on every push and pull request (not for the app's own `inbox/…` pull requests: `inbox.yml` runs them there, #209). `CHROME=/path/to/chrome` uses an installed browser.
+`.github/workflows/tests.yml` runs them (in four parts) on every push and pull request (not for the app's own `inbox/…` pull requests: `inbox.yml` runs them there, #209). `CHROME=/path/to/chrome` uses an installed browser.
 `js/play_all.js` is the lesson player used by `test_lessons.py`.
