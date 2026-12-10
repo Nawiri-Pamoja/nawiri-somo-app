@@ -7,7 +7,8 @@
 The facts come from the built app itself (index.html, loaded in the tests' browser, Playwright), so the list never
 disagrees with what a child sees: the booklets in PATH order, every line with helpers' corrections (luoOf), its English,
 today's picture, whether it is unsure, whether it gets a picture task before the booklet without an own picture
-(bookPicks() with OWN[id] removed for that call) and whether pics/own/<page id>.svg exists (OWN, delivered).
+(bookPicks() with OWN[id] removed for that call), whether pics/own/<page id>.svg exists (OWN, delivered) and, for a
+one-word line, whether the word's own picture exists (a page can only copy a word picture that is drawn).
 Only the human brief (must show / must not show / note) is written by hand: design/booklets/briefs.tsv, keyed by page id.
 Whoever changes briefs.tsv runs this script in the same pull request. build.py and the workflows never touch LIST.md.
 """
@@ -26,7 +27,7 @@ READ = r"""() => {
   const task = (its, it) => { const had = Object.prototype.hasOwnProperty.call(OWN, it.id), v = OWN[it.id];
     if (had) delete OWN[it.id];
     try { return bookPicks(its).some(e => e.it === it); } finally { if (had) OWN[it.id] = v; } };
-  const words = KIND.w.filter(x => luoOf(x)).map(x => ({id: x.id, luo: luoOf(x), pic: x.pic}));
+  const words = KIND.w.filter(x => luoOf(x)).map(x => ({id: x.id, luo: luoOf(x), pic: x.pic, own: !!OWN[x.id]}));   // own: the word picture is drawn (#75)
   return {words, books: bks.map((u, n) => { const its = u.ids.map(I).filter(Boolean);
     return {n: n + 1, idx: u.idx, uid: u.id, id: u.book.id, luo: u.book.luo, en: u.book.en,
       lines: its.map(it => ({id: it.id, luo: luoOf(it), en: it.en, pic: it.pic, sure: !!it.sure, task: task(its, it), own: !!OWN[it.id]}))}; })};
@@ -36,11 +37,12 @@ READ = r"""() => {
 def read_briefs(path):
     """briefs.tsv → {id: {line, shows, not, note}}, in file order. Raises ValueError on a broken file."""
     rows = {}
-    lines = pathlib.Path(path).read_text(encoding='utf-8').splitlines()
+    lines = pathlib.Path(path).read_text(encoding='utf-8-sig').splitlines()     # utf-8-sig: an editor's byte-order mark is no error
     if not lines or lines[0].split('\t') != COLS: raise ValueError(f'{path}: the first line must be: ' + '<tab>'.join(COLS))
     for k, l in enumerate(lines[1:], 2):
         if not l.strip(): continue
         f = l.split('\t')
+        if 3 <= len(f) < len(COLS): f += [''] * (len(COLS) - len(f))        # an editor removed the tabs of empty last fields
         if len(f) != len(COLS): raise ValueError(f'{path} line {k}: {len(f)} fields, not {len(COLS)} (fields are separated by tabs)')
         f = [x.strip() for x in f]
         if not f[0] or not f[1] or not f[2]: raise ValueError(f'{path} line {k}: id, line and shows must not be empty')
@@ -92,13 +94,14 @@ def reuse_of(ln, words):
     if not same: return None
     np = lambda s: ''.join(ch for ch in s if ch != '\ufe0f' and not (0x1F3FB <= ord(ch) <= 0x1F3FF))
     same.sort(key=lambda w: np(w['pic']) != np(ln['pic']))          # a word with the page's own picture first
-    return same[0]['id']
+    return same[0]
 
 
 def make(data, briefs, made, date):
     books, words = data['books'], data['words']
     ids = {ln['id'] for bk in books for ln in bk['lines']}
     rows, nobrief, changed = {}, [], []
+    wait = lambda r: r[2] == 'reuse' and not r[1].get('own')          # a one-word page whose word picture is not drawn yet
     for bk in books:
         for ln in bk['lines']:
             br, ru = briefs.get(ln['id']), reuse_of(ln, words)
@@ -111,22 +114,26 @@ def make(data, briefs, made, date):
     gone = [i for i in briefs if i not in ids]
     pages = len(ids); delivered = sum(1 for r in rows.values() if r[2] == 'delivered')
     notask = sum(1 for bk in books for ln in bk['lines'] if not ln['task'])
+    waiting = len({r[1]['id'] for r in rows.values() if wait(r)})
     o = []
     o += ['# Booklet pictures: the list for the illustrator (#276)', '',
           'One picture for every page of the reading booklets, in the order children meet them in the course. Each row is one '
           'page: its Dholuo line, the English, the emoji it shows today and what the new picture must show and must not show '
           '(so it fits no other line of the same booklet). Draw each picture as an **SVG file, square, one file per page**, '
           'named `pics/own/<page id>.svg` (for example `pics/own/bk_b06_0.svg`). The app shows it at about 46 px on the booklet '
-          'page and about 110 px in the picture task before the booklet, so: few, large shapes and a plain background. '
+          'page and about 74 px in the picture task before the booklet (measured on phones and tablets), so: few, large shapes '
+          'and a plain background. '
           'A delivered file replaces the emoji with no change to the app, and the line then gets its picture task.', '',
           f'Made on {date} with `python3 tools/booklet_pictures.py`, from {made}: the facts come from the built app, the briefs '
           'from `design/booklets/briefs.tsv`. Do not edit this file by hand: change `briefs.tsv` and run the script again.', '',
           'The tool cannot see whether a line changed **after** its picture was delivered: the design-prep agent checks the '
           'delivered pages by hand when lines change.', '',
           f'- Pages: {pages}', f'- Briefs written: {sum(1 for i in briefs if i in ids)}', f'- Delivered: {delivered}',
-          f'- Without a picture task today: {notask}', '',
-          'Status: `delivered` = `pics/own/<page id>.svg` exists · `to draw` = still to draw · `reuse` = a one-word line: copy '
-          'the word picture (#75) to the page\'s file, no brief needed. ✓ in “task” = the line already gets a picture task '
+          f'- Without a picture task today: {notask}',
+          f'- Word pictures that one-word pages wait for and that are not drawn yet: {waiting}', '',
+          'Status: `delivered` = `pics/own/<page id>.svg` exists · `to draw` = still to draw · `reuse` = a one-word line: the '
+          'picture of that word (#75) also serves the page, no brief needed. Where the note says the word picture is not '
+          'drawn yet, draw it once as the word\'s file and copy it to the page\'s file. ✓ in “task” = the line already gets a picture task '
           'before the booklet with today\'s picture; – = it gets one only with its own picture. *(unsure)* = the Dholuo line is '
           'not confirmed yet.', '']
     o += ['## Warnings', '']
@@ -145,8 +152,10 @@ def make(data, briefs, made, date):
         part = books[s:s + BLOCK]
         todo = sum(1 for bk in part for ln in bk['lines'] if rows[ln['id']][2] == 'to draw')
         ru = sum(1 for bk in part for ln in bk['lines'] if rows[ln['id']][2] == 'reuse')
+        nw = len({rows[ln['id']][1]['id'] for bk in part for ln in bk['lines'] if wait(rows[ln['id']])})
         o += [f"## Block {s // BLOCK + 1}: booklets {part[0]['n']}–{part[-1]['n']}", '',
-              f'{todo} pictures to draw' + (f', {ru} to copy from a word picture' if ru else '') + '.', '']
+              f'{todo} pictures to draw' + (f', {ru} to copy from a word picture' if ru else '')
+              + (f' ({nw} of these word pictures {"is" if nw == 1 else "are"} not drawn yet)' if nw else '') + '.', '']
         for bk in part:
             o += [f"### Booklet {bk['n']}: {bk['id']} · {cell(bk['luo'])} ({cell(bk['en'])})", '',
                   f"Lesson {bk['idx'] + 1} of the course (`{bk['uid']}`).", '',
@@ -156,7 +165,9 @@ def make(data, briefs, made, date):
                 br, ru, status, warn = rows[ln['id']]
                 luo = cell(ln['luo']) + ('' if ln['sure'] else ' *(unsure)*')
                 note = [cell(br['note'])] if br and br['note'] else []
-                if ru and status == 'reuse': note.append(f"copy `pics/own/{ru}.svg` (word picture, #75) to `pics/own/{ln['id']}.svg`")
+                if ru and status == 'reuse':
+                    note.append((f"copy `pics/own/{ru['id']}.svg` (word picture, #75) to `pics/own/{ln['id']}.svg`" if ru.get('own') else
+                                 f"the word picture `pics/own/{ru['id']}.svg` (#75) is not drawn yet: draw it once, then copy it to `pics/own/{ln['id']}.svg`"))
                 note += ['⚠ ' + w for w in warn]
                 o.append('| ' + ' | '.join([str(k + 1), f"`{ln['id']}`", luo, cell(ln['en']), cell(ln['pic']), '✓' if ln['task'] else '–',
                                             cell(br['shows']) if br else '', cell(br['not']) if br else '', ' · '.join(note),

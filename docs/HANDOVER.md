@@ -363,7 +363,8 @@ MD/                  Philipp's private notes, git-ignored
   Playwright; only the briefs (must show / must not show / note) are hand-written in `design/booklets/briefs.tsv`, keyed by
   page id, with the line as it stands in `src/data_books.js`. `tests/test_booklet_pictures.py` fails when a booklet line in
   `src/data_books.js` no longer matches its brief, so a pull request that edits or moves a line updates the brief too
-  (helpers' corrections never fail it; the list warns “check the brief”). One-word lines reuse the word picture (#75).
+  (helpers' corrections never fail it; the list warns “check the brief”). One-word lines reuse the word picture (#75); the list says where that word picture is not drawn yet. The tests read what they expect from
+  `briefs.tsv`, `pics/own/` and the app, so new briefs and delivered pictures need no change to them.
   `LIST.md` is a document for a person, committed, never touched by `build.py` or the workflows; whoever changes
   `briefs.tsv` runs the script in the same pull request. Cover pictures of booklets are not part of it.
 - **Control icons** (#58; since 9 Dec 2026 all twelve wired names have a file: Tabler Icons, MIT, chosen by Philipp as an
