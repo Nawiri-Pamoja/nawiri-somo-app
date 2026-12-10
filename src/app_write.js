@@ -349,6 +349,10 @@ function sylPicks(l, cons, vow, n, q) {
   if (own.length === 1 && q.some(ex => ex.t === 'pick' && ex.mode === 'la>n' && ex.it === own[0])) own = sy.filter(s => s !== own[0]);
   shuffle(own).slice(0, n).forEach(s => q.push(Object.assign(pk(s, 'la>n', sy, Math.min(4, sy.length)), {only: true})));
 }
+/* #288 (decided by Philipp, 10 Dec 2026): a word a child traces at the dots level has at most four characters, counted with
+   luoOf(it).length (the apostrophe of ng' counts). On the word board the letters of a five-character word are 5 to 9 mm high,
+   one stroke often counts for two and the next, drawn correctly, gets the ✗. Back to five with the bigger word board (#81). */
+const TRACE_MAX = 4;
 function letterSession(u) {
   const l = u.l, known = u.known, q = [], vow = known.filter(isV), cons = known.filter(k => !isV(k));
   q.push({t: 'lintro', l, u});
@@ -372,7 +376,8 @@ function letterSession(u) {
   }
   const syl = isV(l) ? (cons.length ? cons[cons.length - 1] + l : null) : (vow.length ? l + vow[vow.length - 1] : null);
   if (syl) q.push(W(syl, 2));
-  const short = words.filter(it => luoOf(it).length <= 5)[0]; if (short) q.push(W(luoOf(short), 2, {it: short}));
+  // #288: the word to trace has at most four characters (TRACE_MAX): on the small word board five-character words fail too often
+  const short = words.filter(it => luoOf(it).length <= TRACE_MAX)[0]; if (short) q.push(W(luoOf(short), 2, {it: short}));
   return q;
 }
 function tfFrom(ids, n, lang, known) {   // known (Dholuo only): show only sentences the child can read with these letters
@@ -392,7 +397,9 @@ function reviewLit(u) {
     fw.slice(0, 4).forEach(it => q.push(pk(it, 'p>n', fw, Math.max(2, Math.min(4, fw.length)), 1)));
     fw.filter(it => sylTiles(luoOf(it))).slice(0, 2).forEach(it => q.push({t: 'arr', it, lang: 'luo', spell: true, parts: sylTiles(luoOf(it)), extra: 'syl', known}));
     fw.slice(0, 2).forEach(it => q.push({t: 'kb', it, keys: known}));
-    const sh = fw.filter(it => luoOf(it).length <= 5); if (sh[0]) q.push(W(luoOf(sh[0]), 2, {it: sh[0]})); if (sh[1]) q.push(W(luoOf(sh[1]), 'copy', {it: sh[1]}));
+    // #288: the word to trace has at most four characters; the word to copy freely (not judged) keeps five and is never the traced word
+    const tr = fw.find(it => luoOf(it).length <= TRACE_MAX), cp = fw.find(it => it !== tr && luoOf(it).length <= 5);
+    if (tr) q.push(W(luoOf(tr), 2, {it: tr})); if (cp) q.push(W(luoOf(cp), 'copy', {it: cp}));
   }
   const vow = known.filter(isV), cons = known.filter(k => !isV(k));
   if (fw.length < 4 && cons.length && vow.length) { shuffle(fresh).forEach(l => q.push(W(isV(l) ? cons[0] + l : l + vow[0], 2))); }
