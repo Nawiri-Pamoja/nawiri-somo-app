@@ -5,6 +5,10 @@
   Made with `python3 tools/vendor_pics.py <noto-emoji checkout>`; run it again after new words or pictures are added.
 - `own/`: pictures drawn for Somo (illustrator), one file per item id, e.g. `own/ani_buffalo.svg`. Such a file replaces
   the Noto picture of that word, with no code change. CC BY-SA 4.0 unless the file says otherwise.
+  A booklet page has an id too (`bk_<booklet>_<n>`, `n` counts the lines from 0): `own/bk_b06_0.svg` is the picture of
+  that page, and the line then gets its picture task before the booklet. Which pages still need a picture, with a brief
+  for each: `design/booklets/LIST.md` (#276, written by `python3 tools/booklet_pictures.py` from the built app and the
+  hand-written briefs in `design/booklets/briefs.tsv`).
 
 The app shows these files instead of the device's emoji (#59 step 2): `build.py` injects the maps `PICS`/`OWN` and writes
 `manifest.json` (every file with `?v=fingerprint`, git-ignored) for the service worker, which keeps them offline.

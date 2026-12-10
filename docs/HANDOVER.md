@@ -53,6 +53,7 @@ tools/merge_contributions.py   contributions → review rules → src/data_commu
 tools/check.json     the numbers of the automatic recording checks (#78): read by merge_contributions.py and, via build.py (CHECK), by the app (#136)
 tools/ui_icons.py    design/icons/ui/*.svg → the inline control icons UI for icon('name') (#58)
 tools/make_key.py    makes a super-helper key (link + line for the Worker variable SUPER_KEYS)
+tools/booklet_pictures.py   the list of booklet pictures for the illustrator (#276): built app + design/booklets/briefs.tsv → design/booklets/LIST.md
 tools/review_*       the independent review of a finished `@claude` run (section 6): review_prepare.sh measures, review_shot.py takes photos of a screen at fixed window sizes, review_pr.sh opens the pull request
 tools/ci_*.sh        what a job on GitHub installs: ci_install.sh (ffmpeg and Python packages; every download with a time limit, three tries and visible output), ci_browser.sh (Chrome for the tests)
 contributions/       inbox/ (sent from the app), unreviewed/ (hand-uploaded, untrusted), other folders (maintainer, trusted)
@@ -355,6 +356,16 @@ MD/                  Philipp's private notes, git-ignored
   (⚙ ▶ 🔊 …, #58) nor `tone()` in UI strings. `.emo` is sized like the emoji it replaces (1.15em, negative margins), so no
   line or card grows. The service worker fills the files into the `AUDIO` media cache (#150; unchanged files are copied
   from the old cache) and serves `/pics/` cache first; the deploy fingerprints `audio/` and `pics/` together.
+  **Booklet pages get drawn pictures** (#276): one picture per page, `pics/own/<page id>.svg` (`bk_b06_0`), no code
+  change (`OWN`, and `bookPicks()` gives the line its task). The illustrator works from `design/booklets/LIST.md`, written
+  by hand with `python3 tools/booklet_pictures.py` after `build.py`: the facts (pages in `PATH` order, line with helpers'
+  corrections, English, today's picture, picture task without an own picture, delivered) come from the built app in
+  Playwright; only the briefs (must show / must not show / note) are hand-written in `design/booklets/briefs.tsv`, keyed by
+  page id, with the line as it stands in `src/data_books.js`. `tests/test_booklet_pictures.py` fails when a booklet line in
+  `src/data_books.js` no longer matches its brief, so a pull request that edits or moves a line updates the brief too
+  (helpers' corrections never fail it; the list warns “check the brief”). One-word lines reuse the word picture (#75).
+  `LIST.md` is a document for a person, committed, never touched by `build.py` or the workflows; whoever changes
+  `briefs.tsv` runs the script in the same pull request. Cover pictures of booklets are not part of it.
 - **Control icons** (#58; since 9 Dec 2026 all twelve wired names have a file: Tabler Icons, MIT, chosen by Philipp as an
   interim set until the designer draws our own; `design/icons/LICENSES.md`; `next` (▶) is Tabler's filled triangle, the
   only filled one, chosen by Philipp over an arrow and the triangle as a line, #275): `build.py` embeds
