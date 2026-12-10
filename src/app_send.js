@@ -166,7 +166,7 @@ async function outboxLoad() {
   if (view === 'outbox') render();
 }
 function obDrop(kind, k) {
-  if (!confirm(kind === 'audio' ? 'Delete this recording from this device?' : kind === 'edit' ? 'Take back this change? The app shows the old Dholuo again.' : kind === 'dec' ? 'Take back this answer? The item comes back to your list to check.' : 'Take this out?')) return;
+  if (!confirm(kind === 'audio' ? DEL_REC : kind === 'edit' ? 'Take back this change? The app shows the old Dholuo again.' : kind === 'dec' ? 'Take back this answer? The item comes back to your list to check.' : 'Take this out?')) return;
   if (kind === 'edit') delete S.edits[k];
   if (kind === 'word') { S.added = S.added.filter(w => w.at + '' !== k); loadAdded(); }
   if (kind === 'note') S.notes = (S.notes || []).filter(n => n.at + '' !== k);
