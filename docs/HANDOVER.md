@@ -579,7 +579,10 @@ MD/                  Philipp's private notes, git-ignored
   letter” 0.7 s, its letter starts 0.25 s after the tap), at the latest 8 s after the answer (`ANS_SND.max`: a broken file,
   a voice that never reports its end). A newer sound (a tap on 🔊, a picture after `CH_WAIT`: `spk` changed) ends the wait
   for the old one: then 0.3 s after that tap. Nothing played, and in the reading check (its pace must not depend on which
-  recordings exist, #110): the fixed time as before. Wrong answers, `X.q` (it plays nothing) and `match` are unchanged;
+  recordings exist, #110): the fixed time as before. **The same when no sound has begun by the fixed time** (`sndAt` in
+  app_core.js, set when a recording starts to play or the device voice is asked to speak): the long wait is for a sound
+  the child hears, never for a file still loading (a published recording not yet in the offline cache, on a connection
+  that hangs: every right answer sat 8 s in silence; found by the review of #248). Wrong answers, `X.q` (it plays nothing) and `match` are unchanged;
   the checks `ses === me && ses.i === at && view === 'ses'` stay in each place.
   A Dholuo letter tile or key says the letter's sound (`lsound()`), a syllable tile its syllable (`tapSound()`); the tap that
   completes the word says the word (right) or only beeps (wrong). English tiles, sentence tiles and the English letter

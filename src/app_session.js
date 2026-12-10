@@ -292,8 +292,11 @@ function tapSound(it, ms) { if (!ses || ses.chk || !hasLuo(it)) return; const k 
    sayBoth …, which ends with the sound; two sounds in a row are one promise) has ended plus ANS_SND.gap, never earlier
    than `min` (the fixed time before #248), at the latest ANS_SND.max after the answer (a broken file, a voice that
    never reports its end). A newer sound (spk) ends the wait for the old one. Nothing played (no snd, or it resolves at
-   once) and the reading check (its pace must not depend on recordings, #110): `min`, as before. fn checks, as before,
-   that the screen is still the current one; the timer is ses.timer, so exDone() and the reading check clear it. */
+   once) and the reading check (its pace must not depend on recordings, #110): `min`, as before. The same when no sound
+   has begun by `min` (sndAt: a published recording whose file is still loading on a connection that hangs): the long
+   wait is for a sound a child hears, never for a file; without this every right answer sat 8 s in silence (found by
+   the review). fn checks, as before, that the screen is still the current one; the timer is ses.timer, so exDone()
+   and the reading check clear it. */
 const ANS_SND = {gap: 300, max: 8000};
 function afterSound(snd, min, fn) {
   const me = ses, at = ses.i, t0 = Date.now(), k = spk; let end = 0;
@@ -301,7 +304,7 @@ function afterSound(snd, min, fn) {
   const fin = () => { end = end || Date.now(); }; Promise.resolve(snd).then(fin, fin);
   const tick = () => { if (ses !== me || ses.i !== at) return;
     const now = Date.now(); if (!end && spk !== k) end = now;
-    const due = Math.min(end ? Math.max(t0 + min, end + ANS_SND.gap) : Infinity, t0 + Math.max(min, ANS_SND.max));
+    const due = Math.min(end ? Math.max(t0 + min, end + ANS_SND.gap) : sndAt >= t0 ? Infinity : t0 + min, t0 + Math.max(min, ANS_SND.max));
     if (now >= due) fn(); else me.timer = setTimeout(tick, Math.min(100, due - now)); };
   me.timer = setTimeout(tick, min);
 }

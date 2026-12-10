@@ -194,12 +194,12 @@ function tts(text, lang) {
     if (!hasTTS() || !text) return res(false);
     const v = lang === 'sw' ? V.sw : V.en; if (lang === 'sw' && !v) return res(false);
     speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(text); u.lang = v ? v.lang : 'en-GB'; if (v) u.voice = v; u.rate = lang === 'sw' ? .7 : .8;
-    let done = false; const fin = () => { if (!done) { done = true; res(true); } }; u.onend = fin; u.onerror = fin; setTimeout(fin, 1800 + text.length * 130); speechSynthesis.speak(u);
+    let done = false; const fin = () => { if (!done) { done = true; res(true); } }; u.onend = fin; u.onerror = fin; setTimeout(fin, 1800 + text.length * 130); sndAt = Date.now(); speechSynthesis.speak(u);
   } catch (e) { res(false); } });
 }
 const cleanEn = s => s.replace(/\(([^)]*)\)/g, ', $1').replace(/\s*\/\s*/g, ', ').replace(/…/g, '');
 /* recordings: IndexedDB on the device + files shipped in audio/ */
-const haveLocal = new Set(); let hosted = {luo: {}, en: {}}, curAudio = null;
+const haveLocal = new Set(); let hosted = {luo: {}, en: {}}, curAudio = null, sndAt = 0;   // sndAt: when the last sound began (a recording after its file was there, or the device voice), for afterSound() (#248)
 const EXT_MIME = {webm: 'audio/webm', m4a: 'audio/mp4', ogg: 'audio/ogg', mp3: 'audio/mpeg', wav: 'audio/wav'};
 const DB = { _p: null,
   open() { return this._p || (this._p = new Promise((res, rej) => { if (typeof indexedDB === 'undefined') return rej(new Error('no idb')); const r = indexedDB.open('np_audio', 1); r.onupgradeneeded = () => r.result.createObjectStore('a'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); })); },
@@ -214,7 +214,7 @@ const hasAudio = (id, l) => haveLocal.has(id + '|' + l) || !!(hosted[l] && hoste
 function stopSound() { spk++; insStop(); try { if (curAudio) curAudio.pause(); } catch (e) {} try { if (hasTTS()) speechSynthesis.cancel(); } catch (e) {} }
 function playBlob(blob) {
   return new Promise(res => { try { if (curAudio) { try { curAudio.pause(); } catch (e) {} }
-    const url = URL.createObjectURL(blob), a = new Audio(url); curAudio = a; a.onended = a.onerror = () => { URL.revokeObjectURL(url); res(true); }; a.play().catch(() => res(false));
+    const url = URL.createObjectURL(blob), a = new Audio(url); curAudio = a; sndAt = Date.now(); a.onended = a.onerror = () => { URL.revokeObjectURL(url); res(true); }; a.play().catch(() => res(false));
   } catch (e) { res(false); } });
 }
 /* Microphone refused (#175). A super-helper's device is shared with children; once a child refuses the microphone, the

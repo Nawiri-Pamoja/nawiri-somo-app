@@ -33,13 +33,17 @@ PLACES = {
 }
 
 
-def start(page, place, recorded=True, again=False):
+HANG = "()=>{window.audioBlob=()=>new Promise(()=>{})}"   # the file of a recording never arrives (a connection that hangs)
+
+
+def start(page, place, recorded=True, again=False, hang=False):
     if not again: page.evaluate(KID, 'en'); page.evaluate(SPY); page.evaluate(WATCH)   # SPY and WATCH once per page: they wrap
     page.evaluate(PLACES[place])
     if recorded: page.evaluate(REC, page.evaluate("()=>KEY"))
     else: page.evaluate("()=>{S.set.entts=false; S.set.sw=false}")               # no recording and no voice
     page.evaluate("()=>startSession({id:null,en:'Test'}, Q)"); page.wait_for_timeout(600)
     assert page.evaluate("()=>ses.i") == 0
+    if hang: page.evaluate(HANG)
     page.evaluate("()=>{LOG.length=0; ANS()}")
     return page.evaluate("()=>MIN")
 
@@ -65,6 +69,17 @@ def test_a_long_clip_is_played_to_its_end_then_the_next_screen(page, place):
     g = gaps(page)
     assert 280 <= g['fromEnd'] <= 1000, g                                        # within 1 s after the end (0.3 s after it)
     page.wait_for_function("()=>ses && ses.i===1 && cur().t==='meet'")
+    page.evaluate("()=>quitSession()")
+
+
+@pytest.mark.parametrize('place', list(PLACES))
+def test_a_recording_that_never_arrives_goes_on_after_the_same_time_as_before(page, place):
+    """Found by the review of #248: the entry has a recording, but its file is still loading and never comes. No sound
+    has begun by the old fixed time, so the screen goes on then, as before #248; it waited 8 s in silence."""
+    mn = start(page, place, hang=True)
+    page.wait_for_function(NEXT, timeout=4000)
+    assert 'play' not in page.evaluate("()=>LOG")
+    assert mn - 20 <= gaps(page)['fromAnswer'] <= mn + 700, gaps(page)
     page.evaluate("()=>quitSession()")
 
 
