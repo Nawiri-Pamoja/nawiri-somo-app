@@ -4,7 +4,9 @@ the others are pale and do nothing. Only on stage B; it fits small screens and t
 Issue #218: the small row is a picture (no button inside); once a letter is learnt the whole row is one button that opens
 the letters big in a sheet, where a tap on a learnt letter says its sound (never a lesson). When the path opens and the row
 and the next lesson do not fit in the window together, the page stays at the top for 1.5 s, then scrolls to the lesson,
-unless the child touched or scrolled meanwhile."""
+unless the child swiped, scrolled or tapped something that can be tapped meanwhile.
+Issue #283: a tap on nothing (the heading, empty space) in the pause no longer stops it, and when the letters sheet closes
+(✕, a tap outside, the back key) the next lesson comes back into view if it is not completely inside the window."""
 import pytest
 from conftest import open_page
 
@@ -203,8 +205,30 @@ def test_path_opens_on_the_row_then_goes_to_the_next_lesson(browser, app_url, w,
         c.close()
 
 
-@pytest.mark.parametrize('how', ['wheel', 'touch'])
-def test_a_touch_or_scroll_in_the_pause_stops_the_automatic_scroll(browser, app_url, how):
+def swipe(page, sel, dy):
+    """a real touch swipe (the browser scrolls the page and cancels the pointer), starting on the middle of sel"""
+    x, y = page.evaluate("s=>{const r=document.querySelector(s).getBoundingClientRect(); return [r.left+r.width/2, r.top+r.height/2]}", sel)
+    cdp = page.context.new_cdp_session(page)
+    cdp.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': [{'x': x, 'y': y}]})
+    for i in range(1, 16):
+        cdp.send('Input.dispatchTouchEvent', {'type': 'touchMove', 'touchPoints': [{'x': x, 'y': y - dy * i / 15}]}); page.wait_for_timeout(16)
+    cdp.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []})
+    cdp.detach()
+
+
+def settle(page):
+    """wait for the end of the scrolling: scrollY the same for 12 frames in a row"""
+    page.evaluate("""()=>new Promise(r=>{let y=scrollY, n=0; const f=()=>{if(scrollY===y){if(++n>=12) return r(true)} else {y=scrollY; n=0} requestAnimationFrame(f)}; requestAnimationFrame(f)})""")
+
+
+def tap(page, sel):
+    x, y = page.evaluate("s=>{const r=document.querySelector(s).getBoundingClientRect(); return [r.left+r.width/2, r.top+r.height/2]}", sel)
+    page.touchscreen.tap(x, y)
+
+
+@pytest.mark.parametrize('how', ['wheel', 'swipe'])
+def test_a_swipe_or_scroll_in_the_pause_stops_the_automatic_scroll(browser, app_url, how):
+    # #283: was [touch] with a tap on the heading; such a tap no longer stops the pause (see the test below), a swipe does
     c, page = open_page(browser, app_url, viewport={'width': 360, 'height': 560}, has_touch=True)
     try:
         make(page); page.evaluate(TWELVE)
@@ -212,11 +236,107 @@ def test_a_touch_or_scroll_in_the_pause_stops_the_automatic_scroll(browser, app_
         if how == 'wheel':
             page.mouse.move(180, 300); page.mouse.wheel(0, 150); page.wait_for_timeout(300)
         else:
-            page.touchscreen.tap(180, 150); page.wait_for_timeout(100)               # on the heading: nothing to tap there
+            swipe(page, '.sthead h2', 150); settle(page)                              # starts on the heading: nothing to tap there
+            assert page.evaluate("homeWait") is None                                    # the swipe stopped the pause
         y = page.evaluate("scrollY")
+        assert y > 0
         page.wait_for_timeout(2500)
         assert page.evaluate("scrollY") == y and page.evaluate("view") == 'home'
         assert not page.evaluate(INVIEW, '#nownode')
+        assert page.errors == []
+    finally:
+        c.close()
+
+
+FOUR = "()=>{const p=P();PATH.filter(u=>u.stage==='A').forEach(u=>p.stars[u.id]=3);PATH.filter(u=>u.stage==='B').slice(0,4).forEach(u=>p.stars[u.id]=3);save()}"   # 2 letters learnt (a, m)
+
+
+@pytest.mark.parametrize('n', ['four', 'twelve'])
+@pytest.mark.parametrize('w,h', [(360, 560), (320, 568)])
+def test_a_tap_on_nothing_in_the_pause_does_not_stop_it(browser, app_url, w, h, n):
+    # #283: a tap on the heading is not yet the child doing something; 2.5 s after the path opened the next lesson is in view
+    c, page = open_page(browser, app_url, viewport={'width': w, 'height': h}, has_touch=True)
+    try:
+        make(page); page.evaluate(FOUR if n == 'four' else TWELVE)
+        page.evaluate("go('home')"); page.wait_for_timeout(300)
+        assert page.evaluate("homeWait!==null") and page.evaluate(INVIEW, '.lrow') and not page.evaluate(INVIEW, '#nownode')
+        tap(page, '.sthead h2'); page.wait_for_timeout(100)
+        assert page.evaluate("homeWait!==null")                                   # the pause goes on
+        page.wait_for_function("homeWait===null", timeout=3000); settle(page)
+        assert page.evaluate(INVIEW, '#nownode') and page.evaluate("view") == 'home' and page.locator('#modal').count() == 0
+        assert page.errors == []
+    finally:
+        c.close()
+
+
+def test_a_tap_on_the_gear_in_the_pause_stops_it(browser, app_url):
+    c, page = open_page(browser, app_url, viewport={'width': 360, 'height': 560}, has_touch=True)
+    try:
+        make(page); page.evaluate(TWELVE)
+        page.evaluate("go('home')"); page.wait_for_timeout(300)
+        tap(page, '.hgear'); page.wait_for_timeout(100)
+        assert page.evaluate("homeWait") is None and page.locator('#amenu').count() == 1
+        page.wait_for_timeout(2000)
+        assert page.evaluate("scrollY") == 0 and not page.evaluate(INVIEW, '#nownode')
+        assert page.errors == []
+    finally:
+        c.close()
+
+
+OUTSIDE = """()=>{const m=document.getElementById('modal'); for(const [x,y] of [[innerWidth/2,4],[4,4],[innerWidth-4,4],[4,innerHeight/2],[innerWidth-4,innerHeight/2],[innerWidth/2,innerHeight-4]])
+  if(document.elementFromPoint(x,y)===m) return [x,y]; return null}"""
+
+
+@pytest.mark.parametrize('how', ['close', 'outside', 'back'])
+@pytest.mark.parametrize('n', ['four', 'twelve'])
+@pytest.mark.parametrize('w,h', [(360, 560), (320, 568)])
+def test_after_the_letters_sheet_the_next_lesson_comes_back(browser, app_url, w, h, n, how):
+    # #283: a tap on the row in the pause stopped the automatic scroll for good; after the sheet the page stayed at the top
+    c, page = open_page(browser, app_url, viewport={'width': w, 'height': h}, has_touch=True)
+    try:
+        make(page); page.evaluate(FOUR if n == 'four' else TWELVE)
+        page.evaluate("go('home')"); page.wait_for_timeout(300)
+        assert page.evaluate("homeWait!==null")
+        tap(page, '.lrow'); page.wait_for_timeout(300)
+        assert page.locator('#modal .lbig').count() == 1 and page.evaluate("homeWait") is None
+        page.wait_for_timeout(1500)                                                    # past the end of the pause: nothing moved
+        assert page.evaluate("scrollY") == 0
+        if how == 'close':
+            tap(page, '#modal .sendb button')
+        elif how == 'outside':
+            xy = page.evaluate(OUTSIDE); assert xy, 'no dimmed page outside the sheet'
+            page.touchscreen.tap(*xy)
+        else:
+            page.go_back()
+        page.wait_for_function("!document.getElementById('modal')", timeout=3000); settle(page)
+        assert page.evaluate("view") == 'home' and page.evaluate(INVIEW, '#nownode')
+        assert page.errors == []
+    finally:
+        c.close()
+
+
+def test_after_the_letters_sheet_on_a_tablet_held_upright(browser, app_url):
+    c, page = open_page(browser, app_url, viewport={'width': 800, 'height': 1280}, has_touch=True)
+    try:
+        make(page); page.evaluate(TWELVE)
+        page.evaluate("go('home')"); page.wait_for_timeout(300)
+        tap(page, '.lrow'); page.wait_for_timeout(300)
+        tap(page, '#modal .sendb button')
+        page.wait_for_function("!document.getElementById('modal')", timeout=3000); settle(page)
+        assert page.evaluate(INVIEW, '#nownode') and page.errors == []
+    finally:
+        c.close()
+
+
+def test_after_the_letters_sheet_opened_from_the_pencil_tile_nothing_scrolls(browser, app_url):
+    # a tap on a stage tile: nothing scrolls by itself (#218), also not when the sheet closes
+    c, page = open_page(browser, app_url, viewport={'width': 360, 'height': 560}, has_touch=True)
+    try:
+        make(page); page.evaluate(TWELVE)
+        page.evaluate("go('home',{stage:'B'})"); page.wait_for_timeout(300)
+        tap(page, '.lrow'); page.wait_for_timeout(300)
+        tap(page, '#modal .sendb button'); page.wait_for_timeout(100); settle(page)
+        assert page.locator('#modal').count() == 0 and page.evaluate("scrollY") == 0
         assert page.errors == []
     finally:
         c.close()
@@ -242,20 +362,19 @@ def test_the_sheets_close_button_is_in_the_window_when_it_opens(browser, app_url
 
 
 @pytest.mark.parametrize('touch', [False, True])
-def test_app_start_with_one_profile_one_pause_and_a_touch_stops_it(browser, app_url, touch):
-    # the app opens the path of the only profile by itself and draws it again after 0.8 s: still one pause of 1.5 s,
-    # and a touch in the first moments stops the automatic scroll
+def test_app_start_with_one_profile_one_pause_a_tap_on_nothing_keeps_it(browser, app_url, touch):
+    # the app opens the path of the only profile by itself and draws it again after 0.8 s: still one pause of 1.5 s.
+    # #283: a tap on the heading in the first moments no longer stops the automatic scroll (was: it did)
     c, page = open_page(browser, app_url, viewport={'width': 360, 'height': 560}, has_touch=True)
     try:
         make(page); page.evaluate(TWELVE)
         page.reload(); page.wait_for_timeout(300)
         assert page.evaluate("view") == 'home' and page.evaluate("scrollY") == 0 and page.evaluate(INVIEW, '.lrow')
-        if touch: page.touchscreen.tap(180, 150)                                     # on the heading: nothing to tap there
+        if touch: tap(page, '.sthead h2')                                              # on the heading: nothing to tap there
         page.wait_for_timeout(1000)                                                    # 1.3 s: the screen has been drawn again
         assert page.evaluate("scrollY") == 0
-        page.wait_for_timeout(1400)                                                    # 2.7 s after the start
-        if touch: assert page.evaluate("scrollY") == 0 and not page.evaluate(INVIEW, '#nownode')
-        else: assert page.evaluate(INVIEW, '#nownode')
+        page.wait_for_function("homeWait===null", timeout=3000); settle(page)          # the end of the pause and of the scrolling
+        assert page.evaluate(INVIEW, '#nownode')
         assert page.evaluate("homeWait") is None and page.errors == []
     finally:
         c.close()

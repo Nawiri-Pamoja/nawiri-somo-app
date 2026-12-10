@@ -111,19 +111,30 @@ const stageOpt = (p, id) => id !== 'H' && firstIdx(id) < firstIdx(p.start || 'A'
 const litCells = b => LIT_SEQ.map((l, i) => { const ok = passed(P(), PATH.find(u => u.kind === 'LT' && u.l === l));
   return b && ok ? `<button class="lc ok" aria-label="${esc(l)}" onclick="litSay(${i})">${H(l)}</button>` : `<span class="lc${ok ? ' ok' : ''}">${H(l)}</span>`; }).join('');
 const litRow = () => { const c = litCells(), a = 'aria-label="Letters learnt"'; return c.includes(' ok') ? `<button class="lrow tap" ${a} onclick="litSheet()">${c}</button>` : `<div class="lrow" role="img" ${a}>${c}</div>`; };
-function litSheet() { sheet(`<div class="lrow lbig">${litCells(1)}</div>`, [['✕', 'closeModal()', 'alt']]); const m = $('modal'); m.classList.add('lsh'); m.onclick = e => e.target === m && closeModal(); }   // lsh: ✕ stays at the sheet's lower edge (27 letters are higher than a 320 px wide window)
+function litSheet() { sheet(`<div class="lrow lbig">${litCells(1)}</div>`, [['✕', 'closeModal()', 'alt']]); const m = $('modal'); m.classList.add('lsh'); m.onclick = e => e.target === m && closeModal(); }   // lsh: ✕ stays at the sheet's lower edge (27 letters are higher than a 320 px wide window); closeModal() → litShut()
 function litSay(i) { const it = lsound(LIT_SEQ[i]); stopSound(); if (canLuo(it)) sayLuo(it); }
-/* #218: the row 1.5 s first if it does not fit with the next lesson; a touch stops it. Once per opening of the path
-   (ctx.hs): the screen is drawn again 0.8 s after the app starts and when another copy of the app saved, and that must
-   neither put the page back to the top nor start a new pause; so the node is looked up when the pause ends. */
+/* #283: the sheet closed (✕, a tap outside, the back key): the next lesson back into view if it is not completely inside
+   the window (under the header, above the bottom bar), as at the end of the pause. Not after a stage tile or #247 (ctx.stage).
+   A moment later: after the back key the browser puts back the scroll position of the history entry, which stops a scroll begun at once. */
+function litShut() { setTimeout(() => { const n = $('nownode'); if (n && view === 'home' && !ctx.stage && !$('modal') && !homeSeen(n)) homeGo(n); }); }
+const homeSeen = n => { const r = n.getBoundingClientRect(); return r.top >= Math.max(0, $('hdr').getBoundingClientRect().bottom) - 1 && r.bottom <= innerHeight - $('nav').offsetHeight + 1; };
+const homeGo = n => n.scrollIntoView({block: 'center', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth'});
+/* what a tap in the pause stops it on (#283): something that can be tapped; a tap on the heading or empty space does not */
+const HOME_TAPS = 'button, a, input, select, textarea, label, [onclick], [role="button"]';
+/* #218: the row 1.5 s first if it does not fit with the next lesson; a swipe, a wheel or a tap on something that can be
+   tapped stops it (#283). Once per opening of the path (ctx.hs): the screen is drawn again 0.8 s after the app starts and
+   when another copy of the app saved, and that must neither put the page back to the top nor start a new pause; so the
+   node is looked up when the pause ends. A page no longer at the top (a swipe) keeps its place. */
 let homeWait = null;
 function homeScroll(n) {
   if (!$('app').querySelector('.lrow') || n.getBoundingClientRect().bottom + scrollY <= innerHeight - $('nav').offsetHeight) return setTimeout(() => n.scrollIntoView({block: 'center'}), 50);
   if (ctx.hs) return; ctx.hs = 1;
   if (homeWait) homeWait();
   scrollTo(0, 0);
-  const E = ['pointerdown', 'wheel'], stop = () => { clearTimeout(t); E.forEach(e => removeEventListener(e, stop, true)); homeWait = null; },
-    t = setTimeout(() => { stop(); const m = $('nownode'); if (m && view === 'home' && scrollY < 3) m.scrollIntoView({block: 'center', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth'}); }, 1500);
+  // pointercancel: the browser took the touch for a swipe
+  const E = ['pointerdown', 'pointercancel', 'wheel'], stop = e => { if (e && e.type === 'pointerdown' && !(e.target.closest && e.target.closest(HOME_TAPS))) return;
+      clearTimeout(t); E.forEach(x => removeEventListener(x, stop, true)); homeWait = null; },
+    t = setTimeout(() => { stop(); const m = $('nownode'); if (m && view === 'home' && scrollY < 3) homeGo(m); }, 1500);
   E.forEach(e => addEventListener(e, stop, {capture: true, passive: true})); homeWait = stop;
 }
 VIEWS.home = app => {
@@ -568,7 +579,7 @@ VIEWS.check = app => {
 };
 function confirmIt(id) { S.edits[id] = {luo: luoOf(I(id)), status: 'confirmed', note: (S.edits[id] || {}).note || '', at: stamp(), by: helperBy()}; save(); if (SAVEFAIL) savedToast(); if (view === 'check') ctx.i++; render(); }   // #154: a confirmation that could not be stored says so
 let curEditId = null;
-function closeModal() { cancelRec(); curEditId = null; REDO = null; const m = $('modal'); if (m) m.remove(); }
+function closeModal() { cancelRec(); curEditId = null; REDO = null; const m = $('modal'); if (m) { m.remove(); if (m.classList.contains('lsh')) litShut(); } }   // the letters sheet (#283)
 function openEdit(id, ret) {          // ret: 'km' = back to the contribution menu, 'lesson' = straight back to the lesson
   const it = I(id); if (!it) return; const lost = rec && rec.fromQueue; closeModal(); curEditId = id; const e = S.edits[id] || {};
   if (lost) toast('Recording not kept');   // ✎ on the recorder's card while a clip waits (#177): dropped as before, with a word

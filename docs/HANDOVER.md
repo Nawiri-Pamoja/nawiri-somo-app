@@ -717,9 +717,18 @@ MD/                  Philipp's private notes, git-ignored
   lesson of stage B on the row was above the window and the child never saw a coloured letter. Now, when the row is
   shown, no stage tile was tapped (`!ctx.stage`) and the next node does not fit in the window together with it (its
   bottom below `innerHeight` minus the bottom bar with the page at the top), the page stays at the top for 1.5 s
-  (`homeScroll()`), then scrolls the node to the middle (`smooth`; with `prefers-reduced-motion` at once). A
-  `pointerdown` (a touch, a click) or `wheel` during the pause, or a page that is no longer at the top, cancels it: the
-  child is already doing something. Otherwise, on every other stage and after a tap on a stage tile nothing changed.
+  (`homeScroll()`), then scrolls the node to the middle (`smooth`; with `prefers-reduced-motion` at once). A swipe
+  (`pointercancel`: the browser took the touch for scrolling), a `wheel`, a `pointerdown` on something that can be tapped
+  (`HOME_TAPS`: a lesson, also a locked one, a stage tile, the row, a tab of the bottom bar, the logo, ⚙, 🌱 and ☀️) during the pause, or a page that is no
+  longer at the top, cancels it: the child is already doing something. **A tap on nothing** (the heading, empty space, also the empty part of the header and of the bottom bar)
+  does not (#283, approved by Philipp, 10 Dec 2026, from #143 A1c; replaces “a touch cancels it” of #218): it is not yet
+  the child doing something, and a child who cannot read and does not swipe was left with only finished lessons in view.
+  **After the letters sheet** (#283): every tap on the row is such a touch, so the pause never ended with the next lesson;
+  now when the sheet closes (✕, a tap on the dimmed page, the back key: `closeModal()` → `litShut()`) and the next node is
+  not completely inside the window (under the header, above the bottom bar, `homeSeen()`), it is scrolled to the middle
+  as at the end of the pause (`homeGo()`), a moment later (`setTimeout`: after the back key the browser puts back the
+  history entry's scroll position, which stopped a scroll begun at once). Not when a stage tile was tapped or after #247
+  (`ctx.stage`). Otherwise, on every other stage and after a tap on a stage tile nothing changed.
   The pause runs once per opening of the path (`ctx.hs`): the screen is drawn again 0.8 s after the app starts (it opens
   the path of an only profile by itself) and when another copy of the app saved, and such a redraw neither puts the page
   back to the top nor starts a new pause; the node is looked up when the pause ends.
