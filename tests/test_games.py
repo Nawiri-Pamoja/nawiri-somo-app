@@ -21,11 +21,19 @@ DUEL = """()=>{""" + PT + """go('duel',{});const k=ctx.turn,it=ctx.it,opts=[...d
     pics:ctx.opts.map(o=>qtyOf(o)?'':o.pic),   // number words show dots before the digits are taught (#26): no text
     opt:opts.map(a=>a.map(b=>pt(b))),img:opts.map(a=>a.map(b=>b.querySelectorAll('img.emo').length)),off:opts.map(a=>a.every(b=>b.disabled))}}"""
 
+# The app draws the open view once more 0.8 s after it has started (the end of init() in app_views.js: by then the
+# device's voices are known). The `page` fixture waits 0.5 s, so that redraw comes while a test is at work: a tap can
+# land in the moment the tiles are replaced ("Element is not visible", about 1 run in 20, #284). Wait for the redraw;
+# if it is over already (nothing is drawn within 1.5 s), go on.
+REDRAWN = """()=>new Promise(r=>{const o=render,t=setTimeout(()=>{render=o;r(0)},1500);
+  render=function(){render=o;const x=o.apply(this,arguments);clearTimeout(t);r(1);return x}})"""
+
 def tiles(page):
     return page.evaluate("()=>Object.fromEntries([...document.querySelectorAll('#app .tile')].map(b=>[b.dataset.g,{on:!b.disabled,e:b.querySelector('.e').innerText}]))")
 
 def test_stage_a_child_plays_with_pictures_and_sound_only(page):
     page.evaluate(SETUP, ['A', [], 'A'])
+    page.evaluate(REDRAWN)                                        # the three taps below must not meet the app's second draw (#284)
     t = tiles(page)
     assert t['memory']['on'] and t['duel']['on']
     for g in ['D', 'ST', 'T']:                                    # locked like lessons on the path, not hidden
