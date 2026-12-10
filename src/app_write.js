@@ -95,14 +95,13 @@ function writer(box, ex, done) {
     /* #184: guided, the start dot, its number and the arrows of the stroke that is due are drawn above the green ink of
        the finished strokes (still under the try that waits, the live stroke and the replay). Before, they lay under it:
        where a stroke starts on the stroke before (the stem of u, the humps of n m h r, the round parts of b p, the bars
-       of E F …) the child saw a green knob without a number and no arrow. The orange band stays under the ink. At the
-       dots level the dot stays where it was, under the ink (the issue: the dots level looks as before). */
-    const due = !free && st.cur < strokes.length && !anim && strokes[st.cur], top = lvl === 1,
-      start = () => { if (top) arrows(due); dot(due[0], 8.5, '#138a40'); g.fillStyle = '#fff'; g.font = 'bold 11px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(st.cur + 1), due[0][0], due[0][1] + .5); };
-    if (due && top) line(due, 24, '#fde2b8');
-    if (due && !top) start();
+       of E F …) the child saw a green knob without a number and no arrow. The orange band stays under the ink.
+       #274: the dots level too (its dot and number were still drawn first, so the same 26 stroke starts had no number).
+       The arrows and the orange band stay guided-only. The demo (level 0) never has finished ink, so its picture is the same. */
+    const due = !free && st.cur < strokes.length && !anim && strokes[st.cur], guided = lvl === 1;
+    if (due && guided) line(due, 24, '#fde2b8');
     if (!clean) st.done.forEach(s => line(s, HW_SW, '#138a40'));
-    if (due && top) start();
+    if (due) { if (guided) arrows(due); dot(due[0], 8.5, '#138a40'); g.fillStyle = '#fff'; g.font = 'bold 11px system-ui'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(String(st.cur + 1), due[0][0], due[0][1] + .5); }
     if (!clean) {
       // #183: ink without effect fades; while the finger is down again it is shown fully (the stroke goes on) or not at all
       g.globalAlpha = !st.fade ? 1 : live ? +goesOn(live[0]) : Math.max(0, 1 - (performance.now() - st.fade) / FADE_MS);
