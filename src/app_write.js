@@ -479,7 +479,7 @@ Object.assign(EX, {
     el.innerHTML = `<div class="card wcard">${free || ex.lvl === 2 ? label : ''}<div class="wbox"></div>
       <div class="wtools"><button class="wt" onclick="WR&&WR.demo()" aria-label="Show me">${icon('show', '👀')}</button><button class="wt" onclick="WR&&WR.clear()" aria-label="Clear">↺</button>
       ${said ? `<button class="wt" onclick="X.wsay()">${icon('listen', '🔊')}</button>` : ''}${free ? `<button class="wt wchk" onclick="WR&&WR.check()">✓</button>` : ''}</div>
-      <button class="skip wnext" style="display:none" onclick="exDone(true,false)">▶</button></div>`;
+      <button class="skip wnext" style="display:none" onclick="exDone(true,false)">${icon('next', '▶')}</button></div>`;
     WR = writer(el.querySelector('.wbox'), ex, ok => exDone(ok, ex.lvl === 3 ? true : false));
     if (said && ses.fresh) X.wsay();
   },

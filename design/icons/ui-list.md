@@ -39,7 +39,7 @@ About 95 different symbols in all (with the rewards in section 4, without the an
 |---|---|---|---|---|---|
 | ▶ | `next` | go on, next | the big round button of every exercise (`.go`, `nextBtn()` in `app_session.js`); result screen: next lesson; memory game won; reading check end; writing board after 3 misses (`.skip.wnext`); dialogue “✓ ▶”, story “❓ ▶” | 9 | 👧 every exercise |
 | ▶ | `play` | play a recording | say exercise: own recording (`.bigspk.mine`); 🛠 outbox, review (“▶ Dholuo”, “▶ English”, “▶ the one in the app now”, `.bigspk.sm`), recorder (“▶ Listen”, ▶), settings “▶ test English / Dholuo” | 8 | 👧 say exercise · 🛠 |
-| ✕ | `close` | stop, leave | lesson top left (`.x`, `quitSession()`); dialogues and stories top left (`xBack()`); result screen after a failed try (back to the path, `.go.alt`); two-player middle (`.dmid`) | 4 | 👧 every lesson |
+| ✕ | `close` | stop, leave | lesson top left (`.x`, `quitSession()`); dialogues and stories top left (`xBack()`); result screen after a failed try (back to the path, `.go.alt`); two-player middle (`.dmid`); the locked memory game (`gameLock()`); the letters sheet of stage B (`litSheet()`) | 4 | 👧 every lesson |
 | 🔊 | `listen` | hear it | in nearly every exercise (`.spk`, `.bigspk`, `.wt` on the writing board); Dholuo button with the label “Dholuo” (`.spk.luo-b`, Dholuo colour); dictionary rows (English and Dholuo); dialogue bubbles; true/false; letter intro key word; 🛠 “Check the Dholuo”; voice info in the helper area | 18 | 👧 every exercise |
 | 🔁 | `review` | words and letters due for review today | path: “🔁 N to review” (`.due`); Play tile “Review”; learners list “🔁 N”; bubble text; explanation. Also the path node of letter-review lessons (LR) and the start choice “I speak English” (other jobs, see below) | 8 | 👧 path, Play |
 | ✎ | `edit` | correct, help (helpers) | “✎ Jokony” top right of every exercise (`.km`, contribution menu); the pen on exercises with “Quick edit” (`.pen`) and in the menu rows (`.kmpen`); “✎ Quick edit: on/off” and its bubble; dictionary rows (helper mode); recorder (`.pen`, “Wrong text? Tap ✎”); buttons “✎ Fix it”, “✎ Fix it now”, “✎ Correct is …”, “✎ Rename”; outbox “✎ Corrections”; adults' area “✎ Helpers” (jump chip and heading) | 16 | 👧 sees “✎ Jokony” in every exercise · 🛠 |
@@ -154,8 +154,13 @@ For the designer: today one emoji often does two jobs. Each job may need its own
 Called today (8 Dec 2026): `settings`, `path`, `games` (renamed from `play`, which stays for ▶ play a recording), `words`,
 `close`, `next`, `again`, `edit`, `listen`, `record`, `stop`, `show`. Every other place still writes its emoji.
 Since 9 Dec 2026 all twelve have a file in `ui/` (Tabler Icons, `LICENSES.md`); `next` (▶) is the filled triangle (#275).
-`next` is only the ▶ of `nextBtn()` and the result screen: the other ▶ of the `next` row above (memory game won, reading check
-end, the writing board's `.skip.wnext`, dialogue “✓ ▶”, story “❓ ▶”) still write the emoji, and so does every ▶ of `play`.
+Since #285 (10 Dec 2026) every ▶, ↻ and ✕ of the rows `next`, `again` and `close` that children see draws its icon: besides
+`nextBtn()`, the result screen and the lesson's ✕ also the memory game won (↻ ▶), the two-player middle bar (✕, after a win
+✕ ↻), the writing board's grey `.skip.wnext`, dialogue “✓ ▶”, story “❓ ▶” (✓ and ❓ stay text) and the reading check's end; and three ✕ the issue's table had missed:
+top left of every dialogue and story (`xBack()`), the locked memory game (`gameLock()`) and the letters sheet (`litSheet()`).
+Still the emoji: every ▶ of `play` (a recording), ↺ `clear`, and the helpers' “↻ Try again” / “↻ Record again” / “↻ Again”.
+`tests/test_control_icons.py` checks that every name passed to `icon('…')` in `src/*.js` has `ui/<name>.svg` and every file
+there is called (so a name is always written out in the call, never a variable).
 
 
 Tests that find buttons by their emoji text and must change with them:

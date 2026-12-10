@@ -8,7 +8,7 @@ unless the child swiped, scrolled or tapped something that can be tapped meanwhi
 Issue #283: a tap on nothing (the heading, empty space) in the pause no longer stops it, and when the letters sheet closes
 (✕, a tap outside, the back key) the next lesson comes back into view if it is not completely inside the window."""
 import pytest
-from conftest import open_page
+from conftest import open_page, SIGN
 
 ROW = """()=>{const r=document.querySelector('.lrow'); if(!r) return null;
   return {label:r.getAttribute('aria-label'), cells:[...r.querySelectorAll('.lc')].map(c=>({t:c.textContent, ok:c.classList.contains('ok'),
@@ -351,7 +351,8 @@ def test_the_sheets_close_button_is_in_the_window_when_it_opens(browser, app_url
         page.click('.lrow'); page.wait_for_timeout(300)
         r = page.evaluate("()=>{const b=document.querySelector('#modal .sendb button').getBoundingClientRect(); return [b.top, b.bottom, b.height, innerHeight]}")
         assert r[0] >= 0 and r[1] <= r[3] + 0.5 and r[2] >= 48, r
-        assert page.evaluate("()=>{const b=document.querySelector('#modal .sendb button').getBoundingClientRect(), e=document.elementFromPoint(b.left+b.width/2, b.top+b.height/2); return e&&e.textContent}") == '✕'
+        # since #285 the ✕ is a drawn icon: what lies at the button's middle is the button or its icon, and the button shows ✕ (SIGN)
+        assert page.evaluate("()=>{const B=document.querySelector('#modal .sendb button'), b=B.getBoundingClientRect(), e=document.elementFromPoint(b.left+b.width/2, b.top+b.height/2); return !!e && B.contains(e) && (" + SIGN + ")(B)}") == '✕'
         # the last letter can be scrolled free above ✕
         page.evaluate("()=>{const s=document.querySelector('#modal .sheet'); s.scrollTop=s.scrollHeight}"); page.wait_for_timeout(100)
         assert page.evaluate("()=>{const l=[...document.querySelectorAll('#modal .lc')].pop().getBoundingClientRect(), b=document.querySelector('#modal .sendb').getBoundingClientRect(); return l.bottom<=b.top+0.5&&l.top>=0}")

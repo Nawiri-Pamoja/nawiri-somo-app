@@ -111,7 +111,7 @@ const stageOpt = (p, id) => id !== 'H' && firstIdx(id) < firstIdx(p.start || 'A'
 const litCells = b => LIT_SEQ.map((l, i) => { const ok = passed(P(), PATH.find(u => u.kind === 'LT' && u.l === l));
   return b && ok ? `<button class="lc ok" aria-label="${esc(l)}" onclick="litSay(${i})">${H(l)}</button>` : `<span class="lc${ok ? ' ok' : ''}">${H(l)}</span>`; }).join('');
 const litRow = () => { const c = litCells(), a = 'aria-label="Letters learnt"'; return c.includes(' ok') ? `<button class="lrow tap" ${a} onclick="litSheet()">${c}</button>` : `<div class="lrow" role="img" ${a}>${c}</div>`; };
-function litSheet() { sheet(`<div class="lrow lbig">${litCells(1)}</div>`, [['✕', 'closeModal()', 'alt']]); const m = $('modal'); m.classList.add('lsh'); m.onclick = e => e.target === m && closeModal(); }   // lsh: ✕ stays at the sheet's lower edge (27 letters are higher than a 320 px wide window); closeModal() → litShut()
+function litSheet() { sheet(`<div class="lrow lbig">${litCells(1)}</div>`, [[icon('close', '✕'), 'closeModal()', 'alt']]); const m = $('modal'); m.classList.add('lsh'); m.onclick = e => e.target === m && closeModal(); }   // lsh: ✕ stays at the sheet's lower edge (27 letters are higher than a 320 px wide window); closeModal() → litShut()
 function litSay(i) { const it = lsound(LIT_SEQ[i]); stopSound(); if (canLuo(it)) sayLuo(it); }
 /* #283: the sheet closed (✕, a tap outside, the back key): the next lesson back into view if it is not completely inside
    the window (under the header, above the bottom bar), as at the end of the pause. Not after a stage tile or #247 (ctx.stage).
@@ -185,19 +185,19 @@ VIEWS.res = app => {
 };
 
 /* ---------- dialogue + story ---------- */
-const xBack = () => `<button class="x xtop" onclick="dlgBack()" aria-label="Back">✕</button>`;     // as in lessons
+const xBack = () => `<button class="x xtop" onclick="dlgBack()" aria-label="Back">${icon('close', '✕')}</button>`;     // as in lessons
 function dlgBack() { if (ctx.k) return go('list', {k: ctx.k}); const b = pathAt(ctx.u); go('home', b || undefined); }   // from the path: as a lesson's ✕ (#247)
 VIEWS.dlg = app => {
   const u = ctx.u, its = u.ids.map(I), n = Math.min(ctx.n, its.length);
   app.innerHTML = `${xBack()}<h2>${emo(u.e)} ${TT(u.en, u.luo)}</h2><div class="chat">${its.slice(0, n).map(it => `<div class="b ${it.who === 'a' ? 'app' : 'me'}" onclick="sayT(I('${it.id}'))"><div class="bt"><span class="tt2">${esc(tText(it))}</span><span class="nt2">${esc(nText(it))}</span></div><span>🔊</span></div>`).join('')}</div>
-    ${n < its.length ? nextBtn('ctx.n++;render()') : nextBtn(`startSession(ctx.u,sessionFor(ctx.u),!ctx.k)`, '✓ ▶')}`;
+    ${n < its.length ? nextBtn('ctx.n++;render()') : nextBtn(`startSession(ctx.u,sessionFor(ctx.u),!ctx.k)`, '✓ ' + icon('next', '▶'))}`;
   sayT(its[n - 1]); window.scrollTo(0, document.body.scrollHeight);
 };
 VIEWS.story = app => {
   const u = ctx.u, its = u.ids.map(I);
   app.innerHTML = `${xBack()}<h2>${emo(u.e)} ${TT(u.en, u.luo)}</h2><div class="chips"><button class="chip ${ctx.tr ? 'on' : ''}" onclick="ctx.tr=!ctx.tr;render()">👁 ${dir() === 'en' ? 'Dholuo' : 'English'}</button></div>
     <div class="story">${its.map(it => `<button onclick="sayT(I('${it.id}'))"><span class="tt2">${esc(tText(it))}</span>${ctx.tr ? `<span class="nt2">${esc(nText(it))}</span>` : ''}</button>`).join('')}</div>
-    ${nextBtn(`startSession(ctx.u,sessionFor(ctx.u),!ctx.k)`, '❓ ▶')}`;
+    ${nextBtn(`startSession(ctx.u,sessionFor(ctx.u),!ctx.k)`, '❓ ' + icon('next', '▶'))}`;
 };
 
 /* ---------- games ----------
@@ -220,7 +220,7 @@ function gameSetup(p, game) {
 }
 /* Dialogues, stories and typing open when their course stage is reached (🔒 before: children see there is more to come) */
 const stageReached = (p, k) => { const u = PATH.find(x => x.kind === k); return !!u && (S.set.openAll || frontier(p) >= firstIdx(u.stage)); };
-const gameLock = () => `<div class="card"><div class="pic xl">🔒</div><button class="go alt" onclick="go('games')">✕</button></div>`;
+const gameLock = () => `<div class="card"><div class="pic xl">🔒</div><button class="go alt" onclick="go('games')">${icon('close', '✕')}</button></div>`;
 VIEWS.games = app => {
   const p = P(), due = reviewDue(p).length;
   const tile = (g, on, act, e, en, luo, sm) => `<button class="tile ${on ? '' : 'off'}" data-g="${g}" ${on ? `onclick="${act}"` : 'disabled'}><span class="e">${on || g === 'rev' ? e : '🔒'}</span>${TT(en, luo)}<small>${sm || ''}</small></button>`;
@@ -241,7 +241,7 @@ VIEWS.memory = app => {
     : lv === 'read' ? mct(luoOf(c.w)) : c.t === 'a' ? `<span class="mce">${emo(c.w.pic, c.w)}</span>${mct(luoOf(c.w))}` : mct(c.w.en);
   app.innerHTML = `<div class="mem ${lv}">${ctx.cards.map((c, i) => { const m = ctx.matched.has(c.id), up = m || ctx.up.includes(i);
     return up ? `<div class="mc up ${m ? 'done' : ''}">${face(c)}</div>` : `<button class="mc" onclick="flip(${i})">?</button>`; }).join('')}</div>
-    ${won ? `<div class="card mwon"><div class="pic">🎉</div><div class="row2 rbtn"><button class="go alt" onclick="memGo('memory')">↻</button><button class="go" onclick="memGo('games')">▶</button></div></div>` : ''}`;
+    ${won ? `<div class="card mwon"><div class="pic">🎉</div><div class="row2 rbtn"><button class="go alt" onclick="memGo('memory')">${icon('again', '↻')}</button><button class="go" onclick="memGo('games')">${icon('next', '▶')}</button></div></div>` : ''}`;
   memFit();
 };
 /* a word on a card (#240): the columns of the board never widen (minmax(0,1fr) in app.css). A card whose word is wider than
@@ -291,14 +291,14 @@ function flip(i) {
 }
 VIEWS.duel = app => {
   if (!ctx.pool) { const g = gameSetup(P(), 'duel'); ctx.lv = g.lv; ctx.pool = g.pool; ctx.score = [0, 0]; if (ctx.pool.length >= GAME_MIN) duelNext(); }
-  if (ctx.pool.length < GAME_MIN) { app.innerHTML = `<div class="duel"><div class="dside flip"><div class="pic xl">🔒</div></div><div class="dmid"><button onclick="go('games')">✕</button></div><div class="dside"><div class="pic xl">🔒</div></div></div>`; return; }
+  if (ctx.pool.length < GAME_MIN) { app.innerHTML = `<div class="duel"><div class="dside flip"><div class="pic xl">🔒</div></div><div class="dmid"><button onclick="go('games')">${icon('close', '✕')}</button></div><div class="dside"><div class="pic xl">🔒</div></div></div>`; return; }
   const it = ctx.it, win = ctx.score.findIndex(s => s >= 5), pics = ctx.b === 'p';
   const q = ctx.lv === 'hear' ? `<button class="bigspk sm" onclick="sayT(ctx.it)">🔊</button>` : ctx.lv === 'read' ? `<b class="dw">${esc(luoOf(it))}</b>` : `${picH(it, 'md')}<b>${esc(nText(it))}</b>`;
   const side = k => { const wait = ctx.turn >= 0 && ctx.turn !== k;          // 'hear': the players take turns
     return `<div class="dside ${k ? 'flip' : ''}"><div class="dsc">${'⭐'.repeat(ctx.score[k])}</div>
     ${win >= 0 ? `<div class="pic xl">${win === k ? '🏆' : tone('👏')}</div>` : `<div class="dq">${q}</div>
     <div class="opts n4 ${pics ? 'pics' : ''}">${ctx.opts.map((o, i) => `<button class="opt ${ctx.lock[k] || wait ? 'dim' : ''} ${ctx.won !== null && o.id === it.id ? 'good' : ''}" ${wait ? 'disabled' : ''} onclick="duelTap(${k},${i})">${pics ? picH(o) : esc(tText(o))}</button>`).join('')}</div>`}</div>`; };
-  app.innerHTML = `<div class="duel">${side(1)}<div class="dmid"><button onclick="go('games')">✕</button>${win >= 0 ? `<button onclick="go('duel',{})">↻</button>` : ''}</div>${side(0)}</div>`;
+  app.innerHTML = `<div class="duel">${side(1)}<div class="dmid"><button onclick="go('games')">${icon('close', '✕')}</button>${win >= 0 ? `<button onclick="go('duel',{})">${icon('again', '↻')}</button>` : ''}</div>${side(0)}</div>`;
 };
 function duelNext() {
   const [a, b] = ctx.lv === 'hear' ? ['a', 'p'] : ctx.lv === 'read' ? ['la', 'p'] : ['n', 't'];
@@ -905,7 +905,7 @@ VIEWS.chkres = app => {
     <div class="card"><table class="chk">${CHECK_PARTS.map(([n, e, txt, secs]) => { const v = c.r[n], w = prev && prev.r[n], d = w && !v.skip && !w.skip ? v.ok - w.ok : null;   // no stars, no verdict for the child (#110)
       return `<tr><td>${e}</td><td>${esc(txt.split(':')[0])}</td><td>${v.skip ? 'not yet' : `<b>${v.ok}</b>${secs ? ' / min' : ' / 4'}`}</td><td>${d === null ? '' : d > 0 ? '▲ ' + d : d < 0 ? '▼ ' + -d : '='}</td></tr>`; }).join('')}</table>
     <p class="note">Correct answers ${'in one minute'} (writing: of 4). ${prev ? 'Compared with ' + new Date(prev.at).toLocaleDateString() + '.' : 'Repeat the check every few weeks to see progress.'}</p></div>
-    <button class="go" onclick="go('home')">▶</button>`;
+    <button class="go" onclick="go('home')">${icon('next', '▶')}</button>`;
 };
 
 /* ================= START ================= */
