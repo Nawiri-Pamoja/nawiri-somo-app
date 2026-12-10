@@ -37,18 +37,22 @@ def test_letter_lesson_traces_its_shortest_word_or_none(page):
             assert [(e['text'], e['lvl']) for e in q[:3]] == [(u['l'], 1), (u['l'], 2), (u['l'], 3)], u['id']
 
 def test_f_j_ng_have_no_word_to_trace_and_keep_their_syllable(page):
-    """With the words as they are today the shortest clear picture word of these four lessons has five characters
-       (ofuko, njugu, rangi, wang'). A new or corrected word of at most four characters with one of these letters gives
-       its lesson a word to trace again: then this list changes, not the rule."""
+    """With the words as they were on 10 Dec 2026 the shortest clear picture word of these four lessons has five
+       characters (ofuko, njugu, rangi, wang'): they have no word screen and end with their syllable. The word lists
+       are not fixed: a super-helper's new or corrected word of at most four characters with one of these letters goes
+       live with a send and rightly gives its lesson a word to trace again. So the test follows the words that are
+       there (a lesson that has got a short word is left to the rule test above) and never stops a send or a deploy
+       because a word changed (the reviewer's open question 1)."""
     units = {u['l']: u for u in page.evaluate(LETTERS)}
-    for l, short in (('f', 'ofuko'), ('j', 'njugu'), ('ng', 'rangi'), ("ng'", "wang'")):
+    for l in ('f', 'j', 'ng', "ng'"):
         u = units[l]
-        assert u['words'] and min(u['words'], key=len) == short and len(short) == 5, (l, u['words'])
+        if any(len(w) <= 4 for w in u['words']): continue
         for q in u['runs']:
             # the letter guided, with dots and free, then the syllable with dots: no word screen
             assert [(e['text'], e['lvl'], e['it']) for e in q] == [(l, 1, None), (l, 2, None), (l, 3, None), (l + 'e', 2, None)], (l, q)
+    # no word to trace exactly where no word fits: nowhere else has #288 taken the screen away
     none = sorted(u['l'] for u in units.values() if not any(e['it'] for q in u['runs'] for e in q))
-    assert len(none) == 7 and {'f', 'j', 'ng', "ng'"} <= set(none), none     # three lessons had no word before #288
+    assert none == sorted(u['l'] for u in units.values() if not any(len(w) <= 4 for w in u['words'])), none
 
 def test_word_to_copy_is_another_word_of_at_most_five(page):
     reviews = page.evaluate(REVIEWS, REPS)
