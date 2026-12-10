@@ -1,5 +1,26 @@
 id	line	shows	not	note
+bk_b02_4	kom tin.	The chair from the word picture kom (home_chair), drawn small, standing next to a big chair of the same kind so the difference in size is obvious. The small chair in front, in the middle.	water or the lake; grass; food or a plate; a person	Picture rule 'small'.
+bk_b03_0	ma en ot.	The house alone, exactly as in the word picture ot (home_house).	a person; a chair; water	Copy pics/own/home_house.svg once it is drawn (#75); no new drawing.
+bk_b03_1	ma en kom.	The chair alone, exactly as in the word picture kom (home_chair).	a person; a house; water	Copy pics/own/home_chair.svg once it is drawn (#75); no new drawing.
+bk_b03_2	ma en mama.	Mother, exactly as in the word picture mama (fam_mother).	a house; a chair; water	Copy pics/own/fam_mother.svg once it is drawn (#75); no new drawing.
+bk_b03_3	ma en pi.	Water in its container, exactly as in the word picture pi (food_water).	a person; a house; a chair	Copy pics/own/food_water.svg once it is drawn (#75); no new drawing.
+bk_b32_0	aneno mama.	The cast's girl seen from behind at one side, looking at Mother (the cast's woman), who stands facing her and smiles. Mother large, in the middle.	a chair; the lake or water; grass	Picture rule 'I'.
+bk_b32_1	aneno nam.	The cast's girl seen from behind, standing on the shore and looking out at the lake: wide water up to the horizon, sky above.	grass on the shore (bare ground or sand); a chair; another person	Picture rule 'I'.
+bk_b32_2	aneno kom.	The cast's girl seen from behind, looking at a chair (the chair of the word picture kom), which stands large in the middle on a plain floor.	a person sitting on the chair; grass; water	Picture rule 'I'.
+bk_b32_3	aneno lum.	The cast's girl seen from behind, squatting and looking at green grass in front of her; the grass fills the lower half of the picture.	water or the lake; a chair; an animal eating the grass	Picture rule 'I'.
+bk_b05_0	mama ni e ot.	Mother (the cast's woman) standing inside the cast's house. Same inside view on all four pages of this booklet: the wall and the open doorway with daylight behind, so it is clear that this is inside.	a chair; a water container; the girl	Picture rule 'in the house'. Question for people in Boro: what does the inside of a house look like (walls, floor, light)?
+bk_b05_1	kom ni e ot.	The chair of the word picture kom inside the cast's house (same inside view as bk_b05_0), large in the middle.	a person; a water container	Picture rule 'in the house'.
+bk_b05_2	pi ni e ot.	Water in its container (as in the word picture pi) inside the cast's house (same inside view as bk_b05_0), large in the middle.	a person; a chair	Picture rule 'in the house'.
+bk_b05_3	an e ot.?	The cast's girl inside the house (same inside view as bk_b05_0), from the front, as if saying 'I am here'.	Mother; a chair; a water container	Draw only after the Dholuo speaker has confirmed the line. Picture rule 'I'.
 bk_b06_0	ma en baba.	Father (the cast's man) alone, from the front, holding a small child on his arm. Plain background.	a woman; a house or homestead; food	
 bk_b06_1	baba ni e dala.	The same man standing at the entrance of his home (dala), as a home looks in Boro.	a woman; a child on his arm	Question for people in Boro: what does a dala look like?
 bk_b06_2	baba gi mama.	The same man and the cast's woman (Mother) side by side, from the front.	a house; a child; a heart	
 bk_b06_3	baba ber.?	The man doing something kind for a child, e.g. giving the child food.	a heart symbol; a woman; a baby on his arm	Draw only after the Dholuo speaker has confirmed the line.
+bk_b07_0	ma en guok.	The dog alone, exactly as in the word picture guok (ani_dog).	a goat; a home; a person	Copy pics/own/ani_dog.svg once it is drawn (#75); no new drawing.
+bk_b07_1	guok ni e dala.	The dog of the word picture guok, lying or standing at the entrance of the cast's home (the same home as on bk_b06_1).	a goat; a person	Draw after bk_b06_1, so the home is the same.
+bk_b07_2	aneno guok gi diel.	The cast's girl seen from behind, looking at a dog and a goat that stand next to each other; both animals large and equally clear.	a home or house; a small animal beside a big one	Picture rule 'I'.
+bk_b07_3	guok tin.	A small dog (a puppy) next to a big dog, so the difference in size is obvious; the small one in front, in the middle.	a goat; a home; a person	Picture rule 'small'.
+bk_b09_0	ma en diel.	The goat alone, exactly as in the word picture diel (ani_goat), on bare ground.	grass; a person; a small goat beside a big one	Copy pics/own/ani_goat.svg once it is drawn (#75); no new drawing. The word picture must not show grass (bk_b09_2 is the goat in the grass).
+bk_b09_1	diel tin.	A small goat (a kid) next to a big goat, both on bare ground; the small one in front, in the middle.	grass; a person	Picture rule 'small'.
+bk_b09_2	diel ni e lum.?	A goat standing in tall green grass that reaches up to its belly.	a person; a small goat beside a big one	Draw only after the Dholuo speaker has confirmed the line.
+bk_b09_3	an gi diel.	The cast's girl from the front, standing next to her goat and holding its rope, smiling: this goat is hers.	grass (bare ground); a small goat beside a big one; a dog	Picture rule 'I'.
