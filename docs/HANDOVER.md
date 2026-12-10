@@ -281,6 +281,22 @@ MD/                  Philipp's private notes, git-ignored
   finger 94 % of the names were not accepted at the first try. `capSession()` leaves the screen out, nothing takes its place (each capital guided and with dots,
   its small letter, “which name begins with …” and the two pairs written freely stay). It comes back when the board for
   words and names is bigger (after the trip; see also #81). `tests/test_capital_lessons.py`.
+  **A word to trace has at most four characters** (#288, decided by Philipp, 10 Dec 2026, from #143 A5): a letter lesson
+  (`letterSession()`) ends with its syllable and then one Dholuo word to trace with dots, a review lesson (`reviewLit()`)
+  with one word to trace with dots and one to copy freely (`copy`, not judged). On the word board the letters of a
+  five-character word are 5 to 9 mm high (a single letter: 11 to 14 mm): one stroke often counts for two, and the next,
+  drawn correctly, gets the ✗ (the reviews' model of a careful finger at 320×568: 29 % of the five-character words not
+  accepted at the first try, 3 % of the shorter ones). So the traced word has at most `TRACE_MAX` = 4 characters, counted
+  with `luoOf(it).length` (the apostrophe of ng' counts): in a letter lesson the shortest word of its list, in a review
+  lesson the first word of its drawn list (`fw`) that fits. The word to copy keeps five: the first word of `fw` with at
+  most five characters that is not the traced word. Where no word fits there is no word screen, as before: today the
+  letter lessons `f` (*ofuko*), `j` (*njugu*), `ng` (*rangi*) and `ng'` (*wang'*) keep their three letter screens and the
+  syllable, and a review lesson is sometimes built without a word to trace (`B_rv_ng` in about half of its builds, the
+  others in 0 to 5 %); in `B_rv_f` the traced word has no `f` (its three words with `f` have five characters; one of them
+  is the word to copy). Only the length of the traced word changed: which words a lesson may use, how strokes are
+  judged, the syllables, the other tasks and the order of the screens are the same, and so is the limit of five for the
+  reading check's spelling words (`checkSession()`). Back to five when the word board is bigger (#81).
+  `tests/test_trace_words.py`.
   ↺ starts the whole letter again; 👀 shows the whole letter on a clean board; after 3 misses
   ▶ appears, so nobody gets stuck – and, while tracing, also after 3 pen-downs after which nothing happened (no stroke
   counted, no ✗; `st.idle`, #180): an accepted stroke sets that count back to 0, a ✗ does not; no new symbol, no sound.
