@@ -3,6 +3,7 @@
    python tests/groups.py                 lists the parts and their files
    python tests/groups.py 2               runs part 2 (python -m pytest -q <its files>), as a CI job does
    python tests/groups.py 2 -- -x         … with more pytest options after --
+   python tests/groups.py ffmpeg 2        prints yes if part 2 runs a test file that needs ffmpeg, else no
 
 The workflows run every part as its own job (.github/workflows/suite.yml, matrix `part`) and a last job `test`
 that is green only when every part is green. `python -m pytest -q tests` on one machine still runs everything.
@@ -15,10 +16,15 @@ Rules:
   collected, sets it for the rest of the run; tools/merge_contributions.py reads it once, when it is imported. A
   part without it would import that module with ffmpeg switched on (test_recorder_main.py imports it through
   test_recording_week.py), and test_review.py then fails (its fake recordings get flagged). Seen before #270.
+- ffmpeg (#289): a part installs it on GitHub only if it runs a file named in FFMPEG (`python tests/groups.py ffmpeg 4`
+  says yes or no, .github/workflows/suite.yml asks before its install step). Every part runs with NP_NO_POLISH=1, so
+  only tests that call ffmpeg themselves use it; without it they are skipped, which is right on a machine at home
+  and wrong on GitHub: there such a part does not start without ffmpeg. tests/test_groups.py checks that every test
+  file that looks for ffmpeg is named in FFMPEG.
 - Balance the parts by time (`pytest --durations=0`, summed per file; numbers in #270). When the last part
   grows longer than the others, move files from it into a named part.
 """
-import os, pathlib, subprocess, sys
+import os, pathlib, shutil, subprocess, sys
 
 TESTS = pathlib.Path(__file__).resolve().parent
 
@@ -38,6 +44,9 @@ PARTS = [
     # 4: every file not named above (421 s, 50 files)
 ]
 
+# The test files that call ffmpeg themselves (the recording checks of #78). Only a part that runs one of them installs it.
+FFMPEG = ['test_checks.py']
+
 def all_files():
     return sorted(p.name for p in TESTS.glob('test_*.py'))
 
@@ -52,14 +61,23 @@ def main(argv):
     extra = argv[argv.index('--') + 1:] if '--' in argv else []
     argv = argv[:argv.index('--')] if '--' in argv else argv
     ps = parts()
+    needs = lambda n: any(f in FFMPEG for f in ps[n - 1])
     if not argv:
-        for i, p in enumerate(ps, 1): print('part %d (%d files): %s' % (i, len(p), ' '.join(p)))
+        for i, p in enumerate(ps, 1): print('part %d (%d files%s): %s' % (i, len(p), ', with ffmpeg' if needs(i) else '', ' '.join(p)))
         return 0
+    if argv[0] == 'ffmpeg':                             # does this part need ffmpeg? for the workflow's install step
+        n = int(argv[1])
+        if not 1 <= n <= len(ps): print('::error::no part %d (1 to %d)' % (n, len(ps))); return 2
+        print('yes' if needs(n) else 'no'); return 0
     n = int(argv[0])
     if len(argv) > 1 and int(argv[1]) != len(ps):     # the job count of the workflow's matrix
         print('::error::the workflow runs %s parts, tests/groups.py has %d: a part would not run' % (argv[1], len(ps)))
         return 2
     if not 1 <= n <= len(ps): print('::error::no part %d (1 to %d)' % (n, len(ps))); return 2
+    if needs(n) and os.environ.get('GITHUB_ACTIONS') and not shutil.which('ffmpeg'):
+        print('::error::part %d runs %s, which need ffmpeg, and ffmpeg is not installed: their tests would be skipped without a word'
+              % (n, ', '.join(f for f in ps[n - 1] if f in FFMPEG)))
+        return 2
     print('part %d of %d: %s' % (n, len(ps), ' '.join(ps[n - 1])), flush=True)
     env = {**os.environ, 'NP_NO_POLISH': '1'}
     cmd = [sys.executable, '-m', 'pytest', '-q'] + ['tests/' + f for f in ps[n - 1]] + extra

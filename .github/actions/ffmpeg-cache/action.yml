@@ -1,0 +1,20 @@
+name: Keep ffmpeg's packages between runs
+description: >
+  ffmpeg and the about 100 packages it depends on are a download of 66 MB from Ubuntu's mirror, and that download
+  stopped two deploys in two days (#289). This keeps the downloaded packages in GitHub's cache; the install step that
+  follows (tools/ci_install.sh, which reads FFMPEG_DEBS) installs from them without any download, or fills the folder
+  when it is empty. One set per runner image version: which packages are missing depends on what the image has.
+  The cache of a pull request can be read only by that pull request; everything can read the one of main.
+runs:
+  using: composite
+  steps:
+    - id: key
+      shell: bash
+      run: |
+        echo "key=ffmpeg-debs-${ImageOS:-runner}-${ImageVersion:-0}" >> "$GITHUB_OUTPUT"
+        echo "FFMPEG_DEBS=/var/tmp/somo-ffmpeg-debs" >> "$GITHUB_ENV"
+        mkdir -p /var/tmp/somo-ffmpeg-debs
+    - uses: actions/cache@v4
+      with:
+        path: /var/tmp/somo-ffmpeg-debs
+        key: ${{ steps.key.outputs.key }}

@@ -55,6 +55,11 @@ tools/ui_icons.py    design/icons/ui/*.svg → the inline control icons UI for i
 tools/make_key.py    makes a super-helper key (link + line for the Worker variable SUPER_KEYS)
 tools/review_*       the independent review of a finished `@claude` run (section 6): review_prepare.sh measures, review_shot.py takes photos of a screen at fixed window sizes, review_pr.sh opens the pull request
 tools/ci_*.sh        what a job on GitHub installs: ci_install.sh (ffmpeg and Python packages; every download with a time limit, three tries and visible output), ci_browser.sh (Chrome for the tests)
+                     ffmpeg (#289; its download, 66 MB with about 100 packages, stopped a deploy on 9 and on 10 Dec 2026): only where it is
+                     called (`--no-ffmpeg` for the parts of the suite that run no file of `FFMPEG` in tests/groups.py; the builds of
+                     deploy.yml and inbox.yml need it), from the packages kept between runs when there are any (`FFMPEG_DEBS`,
+                     .github/actions/ffmpeg-cache: GitHub's cache, one set per runner image version; `dpkg -i`, no download), and
+                     after a failed try once from Ubuntu's own archive with fresh package lists (`archive.ubuntu.com`)
 contributions/       inbox/ (sent from the app), unreviewed/ (hand-uploaded, untrusted), other folders (maintainer, trusted)
 pics/                learning pictures as files (#59): noto/ (Noto emoji, tools/vendor_pics.py), own/<item id>.svg (illustrator), README.md
 worker/              the receiving Cloudflare Worker for "Send" + tests + local dev server (README.md = setup)
@@ -67,6 +72,7 @@ tests/               pytest + Playwright, ~24 minutes on one machine, ~9 on GitH
                      `test`: green only when every part is; not for `inbox/` pull requests, #209) · inbox.yml (job check:
                      validate, build · job parts, beside it · job merge, when both are green: merge each send, start the
                      deploy, issues) · claude.yml (`@claude` runs and their review; the bot runs `pytest -q tests` on one machine)
+.github/actions/     ffmpeg-cache (used by suite.yml, deploy.yml and inbox.yml before their install step; see tools/ci_*.sh above)
 index.html, audio/*, audio/manifest.json, pics/manifest.json, review/queue.json, review/audio/, .cache/   generated, git-ignored
 MD/                  Philipp's private notes, git-ignored
 ```

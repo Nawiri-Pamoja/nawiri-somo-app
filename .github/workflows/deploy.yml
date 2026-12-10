@@ -47,6 +47,8 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: mkdir -p .cache && (python3 tools/make_issues.py --closed > .cache/closed-notes.json || echo '{}' > .cache/closed-notes.json)
 
+      - uses: ./.github/actions/ffmpeg-cache   # ffmpeg's packages from an earlier run: no download that can fail (#289)
+
       - name: Merge helper contributions and build the app
         run: |
           set -euo pipefail

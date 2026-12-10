@@ -45,6 +45,7 @@ jobs:
           for f in $(echo "$files" | grep '^contributions/inbox/' || true); do
             python3 -c "import json,sys; d=json.load(open(sys.argv[1])); assert d.get('app')=='nawiri-pamoja-contrib' and d.get('consent') is True" "$f"
           done
+      - uses: ./.github/actions/ffmpeg-cache   # ffmpeg's packages from an earlier run: no download that can fail (#289)
       - name: Install
         run: bash tools/ci_install.sh fonttools   # with ffmpeg (the build polishes recordings); every download has a time limit
       - name: Build
