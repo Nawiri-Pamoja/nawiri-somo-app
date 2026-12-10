@@ -13,7 +13,7 @@ jobs:
   parts:
     # A send from the app (pull request from a branch inbox/…) is tested by inbox.yml on the same commit before it is
     # merged, and nothing reads this run's result for it: do not run the whole suite a second time (#209).
-    if: ${{ false }}   # TEMPORARY (#289): this commit only checks the install on real runners; reverted in the next commit
+    if: ${{ !startsWith(github.head_ref, 'inbox/') }}
     # All tests (every lesson, tracing, mastery, reading check, helper contributions, send and review, offline),
     # in parallel parts (#270, tests/groups.py)
     uses: ./.github/workflows/suite.yml
@@ -31,22 +31,3 @@ jobs:
         run: |
           echo "parts: ${{ needs.parts.result }}"
           test "${{ needs.parts.result }}" = success
-
-  # TEMPORARY (#289), reverted in the next commit: the install of ffmpeg on real runners.
-  check289:
-    strategy:
-      fail-fast: false
-      matrix:
-        way: [kept-1, kept-2, kept-3, second]
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v4
-      - if: matrix.way != 'second'
-        uses: ./.github/actions/ffmpeg-cache
-      - name: Install (kept packages if this runner image has a set)
-        if: matrix.way != 'second'
-        run: bash tools/ci_install.sh && ffmpeg -version | head -1
-      - name: Install by the second way only (Ubuntu's own archive)
-        if: matrix.way == 'second'
-        run: FFMPEG_SECOND_WAY=1 bash tools/ci_install.sh && ffmpeg -version | head -1 && ls /etc/apt/sources.list.d/ && cat /tmp/somo-ubuntu-archive.list
