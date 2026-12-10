@@ -708,8 +708,8 @@ MD/                  Philipp's private notes, git-ignored
   bottom below `innerHeight` minus the bottom bar with the page at the top), the page stays at the top for 1.5 s
   (`homeScroll()`), then scrolls the node to the middle (`smooth`; with `prefers-reduced-motion` at once). A swipe
   (`pointercancel`: the browser took the touch for scrolling), a `wheel`, a `pointerdown` on something that can be tapped
-  (`HOME_TAPS`: a lesson, a stage tile, the row, the bottom bar, ⚙, the header) during the pause, or a page that is no
-  longer at the top, cancels it: the child is already doing something. **A tap on nothing** (the heading, empty space)
+  (`HOME_TAPS`: a lesson, also a locked one, a stage tile, the row, a tab of the bottom bar, the logo, ⚙, 🌱 and ☀️) during the pause, or a page that is no
+  longer at the top, cancels it: the child is already doing something. **A tap on nothing** (the heading, empty space, also the empty part of the header and of the bottom bar)
   does not (#283, approved by Philipp, 10 Dec 2026, from #143 A1c; replaces “a touch cancels it” of #218): it is not yet
   the child doing something, and a child who cannot read and does not swipe was left with only finished lessons in view.
   **After the letters sheet** (#283): every tap on the row is such a touch, so the pause never ended with the next lesson;
