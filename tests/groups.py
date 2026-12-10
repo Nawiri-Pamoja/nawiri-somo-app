@@ -25,8 +25,9 @@ TESTS = pathlib.Path(__file__).resolve().parent
 # Balanced by the seconds per file of a whole run on 9 Dec 2026 (this session, 1,673 s in all with the three files
 # added that day; GitHub is a little faster): 403 to 432 s per part.
 PARTS = [
-    # 1: tracing board and letter introduction, the long layout file (403 s)
-    ['test_answer_layout.py', 'test_letter_intro_low.py', 'test_writing_check.py', 'test_writing_fade.py'],
+    # 1: tracing board and letter introduction, the long layout file, the answer's sound of #248 (403 s + about 110 s:
+    #    moved here on 10 Dec 2026 so the last part does not grow; rebalance with the next numbers)
+    ['test_answer_layout.py', 'test_answer_sound.py', 'test_letter_intro_low.py', 'test_writing_check.py', 'test_writing_fade.py'],
     # 2: tracing board, the course rules (432 s)
     ['test_course.py', 'test_writing.py', 'test_writing_eight.py', 'test_writing_mm.py', 'test_writing_startdot.py',
      'test_writing_touch.py'],
