@@ -154,8 +154,12 @@ For the designer: today one emoji often does two jobs. Each job may need its own
 Called today (8 Dec 2026): `settings`, `path`, `games` (renamed from `play`, which stays for ▶ play a recording), `words`,
 `close`, `next`, `again`, `edit`, `listen`, `record`, `stop`, `show`. Every other place still writes its emoji.
 Since 9 Dec 2026 all twelve have a file in `ui/` (Tabler Icons, `LICENSES.md`); `next` (▶) is the filled triangle (#275).
-`next` is only the ▶ of `nextBtn()` and the result screen: the other ▶ of the `next` row above (memory game won, reading check
-end, the writing board's `.skip.wnext`, dialogue “✓ ▶”, story “❓ ▶”) still write the emoji, and so does every ▶ of `play`.
+Since #285 (10 Dec 2026) every ▶, ↻ and ✕ of the rows `next`, `again` and `close` that children see draws its icon: besides
+`nextBtn()`, the result screen and the lesson's ✕ also the memory game won (↻ ▶), the two-player middle bar (✕, after a win
+✕ ↻), the writing board's grey `.skip.wnext`, dialogue “✓ ▶”, story “❓ ▶” (✓ and ❓ stay text) and the reading check's end.
+Still the emoji: every ▶ of `play` (a recording), ↺ `clear`, and the helpers' “↻ Try again” / “↻ Record again” / “↻ Again”.
+`tests/test_control_icons.py` checks that every name passed to `icon('…')` in `src/*.js` has `ui/<name>.svg` and every file
+there is called (so a name is always written out in the call, never a variable).
 
 
 Tests that find buttons by their emoji text and must change with them:

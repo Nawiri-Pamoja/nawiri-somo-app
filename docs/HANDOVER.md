@@ -376,14 +376,18 @@ MD/                  Philipp's private notes, git-ignored
   sized like the emoji (1.15em), coloured by the control (`currentColor`); without a file it returns the emoji, so an
   emoji without an icon stays and a new file needs no code change. Wired so far (names in `design/icons/ui-list.md`):
   header `settings`; bottom bar `path`, `games`, `words`; lesson `close` (✕), `next` (▶ of `nextBtn()` and the result
-  screen), `again` (↻ result screen), `edit` (the ✎ of “✎ Jokony”), `listen` (🔊 in the exercises), `record`/`stop`
+  screen, and since #285 the memory game won, the writing board's grey `.wnext`, “✓ ▶” and “❓ ▶” of dialogues and
+  stories, the reading check's end), `again` (↻ result screen, memory game won, two players after a win), `close` also in
+  the two-player middle bar, `edit` (the ✎ of “✎ Jokony”), `listen` (🔊 in the exercises), `record`/`stop`
   (say exercise), `show` (👀 writing board), `path` (result-screen pill). Everything else still writes its emoji.
+  Every name passed to `icon('…')` has its file and every file is called (`tests/test_control_icons.py`, #285: write
+  the name out in the call).
   A further icon comes with the pull request that calls its name: every file is embedded, used or not (the twelve are
   about 4.5 KB). Tests and docs still name the controls by their emoji (▶, ✕, 🔊): it is the icon's `aria-label`; a test
   that reads a control's text uses `SIGN` (`tests/conftest.py`: the text with every icon replaced by its `aria-label`),
-  so it passes with and without the file. The other ▶ (memory game won, the reading check's end, the writing board's
-  `.wnext` after three misses, “✓ ▶” and “❓ ▶” of dialogues and stories, and every ▶ that plays a recording) still write
-  the emoji.
+  so it passes with and without the file. Still the emoji (#285 left them, #58 decides): every ▶ that plays a recording
+  (`play`, no file chosen: a triangle there would look like `next`), ↺ of the writing board, and the helpers' “↻ Try
+  again” / “↻ Record again” / “↻ Again”.
 - **Community data – send and review (v5).** App “Send” → `worker/somo-inbox.js` (checks size/consent, verifies the
   super-helper key, writes `role` into the file, strips any role/decisions sent by normal helpers) → one pull request
   per send into `contributions/inbox/` (title and commit “From the app: a helper” / “… a super-helper (luo)”, #170) → `inbox.yml` (validate, build, all tests, squash-merge, start deploy).
