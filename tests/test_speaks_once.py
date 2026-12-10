@@ -34,6 +34,8 @@ def test_pick_speaks_once_not_after_save_in_the_word_sheet(page):
     assert sounds(page) == ['ani_lion|en'] * 2
     # the answer speaks as before, and the next task speaks once when it comes
     page.locator('#exb .opt').nth(page.evaluate("()=>pickSt(cur()).opts.findIndex(o=>o.id==='ani_lion')")).click()
+    page.wait_for_function("()=>LOG.filter(x=>x==='ani_lion|en').length===3 && LOG[LOG.length-1]==='play'")
+    page.evaluate("()=>{const a=FAKE[FAKE.length-1]; if(a.onended) a.onended()}")   # #248: the screen goes on when the answer's clip ended
     page.wait_for_function("()=>ses && ses.i===1", timeout=4000); page.wait_for_timeout(300)
     assert sounds(page) == ['ani_lion|en'] * 3 + ['ani_elephant|en'], sounds(page)
     page.evaluate("()=>render()"); page.wait_for_timeout(300)
