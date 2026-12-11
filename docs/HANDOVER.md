@@ -768,6 +768,14 @@ MD/                  Philipp's private notes, git-ignored
   as at the end of the pause (`homeGo()`), a moment later (`setTimeout`: after the back key the browser puts back the
   history entry's scroll position, which stopped a scroll begun at once). Not when a stage tile was tapped or after #247
   (`ctx.stage`). Otherwise, on every other stage and after a tap on a stage tile nothing changed.
+  **A quick second tap on ✕** (#303, approved by Philipp, 11 Dec 2026, from #143 A1c): ✕ lies over the bottom bar (at
+  every measured size from 320×568 to 800×1280 its middle is over “Weche / Words”), and the first tap closes the sheet at
+  once, so a second tap 100 to 700 ms later opened the word list instead of leaving the child at its next lesson. For
+  0.8 s after the sheet closed (`LIT_WAIT`, the time of `CH_WAIT`, #31; set in `closeModal()` for `lsh`, also after a tap
+  outside and the back key) the tabs of the bottom bar take no tap (`navTap()`); one tap on ✕, a tap outside and the
+  back key close the sheet as before. Without the sheet, after any other sheet and from 0.8 s on, a tab opens at once.
+  Only the bar: the path under the dimmed page and under the 🌱/☀️ bubble (`tip()`, closes on its own tap at once) is not
+  guarded (see #303: a quick double tap there can open the lesson below; not the same guard).
   The pause runs once per opening of the path (`ctx.hs`): the screen is drawn again 0.8 s after the app starts (it opens
   the path of an only profile by itself) and when another copy of the app saved, and such a redraw neither puts the page
   back to the top nor starts a new pause; the node is looked up when the pause ends.
