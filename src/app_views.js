@@ -112,11 +112,11 @@ const litCells = b => LIT_SEQ.map((l, i) => { const ok = passed(P(), PATH.find(u
   return b && ok ? `<button class="lc ok" aria-label="${esc(l)}" onclick="litSay(${i})">${H(l)}</button>` : `<span class="lc${ok ? ' ok' : ''}">${H(l)}</span>`; }).join('');
 const litRow = () => { const c = litCells(), a = 'aria-label="Letters learnt"'; return c.includes(' ok') ? `<button class="lrow tap" ${a} onclick="litSheet()">${c}</button>` : `<div class="lrow" role="img" ${a}>${c}</div>`; };
 function litSheet() { sheet(`<div class="lrow lbig">${litCells(1)}</div>`, [[icon('close', '✕'), 'closeModal()', 'alt']]); const m = $('modal'); m.classList.add('lsh'); m.onclick = e => e.target === m && closeModal(); }   // lsh: ✕ stays at the sheet's lower edge (27 letters are higher than a 320 px wide window); closeModal() → litShut()
-/* #303: ✕ lies over the bottom bar (on a phone over “Words”): the first tap closes the sheet at once, a quick second tap
-   opened the word list. For LIT_WAIT after the sheet closed (✕, a tap outside, the back key) the bar takes no tap, the
+/* #303: ✕ lies over the bottom bar (it reaches over all four tabs; its middle is at the left edge of “Words”): the first
+   tap closes the sheet at once, a quick second tap opened the word list. For LIT_WAIT after the sheet closed (✕, a tap outside, the back key) the bar takes no tap, the
    time the app already waits against a quick second tap (CH_WAIT, #31). Only the bar; without the sheet nothing waits. */
 const LIT_WAIT = 800; let litAt = 0;
-function navTap(v) { if (Date.now() - litAt < LIT_WAIT) return; go(v); }
+function navTap(v) { const d = Date.now() - litAt; if (d >= 0 && d < LIT_WAIT) return; go(v); }   // d < 0: the device's clock was set back since the sheet closed (litAt lives as long as the page): the bar must not stay dead
 function litSay(i) { const it = lsound(LIT_SEQ[i]); stopSound(); if (canLuo(it)) sayLuo(it); }
 /* #283: the sheet closed (✕, a tap outside, the back key): the next lesson back into view if it is not completely inside
    the window (under the header, above the bottom bar), as at the end of the pause. Not after a stage tile or #247 (ctx.stage).

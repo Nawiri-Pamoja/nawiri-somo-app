@@ -474,3 +474,21 @@ def test_without_the_letters_sheet_the_bottom_bar_takes_a_tap_at_once(browser, a
         assert page.evaluate("view") == 'dict' and page.errors == []
     finally:
         c.close()
+
+
+def test_a_device_clock_set_back_after_the_sheet_closed_does_not_leave_the_bar_dead(browser, app_url):
+    """From the review of #303: the time the sheet closed is kept as long as the page lives. A phone with a wrong clock that
+    gets the network time afterwards (here: one hour back) must not silence the four tabs until the app starts again."""
+    c, page = open_page(browser, app_url, viewport={'width': 360, 'height': 560}, has_touch=True)
+    try:
+        open_sheet(page)
+        tap(page, '#modal .sendb button')
+        page.wait_for_function("!document.getElementById('modal')", timeout=3000)
+        page.wait_for_timeout(1200)
+        assert page.evaluate("litAt > 0 && Date.now() - litAt >= 1000")
+        page.evaluate("litAt += 3600000")                    # the same as Date.now() one hour earlier from now on
+        tap(page, WORDS)
+        page.wait_for_function("view==='dict'", timeout=1000)
+        assert page.errors == []
+    finally:
+        c.close()
