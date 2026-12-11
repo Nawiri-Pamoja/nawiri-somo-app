@@ -35,7 +35,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 100   # the full suite takes ~24 min (9 Dec 2026) and runs are asked to repeat new tests 5 times; runs took 30 to 70 min when the suite took 13
     outputs:
-      branch: ${{ steps.keep.outputs.branch }}   # set only when the run finished and pushed its own work: the reviewer takes it
+      branch: ${{ steps.keep.outputs.branch }}   # set only when the run finished its own work and it is on the branch: the reviewer takes it
     permissions:
       contents: write
       pull-requests: write
@@ -99,6 +99,13 @@ jobs:
               for c in (m.get('message') or {}).get('content') or []:
                   if isinstance(c, dict) and c.get('type') == 'text': print('last text:', c.get('text', '')[:800])
           PY
+      # #298: the action works with an access of its own that ends one hour after it started. A run that finishes later
+      # cannot push or update its comment any more ("Bad credentials"; 10 Dec 2026, #276: 65 minutes), although its step
+      # ends with success: the finished work sat on the branch without a review and without the bot's answer. So when the
+      # bot's step ended with success and nothing was left uncommitted, this step pushes the bot's own commit with the
+      # job's token and gives the branch to the review, exactly as for a run that pushed by itself. Unfinished work (a
+      # commit made here, or a bot step that did not end with success) is kept as before, without a review.
+      # tests/test_claude_keep.py runs this script and the next one with stand-ins: keep workflow expressions out of both scripts (they stand in `env:`).
       - name: Keep unpushed work on the branch
         id: keep
         if: always()
@@ -114,20 +121,74 @@ jobs:
             git -c user.name="claude[bot]" -c user.email="claude[bot]@users.noreply.github.com" \
               commit -q -m "Unfinished work, kept when the run ended (not tested, check before a pull request)"
           fi
+          head=$(git rev-parse HEAD)
+          [ "$head" != "$GITHUB_SHA" ] || { echo "nothing was committed on $b: nothing to keep"; exit 0; }
+          unfinished=no; if git log -1 --format=%s | grep -q '^Unfinished work'; then unfinished=yes; fi
           remote=$(git ls-remote --heads origin "$b" | cut -f1)
-          if [ "$remote" = "$(git rev-parse HEAD)" ]; then
-            echo "branch $b is up to date"
-            # the run finished and pushed its own work (nothing was left over, and the branch is not just main): review it
-            if git log -1 --format=%s | grep -q '^Unfinished work'; then echo "unfinished work on $b: no review"
-            elif [ "$BOT" = success ] && [ "$remote" != "$GITHUB_SHA" ]; then echo "branch=$b" >> "$GITHUB_OUTPUT"; fi
-            exit 0
-          fi
+          if [ "$remote" = "$head" ]; then
+            echo "branch $b is up to date"; pushed=bot
           # The action takes back its own token when its step ends, so `origin` cannot push any more (8 Dec 2026, #183:
           # "Authentication failed", the work of the run was lost). Push with this job's token instead.
-          [ "$(git rev-parse HEAD)" != "$GITHUB_SHA" ] || { echo "nothing was committed on $b: nothing to keep"; exit 0; }
-          git -c "http.https://github.com/.extraheader=" push -q "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "HEAD:refs/heads/$b" \
-            && echo "::warning::Unpushed work kept on branch $b: check it before opening a pull request." \
-            || echo "::warning::Could not push the unfinished work of $b (the branch moved on?)"
+          elif git -c "http.https://github.com/.extraheader=" push -q "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "HEAD:refs/heads/$b"; then
+            pushed=job
+          else
+            echo "::warning::Could not push the work of $b with the job's token (the branch moved on?)"; exit 0
+          fi
+          if [ "$BOT" = success ] && [ "$unfinished" = no ]; then
+            # the run finished its own work, and nothing was left over: review it
+            echo "branch=$b" >> "$GITHUB_OUTPUT"
+            [ "$pushed" = bot ] || echo "::notice::The run finished but could not push by itself (its access ends one hour after its start): its commit was pushed with the job's token and goes to the review."
+          elif [ "$pushed" = job ]; then
+            echo "::warning::Unpushed work kept on branch $b: check it before opening a pull request."
+          else
+            echo "no review of $b: the run did not end with success, or its last commit is unfinished work"
+          fi
+      # #298, the other half: a run that outlived its access could not write its answer (what it did, every deviation
+      # from the issue, open questions) into its comment, which stays a checklist with the last box open. When the bot's
+      # comment of this run does not say "Claude finished", write the answer into the issue as a new comment, with the
+      # job's token. The text is the last comment update the bot tried and its final message, both from the execution
+      # file. The first line is a mark for tools/review_prepare.sh, so the reviewer reads this comment as the builder's
+      # answer. `@claude` is put inside backticks (a comment made with the job's token starts no run anyway).
+      - name: Bring the bot's answer into the issue when the bot could not
+        if: ${{ always() && steps.bot.conclusion == 'success' }}
+        env:
+          OUT: ${{ steps.bot.outputs.execution_file }}
+          ISSUE: ${{ github.event.issue.number || github.event.pull_request.number }}
+          REVIEW: ${{ steps.keep.outputs.branch }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          python3 - <<'PY' || echo "::warning::Could not check or write the bot's answer (the reason is above); the run's work is not touched by this."
+          import json, os, re, subprocess, sys, tempfile
+          repo, n, run = os.environ['GITHUB_REPOSITORY'], os.environ.get('ISSUE', ''), os.environ['GITHUB_RUN_ID']
+          if not n.isdigit(): print('no issue number: nothing to do'); sys.exit(0)
+          gh = lambda *a: subprocess.run(['gh', 'api'] + list(a), capture_output=True, text=True, check=True).stdout
+          out = gh('--paginate', f'repos/{repo}/issues/{n}/comments?per_page=100', '--jq', '.[] | [.user.login, .body] | @json')
+          mine = [b or '' for _, b in map(json.loads, filter(None, out.splitlines())) if f'/actions/runs/{run}' in (b or '')]
+          if any('Claude finished' in b for b in mine): print("the bot's comment holds its answer: nothing to do"); sys.exit(0)
+          f = os.environ.get('OUT') or os.path.join(os.environ.get('RUNNER_TEMP', ''), 'claude-execution-output.json')
+          try: d = json.load(open(f, encoding='utf-8'))
+          except Exception as e: print(f'no execution file ({f}): {e}'); sys.exit(0)
+          d = [m for m in (d if isinstance(d, list) else [d]) if isinstance(m, dict)]
+          tried = [c['input']['body'] for m in d if m.get('type') == 'assistant' for c in (m.get('message') or {}).get('content') or []
+                   if isinstance(c, dict) and c.get('type') == 'tool_use' and 'update_claude_comment' in str(c.get('name'))
+                   and isinstance((c.get('input') or {}).get('body'), str) and c['input']['body'].strip()]
+          last = [m['result'] for m in d if m.get('type') == 'result' and isinstance(m.get('result'), str) and m['result'].strip()]
+          parts = []
+          if tried: parts.append('### What the run tried to write into its comment\n\n' + tried[-1].strip())
+          if last and not (tried and last[-1].strip() in tried[-1]): parts.append("### The run's final message\n\n" + last[-1].strip())
+          if not parts: print('the run left no answer in its execution file'); sys.exit(0)
+          text = re.sub(r'(?<![`\w])@claude\b', '`@claude`', '\n\n'.join(parts))
+          if len(text) > 60000: text = text[:60000] + f'\n\n… (cut here by the workflow: {len(text) - 60000} more characters did not fit into one comment)'
+          b = subprocess.run(['git', 'branch', '--show-current'], capture_output=True, text=True).stdout.strip()
+          body = ('<!-- somo-run-answer -->\n**The answer of this run, written here by the workflow.** The run '
+                  f"([job](https://github.com/{repo}/actions/runs/{run})) could not update its own comment: the action's access ends one hour "
+                  f'after its start. Its work is on the branch `{b}`'
+                  + (' and goes to the independent review.' if os.environ.get('REVIEW') else '; no review started: the coordination checks it first.')
+                  + '\n\n---\n\n' + text + '\n')
+          with tempfile.NamedTemporaryFile('w', suffix='.md', delete=False, encoding='utf-8') as t: t.write(body)
+          gh('-X', 'POST', f'repos/{repo}/issues/{n}/comments', '-F', f'body=@{t.name}')
+          print(f"the bot's answer is written into #{n} ({len(body)} characters)")
+          PY
 
   # The independent review (decided by Philipp, 8 Dec 2026): the coordination writes the issue and used to check the
   # result alone, against its own idea of it. Now every finished run is first read by the OTHER model than the one
