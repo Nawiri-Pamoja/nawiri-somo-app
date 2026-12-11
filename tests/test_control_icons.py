@@ -9,7 +9,7 @@ and the ✕ that closes the letters sheet of stage B (`litSheet()`). And: every 
 import re
 import pytest
 from conftest import ROOT, SIGN, open_page
-from test_games import SETUP
+from test_games import SETUP, REDRAWN
 
 UI_DIR = ROOT / 'design' / 'icons' / 'ui'
 FILES = sorted(f.stem for f in UI_DIR.glob('*.svg'))
@@ -56,6 +56,7 @@ def test_the_last_glyphs_are_icons(page, place):
     """Each button holds the icon of its sign (role img, the sign as its aria-label) and no glyph in its text; with the
     icons read back as their labels (SIGN) it shows what it showed before. Class, onclick and aria-label stay."""
     page.evaluate(SETUP, ['A', [], 'A'])
+    page.evaluate(REDRAWN)          # #305: the app's second draw (0.8 s after its start) must be over before a place opens
     if 'two players' in place:
         page.evaluate("()=>{S.set.entts=true}")            # the duel is played by ear: a voice (conftest fakes one)
     js, buttons = PLACES[place]
@@ -73,6 +74,17 @@ def test_the_last_glyphs_are_icons(page, place):
         assert not any(g in text for g in '▶↻✕'), (place, sel, text)
         assert text.strip() == sign.replace(SIGNS[names[0]], '').strip(), (place, sel, text)   # ✓ and ❓ stay text
     assert page.errors == [], page.errors
+
+
+def test_a_second_draw_would_take_the_locked_memory_screen_away(page):
+    """#305: why the two tests around this one wait for the app's second draw. The place “memory locked” empties the
+    progress only while the game opens; any later draw shows the real game, without 🔒 and its ✕ (the test then failed
+    with a timeout, about once in a whole run of the suite)."""
+    page.evaluate(SETUP, ['A', [], 'A']); page.evaluate(REDRAWN)
+    page.evaluate(PLACES['memory locked'][0]); page.wait_for_timeout(1000)      # longer than the 0.8 s: no draw comes any more
+    assert page.locator('#app .card .go.alt .ico').count() == 1
+    page.evaluate("()=>render()")
+    assert page.locator('#app .card .go.alt').count() == 0
 
 
 def test_the_locked_two_player_game_has_the_close_icon(page):
@@ -103,6 +115,7 @@ def test_the_icons_sit_in_their_buttons_like_the_emoji(browser, app_url, w, h):
         col:getComputedStyle(b.querySelector('.ico')).color,txt:cs.color,cw:b.scrollWidth<=b.clientWidth+1}}"""
     try:
         pg.evaluate(SETUP, ['A', [], 'A']); pg.evaluate("()=>{S.set.entts=true}")
+        pg.evaluate(REDRAWN)        # #305, as above
         for place, (js, buttons) in PLACES.items():
             pg.evaluate(js); pg.wait_for_timeout(200)
             boxes = []
