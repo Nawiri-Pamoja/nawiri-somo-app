@@ -185,8 +185,9 @@ VIEWS.res = app => {
       : `<div class="row2 rbtn"><button class="go alt" onclick="${redo}">${icon('again', '↻')}</button><button class="go" onclick="${more ? `openUnit('${nx.id}')` : 'toPath()'}">${icon('next', '▶')}</button></div>
         ${more ? pill : ''}`}`;
   /* one spoken line once per result, in the home language (dir 'en': only the Dholuo recording; none → silent; a tap
-     stops it): the first booklet (#162) its own line, not passed yet “try once more”, otherwise “well done” (#29) */
-  if (!r.said) { r.said = 1; insPlay([[I(r.firstBook ? 'ins_book_done' : again ? 'ins_try_again' : 'ins_well_done'), insHome()]]); }
+     stops it): the first booklet (#162) its own line, not passed yet “try once more”, otherwise “well done” (#29);
+     the path English → Dholuo (dir 'luo') speaks no line by itself (#302) */
+  if (!r.said && dir() === 'en') { r.said = 1; insPlay([[I(r.firstBook ? 'ins_book_done' : again ? 'ins_try_again' : 'ins_well_done'), insHome()]]); }
 };
 
 /* ---------- dialogue + story ---------- */

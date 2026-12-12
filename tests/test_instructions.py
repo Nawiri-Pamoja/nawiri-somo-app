@@ -1,7 +1,7 @@
 """Issue #135: spoken instructions. One item `ins_<key>` per start screen and kind of exercise (src/data_ins.js), English
 only until the Dholuo super-helper writes the Dholuo. The first time a kind of exercise appears in a session its line is
-played once in the child's home language (dir 'en': the Dholuo recording only; dir 'luo': English, recording or device
-voice); the hint symbol plays it again; a tap stops it; the task's own sound waits for it. Recorder scope “Instructions”,
+played once in the child's home language (dir 'en': the Dholuo recording only); dir 'luo' (#302): nothing by itself, the
+hint symbol plays English (recording or device voice); the hint symbol plays it again; a tap stops it; the task's own sound waits for it. Recorder scope “Instructions”,
 the count in the helper area, 🔊 on the start screens. #22: the profile steps play their Dholuo line by themselves; a tap on
 a way-in card speaks and marks it, ▶ chooses."""
 import pathlib, re
@@ -72,20 +72,38 @@ def test_first_task_plays_the_dholuo_line_once_hint_again_tap_stops(page):
     page.evaluate("()=>quitSession()"); assert page.evaluate("()=>insNow") is None
 
 
-def test_no_dholuo_recording_is_silent_learners_of_dholuo_hear_english(page):
+def test_no_dholuo_recording_is_silent_learners_of_dholuo_hear_english_on_a_tap(page):
     page.evaluate(KID, 'en'); page.evaluate(SPY); page.evaluate(TWO); page.wait_for_timeout(200)
     log = page.evaluate("()=>LOG")
     assert not any(x.startswith('ins_') or 'Tap the picture' in x for x in log), log
     assert page.evaluate("()=>insNow") is None and page.locator('.sxtop button.hint').count() == 0 and page.locator('.sxtop span.hint').count() == 1
     page.evaluate("()=>quitSession()")
-    # a child learning Dholuo hears the English line (device voice here), never a Dholuo one, then the word
+    # a learner of Dholuo (#302: nothing by itself on that path) hears the English line (device voice here) only after a
+    # tap on the hint symbol, never a Dholuo one
     page.evaluate(KID, 'luo'); page.evaluate(SPY)
     for k in ['ani_dog|luo', 'ani_cat|luo']: page.evaluate(REC, k)                     # the words have a Dholuo voice: a>p
     page.evaluate(TWO); page.wait_for_timeout(300)
+    assert not any(x.startswith('tts:') for x in page.evaluate("()=>LOG")), page.evaluate("()=>LOG")
+    assert page.locator('.sxtop button.hint').count() == 1
+    page.click('.sxtop .hint'); page.wait_for_timeout(200)
     log = page.evaluate("()=>LOG")
-    tts = [x for x in log if x.startswith('tts:')]
-    assert tts and tts[0] == 'tts:Tap the picture you hear.', log
-    assert 'ins_tap_pic|luo' not in log and page.locator('.sxtop button.hint').count() == 1
+    assert [x for x in log if x.startswith('tts:')] == ['tts:Tap the picture you hear.'], log
+    assert 'ins_tap_pic|luo' not in log
+
+
+def test_learners_of_dholuo_hear_no_instruction_by_itself(page):
+    """#302 (decided by Philipp, 11 Dec 2026): on the path English → Dholuo (dir 'luo') no instruction plays when a task
+    opens, also with an English recording; the task's own sound starts at once; a tap on the hint plays the line once."""
+    page.evaluate(KID, 'luo'); page.evaluate(SPY)
+    for k in ['ani_dog|luo', 'ani_cat|luo', 'ins_tap_pic|en']: page.evaluate(REC, k)
+    page.evaluate(TWO); page.wait_for_timeout(300)
+    log = page.evaluate("()=>LOG")
+    assert not any(x.startswith('ins_') or x.startswith('tts:') for x in log), log   # before #302: ins_tap_pic|en
+    assert log[:2] == ['ani_dog|luo', 'play'], log                                    # the word, with nothing before it
+    assert page.evaluate("()=>insNow") is None
+    page.evaluate("()=>{LOG.length=0}"); page.click('.sxtop .hint'); page.wait_for_timeout(200)
+    assert page.evaluate("()=>LOG") == ['ins_tap_pic|en', 'play'] and page.evaluate("()=>!!insNow")
+    page.evaluate("()=>quitSession()"); assert page.evaluate("()=>insNow") is None
 
 
 def test_reading_check_plays_only_on_the_part_screens(page):
