@@ -102,7 +102,7 @@ def test_update_on_a_nearly_full_device_keeps_the_old_media(browser, tmp_path):
         c, pg = open_page(browser, s.url)
         pg.wait_for_function(READY, timeout=90000)
         assert pg.evaluate("()=>[OFF.voices, OFF.pics[0]===OFF.pics[1]]") == [[len(IDS), len(IDS)], True]
-        assert pg.evaluate("()=>{go('helper');return $('offst').textContent}").startswith('Ready offline: page ✓ · pictures ')
+        assert pg.evaluate("()=>{go('helper',{more:1});return $('offst').textContent}").startswith('Ready offline: page ✓ · pictures ')   # under “More ⋯” (#312)
         pg.evaluate("()=>go('who')")
         old = pg.evaluate("async()=>(await caches.keys()).filter(k=>/^np-audio-/.test(k))"); assert len(old) == 1
         olds = pg.evaluate("async(n)=>(await (await caches.open(n)).keys()).map(r=>r.url)", old[0])
@@ -118,7 +118,7 @@ def test_update_on_a_nearly_full_device_keeps_the_old_media(browser, tmp_path):
         s.got.clear(); pg.reload()
         pg.wait_for_function("()=>OFF.full", timeout=60000)
         assert pg.evaluate(SIGN).startswith('⚠ ') and not pg.evaluate(READY)
-        assert '⚠ Storage full: make space on this device' in pg.evaluate("()=>{go('helper');return $('offst').textContent}")
+        assert '⚠ Storage full: make space on this device' in pg.evaluate("()=>{go('helper');return $('offwarn').textContent}")   # on the main part (#312)
         pg.evaluate("()=>go('who')")
         keys = pg.evaluate("async()=>(await caches.keys()).filter(k=>/^np-audio-/.test(k))")
         assert old[0] in keys and len(keys) == 2                                        # the old media cache is still there

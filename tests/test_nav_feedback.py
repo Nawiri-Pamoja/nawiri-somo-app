@@ -62,7 +62,8 @@ def test_contribution_menu_in_a_lesson_and_the_outbox(page):
 
 def test_feedback_from_the_helper_area(page):
     start(page); page.evaluate("()=>{helper=true;go('helper')}")
-    t = page.inner_text('#app'); assert 'Feedback and ideas' in t and 'somo@nawiri-pamoja.org' in t
+    assert 'Feedback and ideas' in page.inner_text('#app')
+    page.click('#app .hmore'); assert 'somo@nawiri-pamoja.org' in page.inner_text('#app')      # the e-mail line is under “More ⋯” (#312)
     page.click('text=💬 Write to Nawiri Pamoja'); page.fill('#kmt', 'Can we have more stories?'); page.click('#modal >> text=✓ Save'); page.wait_for_timeout(200)
     assert page.evaluate("()=>[S.notes.at(-1).lang, S.notes.at(-1).ctx, !!$('modal'), view]") == ['admin', 'helper area', False, 'helper']
     assert page.errors == [], page.errors

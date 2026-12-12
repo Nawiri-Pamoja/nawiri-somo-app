@@ -261,3 +261,4 @@ h2.sec{margin-top:26px;border-bottom:3px solid var(--line);padding-bottom:4px}
 .exb .opts{gap:10px}.exb .opts.pics .opt{padding:4px 8px}.exb .opt:not(.tfb){min-height:56px}.exb .opts:not(.pics) .opt{padding:8px 12px}.exb .under{font-size:22px;margin:0}
 .exb .fbz{gap:8px}.exb .fb{font-size:19px;padding:6px 10px}.exb .fbz .go{margin-top:0}
 }
+.hmore .gbadge{position:static;display:inline-block;margin-left:8px;vertical-align:middle}.offwarn:empty{display:none}   /* Helpers page (#312): the dot on “More ⋯”, the storage warning only when full */

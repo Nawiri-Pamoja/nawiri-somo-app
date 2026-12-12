@@ -5,7 +5,7 @@ from conftest import copy_repo, build, open_page
 
 def device(browser, url, name, fixes, tag, tmp):
     c, pg = open_page(browser, url)
-    pg.evaluate("([n])=>{helper=true;S.helper.name=n;S.helper.ok=true;go('helper')}", [name])
+    pg.evaluate("([n])=>{helper=true;S.helper.name=n;S.helper.ok=true;go('helper',{more:1})}", [name])   # “📥 Import” is under “More ⋯” (#312)
     for id_, v in fixes:
         if v is None: pg.evaluate("(id)=>confirmIt(id)", id_)
         else: pg.evaluate("([id,v])=>{openEdit(id);$('eluo').value=v;$('enote').value='note from '+S.helper.name;saveEdit()}", [id_, v])
