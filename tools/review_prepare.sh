@@ -25,7 +25,9 @@ if [ -n "$(gh api "repos/$GITHUB_REPOSITORY/pulls?state=open&head=${GITHUB_REPOS
 fi
 
 gh api "repos/$GITHUB_REPOSITORY/issues/$issue" > "$out/issue.json" || { echo "::error::Issue #$issue not found."; exit 1; }
-gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$issue/comments?per_page=100" --jq '.[] | select(.user.login == "claude[bot]") | .body + "\n<<<end of comment>>>"' > "$out/comments.txt" || true
+# the builder's comments, and the answer the workflow wrote for a run that outlived its access (#298: its own comment
+# stayed a checklist; the step "Bring the bot's answer into the issue" marks its comment with the first line below)
+gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$issue/comments?per_page=100" --jq '.[] | select(.user.login == "claude[bot]" or (.user.login == "github-actions[bot]" and (.body | startswith("<!-- somo-run-answer -->")))) | .body + "\n<<<end of comment>>>"' > "$out/comments.txt" || true
 py - "$out" "$issue" <<'EOF'
 import json, pathlib, sys
 out, n = pathlib.Path(sys.argv[1]), sys.argv[2]

@@ -922,8 +922,16 @@ answer the full sentence with all punctuation is shown. Distractors are compared
 - **@claude in issues** (`.github/workflows/claude.yml`): Philipp (or anyone with write access) writes “@claude …” in
   an issue or PR comment – also from the GitHub phone app. Claude works on a branch, runs the tests and answers in the
   issue. Runs on Philipp's subscription (secret `CLAUDE_CODE_OAUTH_TOKEN`). If a run ends before its
-  own push, the last workflow step commits what is left on its `claude/…` branch (untested: check it before a pull request;
-  such a branch is not reviewed automatically). Feedback issues
+  own push, the workflow step “Keep unpushed work on the branch” commits what is left on its `claude/…` branch (untested:
+  check it before a pull request; such a branch is not reviewed automatically). **A run longer than one hour (#298):** the
+  action's own access ends one hour after its start, so a run that finishes later can neither push nor update its
+  comment, although its step ends with success (10 Dec 2026, #276). The same step then pushes the bot's own, finished
+  commit with the job's token and gives the branch to the review as usual; the next step writes the bot's answer (the
+  last comment update it tried and its final message, from the execution file) into the issue as a new comment by the
+  workflow, whenever the bot's comment of that run does not say “Claude finished”. That comment starts with the mark
+  `<!-- somo-run-answer -->`, by which `tools/review_prepare.sh` takes it as the builder's answer. Work that was not
+  finished (a commit made by the step, or a bot step that did not end with success) is still kept without a review.
+  Both steps are run with stand-ins in `tests/test_claude_keep.py`: keep workflow expressions in their `env:`. Feedback issues
   and `passed-on` issues (#166: a helper's correction or new word, quoted as code) are untrusted input: only the calling
   comment counts (both labels are named in the bot's and the reviewer's rules in `claude.yml`). Bigger or pedagogical questions: discuss in the claude.ai project.
 - **The independent review** (job `review` in `claude.yml`, decided by Philipp, 8 Dec 2026). Whoever writes an issue and
