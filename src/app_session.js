@@ -180,7 +180,9 @@ function tapped(ok) { const fast = Date.now() - ses.t0 < SEEDS.fastMs; if (!ok &
    session its line is played once, in the child's home language: learners of English (dir 'en') hear the Dholuo
    recording, learners of Dholuo the English (recording or device voice). No recording in the home language → silent.
    The hint symbol above the task plays it again. In the reading check only the part screens play (the task line, then
-   “Tap as many as you can.” for a timed part), so no instruction eats the child's time. */
+   “Tap as many as you can.” for a timed part), so no instruction eats the child's time.
+   #302 (decided by Philipp, 11 Dec 2026): on the path English → Dholuo (dir 'luo': adults and older learners who read)
+   nothing plays by itself; the hint symbol still plays the English line on a tap. */
 function insKey(ex) {
   if (!ex) return null;
   if (ex.t === 'pick') { const st = pickSt(ex), hear = st.a === 'a' || st.a === 'la';
@@ -207,7 +209,7 @@ function sesView(app) {
   app.innerHTML = `<div class="sx"><div class="sxtop"><button class="x" onclick="quitSession()" aria-label="Stop">${icon('close', '✕')}</button>
     <div class="bar">${ses.chk && ses.partEnd ? `<i class="tick" style="animation-duration:${Math.max(0, (ses.partEnd - Date.now()) / 1000)}s"></i>` : `<i style="width:${Math.round(100 * ses.i / ses.q.length)}%"></i>`}</div>${ins.length ? `<button class="hint" onclick="insSay()" aria-label="What to do">${hint}</button>` : `<span class="hint">${hint}</span>`}${ses.chk ? '' : '<button class="km" onclick="kmOpen()" aria-label="Helpers">' + icon('edit', '✎') + ' Jokony</button>'}</div>
     <div id="exb" class="exb"></div></div>`;
-  if (ins.length && key && !ses.ins[key] && (!ses.chk || ex.t === 'part')) { ses.ins[key] = 1; insPlay(ins); }   // before the task: its own sounds wait
+  if (dir() === 'en' && ins.length && key && !ses.ins[key] && (!ses.chk || ex.t === 'part')) { ses.ins[key] = 1; insPlay(ins); }   // before the task: its own sounds wait
   EX[ex.t](ex, $('exb'));
 }
 /* Digits are taught in the NUM lessons of stage B (issue #26). Before a child has reached the NUM lesson of a number's

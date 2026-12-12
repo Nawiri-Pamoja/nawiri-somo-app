@@ -327,9 +327,12 @@ MD/                  Philipp's private notes, git-ignored
   `insKey(ex)` (app_session.js) says which line goes with a task (pick by its resolved mode: hear → picture `tap_pic`,
   read → picture `read_pic`, picture → word `pic_word`, hear → word `tap_word`, word ↔ word `same`; `ch` by kind; write:
   trace or free). The first time a key appears in a session (`ses.ins`), `sesView()` plays it once in the child's home
-  language before the task: learners of English (`dir 'en'`) only the **Dholuo recording** (never the device voice),
-  learners of Dholuo the English recording or device voice. Nothing playable → silent, and the hint symbol stays a plain
-  symbol; otherwise the hint symbol is a button that plays it again (`insSay()`). The reading check plays only on its part
+  language before the task: learners of English (`dir 'en'`) only the **Dholuo recording** (never the device voice).
+  **On the path English → Dholuo (`dir 'luo'`) nothing plays by itself** (#302, decided by Philipp, 11 Dec 2026: that path
+  is for adults and older learners who read; “Look and listen.” did not fit them and often did not describe the task):
+  they hear the English line (recording or device voice) only on a tap on the hint symbol, and a task's own sound starts
+  at once. Nothing playable → silent, and the hint symbol stays a plain
+  symbol; otherwise the hint symbol is a button that plays it (again) (`insSay()`). The reading check plays only on its part
   screens (the line of the part's tasks, then `check` “Tap as many as you can.” for timed parts), so no timed task is
   slowed down. Start screens: a 🔊 on the animal step and the name step plays the Dholuo recording, then the English
   (`insStart()`). Since #22 (decided by Philipp, 7 Dec 2026) the three profile steps also play their line **once by
@@ -346,7 +349,8 @@ MD/                  Philipp's private notes, git-ignored
   **The result screen speaks** (#29, approved by Philipp, 7 Dec 2026, from #143 A1b): `VIEWS.res` plays one line once
   (`ses.res.said`, not on a re-render) with `insPlay()`/`insHome()`: `ins_try_again` (“Try once more – you are getting it!”)
   when the lesson is not passed yet (`again`), `ins_book_done` for the first passed booklet (#162), otherwise `ins_well_done`
-  (“Well done!”); never two. The text on the screen is unchanged; the reading check result (`VIEWS.chkres`) stays silent (#110).
+  (“Well done!”); never two. On the path English → Dholuo (`dir 'luo'`) it speaks no line by itself (#302). The text on
+  the screen is unchanged; the reading check result (`VIEWS.chkres`) stays silent (#110).
 - **Storage.** `localStorage['np2']`: profiles, settings, local edits, added words, helper name/consent, device id,
   last send and last file (`S.lastSend`, `S.lastFile`, see below), super-helper key (`S.sup`), review answers (`S.rev`). IndexedDB `np_audio` / store `a`: recordings
   keyed `id|lang`. Nothing leaves the device except an explicit send or export by a helper. No accounts, no analytics,
@@ -898,7 +902,7 @@ MD/                  Philipp's private notes, git-ignored
 | 🌱 seeds | effort, not accuracy (#63, decided in #39): every finished lesson (also 🔁 review) 10, +5 the first time a lesson is finished; independent of right answers. Memory game +5, two-player win +5. The reading check pays nothing. All numbers in `SEEDS` (app_core.js). Plant (`PLANT`): the first sprout early, after about 9 lessons (`SEEDS.sprout` = 135), then one stage every `SEEDS.stage` = 600 🌱 (about 40 lessons; tuned for the 256 lessons the path had before #34, now 335 – re-tuned later, #39): 135 🌱, 735 🌿, 1335 🪴, 1935 🌳, 2535 🌳🍊, 3135 forest – temporary until the garden replaces it. “Pamoja” on the first screen adds up all children on the device (cooperation, not ranking). |
 | 💧 | “you kept going”: +1 🌱 per item answered wrong and then right on its re-ask in the same lesson, shown small on the result screen (tap = bubble). No bonus when more than half of the lesson's answers were wrong taps on a choice less than 1 s after it appeared (guessing); never a penalty. |
 | ☀️ ●●● | today's goal: 3 lessons, in the header (tap = bubble). When the third is done, the result screen shows a rising ☀️ 🎉 3/3 (▶ still goes on). Nothing else counts across days: no streaks (removed in #63, so a missed day never costs anything). |
-| 📖 🎉 (result screen) | the first little book (#162): when a booklet (`BK`) is passed for the first time and no other booklet was passed before (`finishSession()` → `ses.res.firstBook`, learners of English only), a big rising 📖 🎉 above the stars, and `ins_book_done` (“You read your first little book!”) plays once in the home language (Dholuo recording only, none → silent; a tap stops it) instead of “Well done!”. Every other result speaks `ins_well_done` or, not passed yet, `ins_try_again` the same way (#29). |
+| 📖 🎉 (result screen) | the first little book (#162): when a booklet (`BK`) is passed for the first time and no other booklet was passed before (`finishSession()` → `ses.res.firstBook`, learners of English only), a big rising 📖 🎉 above the stars, and `ins_book_done` (“You read your first little book!”) plays once in the home language (Dholuo recording only, none → silent; a tap stops it) instead of “Well done!”. Every other result speaks `ins_well_done` or, not passed yet, `ins_try_again` the same way (#29; on the path English → Dholuo nothing, #302). |
 | ▶ / 🛤️ (result screen) | ▶ starts the next unlocked lesson (B/B2: only once passed, otherwise ↻ pulses). The white pill “🛤️ Yo / Path” below, with the same word as the bottom bar, goes back to the path. Not passed yet (B/B2, #163): only the big pulsing ↻ and the pill under it – no ✕ (a big ✕ under the stars reads as “wrong”). ▶ (not passed: ↻) is on the screen without scrolling at 360×616 and 320×568 (#163): ↻ and ▶ side by side from 320 px (`.rbtn`), 📖 🎉 and ☀️ 🎉 3/3 share one row above the stars when both show (`.res.two`), “+N 🌱” and “💧 +N 🌱” share a line, and so do the smaller plant and the seed count; the pill may be below the edge. |
 | 🔁 N | words and letters due for review today that this child can solve (#20: before stage C only pictures, sound and the Dholuo it can read); tap = review session (max 12, up to 4 letters). |
 | ⭐ | stars, 1–3 per lesson (best result counts). |

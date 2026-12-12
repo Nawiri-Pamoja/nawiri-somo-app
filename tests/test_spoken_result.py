@@ -1,8 +1,8 @@
 """Issue #29 (A1b in #143, finding 5): the result screen speaks. It plays one line once, in the home language, with
 `insPlay()`/`insHome()` like every instruction (#135): `ins_try_again` when the lesson is not passed yet, otherwise
 `ins_well_done`; the first passed booklet plays `ins_book_done` instead (#162), never two lines. Learners of English hear
-only the Dholuo recording (none → silent), learners of Dholuo the English line. A tap stops it; a re-render plays nothing.
-The text on the screen stays as it is."""
+only the Dholuo recording (none → silent); learners of Dholuo hear nothing (#302). A tap stops it; a re-render plays
+nothing. The text on the screen stays as it is."""
 from test_instructions import SPY, REC, KID, keys_from_data
 from test_first_book import FINISH
 
@@ -68,16 +68,18 @@ def test_without_recordings_nothing_plays(page):
         assert page.evaluate("()=>insNow") is None
 
 
-def test_learner_of_dholuo_hears_the_english_line(page):
+def test_learner_of_dholuo_hears_nothing(page):
+    """#302 (decided by Philipp, 11 Dec 2026): the path English → Dholuo speaks no line by itself, with the device voice
+    or with English recordings (before: “Well done!” once, #29)."""
     page.evaluate(KID, 'luo'); page.evaluate(SPY)
+    for k in ['ins_well_done|en', 'ins_try_again|en']: page.evaluate(REC, k)
     les = page.evaluate("()=>PATH.find(x=>x.stage==='C').id")
-    page.evaluate(FINISH, [les, 10]); page.wait_for_timeout(200)
-    log = page.evaluate("()=>LOG")
-    assert log.count('tts:Well done!') == 1 and not any('|luo' in x for x in log), log
-    page.evaluate(REC, 'ins_well_done|en'); page.evaluate("()=>{LOG.length=0}")    # a recording wins over the device voice
-    page.evaluate(FINISH, [les, 10]); page.wait_for_timeout(200)
-    log = page.evaluate("()=>LOG")
-    assert log[:2] == ['ins_well_done|en', 'play'] and not any(x.startswith('tts:') for x in log), log
+    for right in (10, 5):
+        page.evaluate("()=>{LOG.length=0}")
+        page.evaluate(FINISH, [les, right]); page.wait_for_timeout(200)
+        log = page.evaluate("()=>LOG")
+        assert page.evaluate("()=>view") == 'res' and 'play' not in log and not any(x.startswith(('ins_', 'tts:')) for x in log), log
+        assert page.evaluate("()=>insNow") is None
 
 
 def test_reading_check_result_stays_silent(page):
