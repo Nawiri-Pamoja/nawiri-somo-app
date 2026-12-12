@@ -316,6 +316,14 @@ MD/                  Philipp's private notes, git-ignored
   newest answer wins); then children get no 🎙️ and no toast on `say` (as without a microphone, no 🗣️ counted), and the
   recorder and the word sheet show a calm card with the way to allow it and “↻ Try again” (`micCard()`) instead of “● Record”.
   `NotFoundError` / `NotReadableError` get their own toast.
+  **The apostrophe of ng' in English** (#300, decided by Philipp, 11 Dec 2026): Dholuo names and words in English lines
+  keep their apostrophe (*Achieng'*, *Chieng'*), and the English device voice read it out (“Achieng apostrophe has …”).
+  `cleanEn()` (app_core.js), the text both English callers hand to `tts()` (`sayEn()`, the English of `insPlay()`), leaves
+  out an apostrophe (' or ’) that does not stand between two letters (end or start of a word, alone, quotation marks
+  around a word) and one that follows ng, also between letters (*ng'a*, *Ng'wonna*); every other one stays, so *What's*,
+  *don't*, *I'm* sound as before (*king's* becomes *kings*: the same sound). Only the string given to the voice: what is
+  shown, stored, sent, searched or compared keeps its apostrophe (#226, #231), recordings play as before, and the Swahili
+  voice for Dholuo (`tts(…, 'sw')`) gets the text unchanged (Swahili writes ng' itself; real-device list).
   English device voice counts only if `speechSynthesis.getVoices()` really has an `en*` voice (`hasEnVoice()`, `V.en`).
   Stage A (listening) never falls back to text: `listenSession` skips items without a voice (`canT`), the session is empty
   if fewer than 2 remain. The helper area shows the voice status and how many stage-A words have recordings (`voiceInfo()`).

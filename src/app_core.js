@@ -197,7 +197,10 @@ function tts(text, lang) {
     let done = false; const fin = () => { if (!done) { done = true; res(true); } }; u.onend = fin; u.onerror = fin; setTimeout(fin, 1800 + text.length * 130); sndAt = Date.now(); speechSynthesis.speak(u);
   } catch (e) { res(false); } });
 }
-const cleanEn = s => s.replace(/\(([^)]*)\)/g, ', $1').replace(/\s*\/\s*/g, ', ').replace(/…/g, '');
+/* the text for the English device voice only (never shown or stored). #300: an apostrophe that does not stand between two
+   letters (Achieng', 'home') or follows ng (ng'a, Ng'wonna) is left out, or the voice says "apostrophe"; What's, don't stay */
+const cleanEn = s => s.replace(/\(([^)]*)\)/g, ', $1').replace(/\s*\/\s*/g, ', ').replace(/…/g, '')
+  .replace(/(?<!\p{L})['’]|['’](?!\p{L})|(?<=ng)['’]/giu, '');
 /* recordings: IndexedDB on the device + files shipped in audio/ */
 const haveLocal = new Set(); let hosted = {luo: {}, en: {}}, curAudio = null, sndAt = 0;   // sndAt: when the last sound began (a recording after its file was there, or the device voice), for afterSound() (#248)
 const EXT_MIME = {webm: 'audio/webm', m4a: 'audio/mp4', ogg: 'audio/ogg', mp3: 'audio/mpeg', wav: 'audio/wav'};
