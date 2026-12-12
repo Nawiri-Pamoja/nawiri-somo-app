@@ -9,6 +9,9 @@ python tests/groups.py 2           # one part alone, as its GitHub job runs it (
 python tests/groups.py 2 -- -x     # … with more pytest options
 ```
 
+An `@claude` run does not run the whole suite: it runs its new or changed test files and the files of the neighbourhood
+(`CLAUDE.md`, #310); the whole suite then runs on its branch as the check `test`.
+
 On GitHub the suite runs in **four parallel jobs** (`.github/workflows/suite.yml`, called by `tests.yml`, `deploy.yml` and `inbox.yml`), one per part of `tests/groups.py`, and a last job `test` that is green only when every part is green. A file named in no part runs in the last part, so a new test file is never left out; when that part grows longer than the others, move files into a named part (seconds per file: `pytest --durations=0`, summed per file). Every part runs with `NP_NO_POLISH=1` from the start, as the whole run does from its second file on: `tools/merge_contributions.py` reads it once, when it is imported, and without it `test_review.py` fails after `test_recorder_main.py` (which imports that module through `test_recording_week.py`).
 
 | File | What it checks |
