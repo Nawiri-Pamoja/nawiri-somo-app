@@ -72,7 +72,7 @@ tests/               pytest + Playwright, ~24 minutes on one machine, ~9 on GitH
                      it · job deploy: publish when both are green, retries once) · tests.yml (job parts, then the check
                      `test`: green only when every part is; not for `inbox/` pull requests, #209) · inbox.yml (job check:
                      validate, build · job parts, beside it · job merge, when both are green: merge each send, start the
-                     deploy, issues) · claude.yml (`@claude` runs and their review; the bot runs `pytest -q tests` on one machine)
+                     deploy, issues) · claude.yml (`@claude` runs and their review; the bot runs its new and neighbouring tests, the review starts the whole suite, #310)
 .github/actions/     ffmpeg-cache (used by suite.yml, deploy.yml and inbox.yml before their install step; see tools/ci_*.sh above)
 index.html, audio/*, audio/manifest.json, pics/manifest.json, review/queue.json, review/audio/, .cache/   generated, git-ignored
 MD/                  Philipp's private notes, git-ignored
@@ -941,7 +941,17 @@ never compete. The end mark of the target sentence is shown fixed at the end of 
 answer the full sentence with all punctuation is shown. Distractors are compared case-insensitively.
 
 ## 6. How to work here
-- `pip install fonttools`, `python3 build.py`, open `index.html`. Run `python -m pytest -q tests` before every push.
+- `pip install fonttools`, `python3 build.py`, open `index.html`. The whole suite is `python -m pytest -q tests`.
+- **Which tests before a push (#310, 12 Dec 2026).** An `@claude` run runs the test files it added or changed and the
+  test files of the neighbourhood (every file in `tests/` that names a function, view, CSS class, element id or data file
+  the change touches; `tests/test_lessons.py` when content changed), not the whole suite, and names them in its answer.
+  Why: the whole suite ran three times per change (in the run, about 24 minutes on one machine; as the check `test` on the
+  branch, started by the review job, about 9 minutes in four parts; in the coordination's joint test of all open pull
+  requests), and the bot's own run pushed small changes past one hour (#303, #300, #302: 41, 69 and 73 minutes). The
+  other two stay, and `ready-to-merge` is set only when both are green. The price: a break outside the neighbourhood
+  shows only as a red check `test` at the pull request; the coordination fixes it in the bot's branch or asks for a
+  second run, and notes the case in #38. Anyone working without the review job (a person, the coordination) runs the
+  whole suite or waits for the check `test` at the pull request before asking for a merge.
 - Every change that adds content must keep `tests/test_lessons.py` green (it plays every lesson).
 - Never edit `src/data_community.js`, `index.html` or `audio/` by hand – they are generated.
 - Keep `README.md` (public, English), `HELPERS.md` (for helpers in the village) and this file up to date.
