@@ -323,7 +323,9 @@ MD/                  Philipp's private notes, git-ignored
   around a word) and one that follows ng, also between letters (*ng'a*, *Ng'wonna*); every other one stays, so *What's*,
   *don't*, *I'm* sound as before (*king's* becomes *kings*: the same sound). Only the string given to the voice: what is
   shown, stored, sent, searched or compared keeps its apostrophe (#226, #231), recordings play as before, and the Swahili
-  voice for Dholuo (`tts(…, 'sw')`) gets the text unchanged (Swahili writes ng' itself; real-device list).
+  voice for Dholuo (`tts(…, 'sw')`) gets the text unchanged (Swahili writes ng' itself; real-device list). An opening
+  quotation mark ‘ goes the same way. The rule is a function inside `replace()`, on purpose not a look-behind (see
+  section 7).
   English device voice counts only if `speechSynthesis.getVoices()` really has an `en*` voice (`hasEnVoice()`, `V.en`).
   Stage A (listening) never falls back to text: `listenSession` skips items without a voice (`canT`), the session is empty
   if fewer than 2 remain. The helper area shows the voice status and how many stage-A words have recordings (`voiceInfo()`).
@@ -977,6 +979,10 @@ answer the full sentence with all punctuation is shown. Distractors are compared
 - No Dholuo content is checked by native speakers yet (93 entries explicitly unsure; all may contain mistakes).
 - Syllable/word recordings do not exist yet; the Swahili TTS stand-in is rough.
 - Tested in desktop/emulated mobile Chrome with simulated touch; not yet on real low-end devices with children.
+- **No look-behind in regular expressions** (`(?<=…)`, `(?<!…)`; from the review of #300): the app is one script, and a
+  browser that cannot read one pattern (Safari before 16.4, so every iPhone or iPad that stops at iOS 15; Chrome before
+  62) shows a blank page, also to a helper with unsent work on it. `tests/test_tts_apostrophe.py` reads `src/` for it.
+  The same care as with `?.` and `??`, which the code does not use.
 - Needs Chrome 88 (`aspect-ratio` 88, `inset` 87, `Intl.Segmenter` 87, flex `gap` 84, `clamp()`/`min()` 79); the CSS has
   fallbacks for sheets and big letters down to about Chrome 66 (#155): every `font-size:clamp(…)` has a plain px size
   before it (the value at 400 px width), every `width:min(…)` a plain width with a `max-width` (▶ was 26 px wide

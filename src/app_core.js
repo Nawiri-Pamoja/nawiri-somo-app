@@ -198,9 +198,12 @@ function tts(text, lang) {
   } catch (e) { res(false); } });
 }
 /* the text for the English device voice only (never shown or stored). #300: an apostrophe that does not stand between two
-   letters (Achieng', 'home') or follows ng (ng'a, Ng'wonna) is left out, or the voice says "apostrophe"; What's, don't stay */
+   letters (Achieng', 'home', ‘home’) or follows ng (ng'a, Ng'wonna) is left out, or the voice says "apostrophe"; What's,
+   don't stay. Written with a function, not a look-behind: a browser that cannot read one (Safari before 16.4) would not
+   start the app at all (one script), and tests/test_tts_apostrophe.py keeps look-behinds out of src/. */
+const EN_LET = /\p{L}/u;
 const cleanEn = s => s.replace(/\(([^)]*)\)/g, ', $1').replace(/\s*\/\s*/g, ', ').replace(/…/g, '')
-  .replace(/(?<!\p{L})['’]|['’](?!\p{L})|(?<=ng)['’]/giu, '');
+  .replace(/['’‘]/g, (m, i, t) => EN_LET.test(t.charAt(i - 1)) && EN_LET.test(t.charAt(i + 1)) && !/ng$/i.test(t.slice(0, i)) ? m : '');
 /* recordings: IndexedDB on the device + files shipped in audio/ */
 const haveLocal = new Set(); let hosted = {luo: {}, en: {}}, curAudio = null, sndAt = 0;   // sndAt: when the last sound began (a recording after its file was there, or the device voice), for afterSound() (#248)
 const EXT_MIME = {webm: 'audio/webm', m4a: 'audio/mp4', ogg: 'audio/ogg', mp3: 'audio/mpeg', wav: 'audio/wav'};

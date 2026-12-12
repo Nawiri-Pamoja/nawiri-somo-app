@@ -29,6 +29,7 @@ def test_which_apostrophes_go_and_which_stay(page):
         "What's this?": "What's this?", "the elephant's ear": "the elephant's ear",      # English short forms stay
         "don't": "don't", "I'm": "I'm", "I don’t know him": "I don’t know him",
         "'home'": 'home', "’home’ and 'it's'": "home and it's", "' alone": ' alone',  # not between two letters
+        "‘home’": 'home', "o'clock": "o'clock", "José's": "José's",                      # an opening mark goes too; letters with accents count
         "the girls' book": 'the girls book', "Achieng'.": 'Achieng.',
     }
     got = page.evaluate("(xs)=>xs.map(cleanEn)", list(cases))
@@ -55,3 +56,14 @@ def test_no_english_text_of_the_course_keeps_an_apostrophe_the_voice_would_read(
     assert 'bk_b27_0' in [t[0] for t in texts]                                            # the data is read
     bad = [(i, en, c) for i, en, c in texts if NOT_BETWEEN.search(c) or re.search(r"ng['’]", c, re.I)]
     assert bad == [], bad[:10]
+
+
+def test_no_pattern_in_the_app_needs_a_look_behind():
+    """From the review of #300: the first version used (?<!…) and (?<=…). A browser that cannot read a look-behind (Safari
+    before 16.4) refuses the whole script, and the app is one script: a blank page instead of a voice that says
+    "apostrophe". Keep them out of the sources (HANDOVER section 7)."""
+    import pathlib
+    src = pathlib.Path(__file__).resolve().parents[1] / 'src'
+    found = [f'{f.name}:{n}' for f in sorted(src.glob('*.js')) for n, line in enumerate(f.read_text(encoding='utf-8').split('\n'), 1)
+             if '(?<=' in line or '(?<!' in line]
+    assert found == [], found
