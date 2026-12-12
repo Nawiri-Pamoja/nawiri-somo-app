@@ -403,3 +403,92 @@ def test_row_and_node_fit_together_no_pause(browser, app_url):
         assert page.evaluate(INVIEW, '#nownode') and page.evaluate(INVIEW, '.lrow')
     finally:
         c.close()
+
+
+# #303: ✕ of the letters sheet lies over the bottom bar; the first tap closes the sheet at once, a quick second tap at the
+# same place opened the word list. For 0.8 s after the sheet closed (LIT_WAIT, as CH_WAIT) the bar takes no tap.
+NINE = "()=>{const p=P();PATH.filter(u=>u.stage==='A').forEach(u=>p.stars[u.id]=3);PATH.filter(u=>u.stage==='B').slice(0,9).forEach(u=>p.stars[u.id]=3);save()}"
+MID = "s=>{const r=document.querySelector(s).getBoundingClientRect(); return [r.left+r.width/2, r.top+r.height/2]}"
+WORDS = "#nav button[onclick*=\"'dict'\"]"
+CLICKS = "()=>{window.CLK=[]; addEventListener('click', e=>CLK.push(performance.now()), true)}"     # when each tap's click arrived
+
+
+def open_sheet(page):
+    make(page); page.evaluate(NINE)
+    page.evaluate("go('home')"); page.wait_for_timeout(300)
+    tap(page, '.lrow'); page.wait_for_selector('#modal .lbig'); page.wait_for_timeout(300)
+    page.evaluate(CLICKS)
+
+
+@pytest.mark.parametrize('w,h', [(360, 560), (800, 1280)])
+def test_a_quick_second_tap_on_the_sheets_close_button_does_not_open_the_word_list(browser, app_url, w, h):
+    c, page = open_page(browser, app_url, viewport={'width': w, 'height': h}, has_touch=True)
+    try:
+        open_sheet(page)
+        x, y = page.evaluate(MID, '#modal .sendb button')
+        page.touchscreen.tap(x, y)
+        page.wait_for_function("!document.getElementById('modal')", timeout=3000)
+        # what now lies at the place of ✕ is the tab "Words" (otherwise this test would not test the case of #303)
+        assert page.evaluate("([x,y,s])=>document.elementFromPoint(x,y).closest(s)===document.querySelector(s)", [x, y, WORDS])
+        page.wait_for_timeout(300 - 10)
+        page.touchscreen.tap(x, y)
+        page.wait_for_function("CLK.length===2", timeout=3000)
+        t = page.evaluate("CLK[1]-CLK[0]")
+        assert 250 < t < 800, t                                                           # the second tap came inside the 0.8 s
+        settle(page); page.wait_for_timeout(200); settle(page)
+        assert page.evaluate("view") == 'home' and page.locator('#modal').count() == 0
+        assert page.evaluate(INVIEW, '#nownode')                                          # #283: the next lesson in view
+        assert page.errors == []
+    finally:
+        c.close()
+
+
+@pytest.mark.parametrize('w,h', [(360, 560), (800, 1280)])
+def test_a_tap_on_words_a_moment_after_the_sheet_closed_opens_the_word_list(browser, app_url, w, h):
+    c, page = open_page(browser, app_url, viewport={'width': w, 'height': h}, has_touch=True)
+    try:
+        open_sheet(page)
+        tap(page, '#modal .sendb button')
+        page.wait_for_function("!document.getElementById('modal')", timeout=3000)
+        page.wait_for_timeout(1200)
+        tap(page, WORDS)
+        page.wait_for_function("view==='dict'", timeout=1000)
+        assert page.evaluate("CLK[1]-CLK[0]") >= 1000 and page.errors == []
+    finally:
+        c.close()
+
+
+@pytest.mark.parametrize('w,h', [(360, 560), (800, 1280)])
+def test_without_the_letters_sheet_the_bottom_bar_takes_a_tap_at_once(browser, app_url, w, h):
+    c, page = open_page(browser, app_url, viewport={'width': w, 'height': h}, has_touch=True)
+    try:
+        make(page); page.evaluate(NINE)
+        page.evaluate("go('home')"); page.wait_for_timeout(300)
+        tap(page, WORDS); page.wait_for_timeout(50)
+        assert page.evaluate("view") == 'dict'
+        # another sheet (not the letters sheet) closed just before: the bar takes the next tap at once too
+        page.evaluate("go('home')"); page.wait_for_timeout(300)
+        page.evaluate("sheet('<p>x</p>', [['OK', 'closeModal()']])")
+        tap(page, '#modal .sendb button'); page.wait_for_function("!document.getElementById('modal')", timeout=3000)
+        tap(page, WORDS); page.wait_for_timeout(50)
+        assert page.evaluate("view") == 'dict' and page.errors == []
+    finally:
+        c.close()
+
+
+def test_a_device_clock_set_back_after_the_sheet_closed_does_not_leave_the_bar_dead(browser, app_url):
+    """From the review of #303: the time the sheet closed is kept as long as the page lives. A phone with a wrong clock that
+    gets the network time afterwards (here: one hour back) must not silence the four tabs until the app starts again."""
+    c, page = open_page(browser, app_url, viewport={'width': 360, 'height': 560}, has_touch=True)
+    try:
+        open_sheet(page)
+        tap(page, '#modal .sendb button')
+        page.wait_for_function("!document.getElementById('modal')", timeout=3000)
+        page.wait_for_timeout(1200)
+        assert page.evaluate("litAt > 0 && Date.now() - litAt >= 1000")
+        page.evaluate("litAt += 3600000")                    # the same as Date.now() one hour earlier from now on
+        tap(page, WORDS)
+        page.wait_for_function("view==='dict'", timeout=1000)
+        assert page.errors == []
+    finally:
+        c.close()

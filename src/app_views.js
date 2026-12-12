@@ -21,7 +21,7 @@ function render() {
   adultMenuDraw();                                                    // the ⚙ menu, if open: dot and the active page
   const tab = {list: 'games', memory: 'games'}[view] || view;          // games inside "Play" keep the bottom bar
   $('nav').innerHTML = p && ['home', 'games', 'dict', 'me'].includes(tab) ? [['home', icon('path', '🛤️'), 'Path', 'Yo'], ['games', icon('games', '🎲'), 'Play', 'Tugo'], ['dict', icon('words', '📖'), 'Words', 'Weche'], ['me', avH(p), 'Me', 'An']]
-    .map(n => `<button class="${tab === n[0] ? 'on' : ''}" onclick="go('${n[0]}')"><span>${n[1]}</span>${TT(n[2], n[3])}</button>`).join('') : '';
+    .map(n => `<button class="${tab === n[0] ? 'on' : ''}" onclick="navTap('${n[0]}')"><span>${n[1]}</span>${TT(n[2], n[3])}</button>`).join('') : '';
   $('nav').style.display = $('nav').innerHTML ? 'flex' : 'none';
   (VIEWS[view] || VIEWS.who)($('app'));
   if (SAVEFAIL && FULLW[view]) $('app').insertAdjacentHTML('afterbegin', `<p class="note fullw" role="status"><b>⚠ This phone is full: ${FULLW[view]} may not be saved. Make some space.</b></p>`);
@@ -112,6 +112,11 @@ const litCells = b => LIT_SEQ.map((l, i) => { const ok = passed(P(), PATH.find(u
   return b && ok ? `<button class="lc ok" aria-label="${esc(l)}" onclick="litSay(${i})">${H(l)}</button>` : `<span class="lc${ok ? ' ok' : ''}">${H(l)}</span>`; }).join('');
 const litRow = () => { const c = litCells(), a = 'aria-label="Letters learnt"'; return c.includes(' ok') ? `<button class="lrow tap" ${a} onclick="litSheet()">${c}</button>` : `<div class="lrow" role="img" ${a}>${c}</div>`; };
 function litSheet() { sheet(`<div class="lrow lbig">${litCells(1)}</div>`, [[icon('close', '✕'), 'closeModal()', 'alt']]); const m = $('modal'); m.classList.add('lsh'); m.onclick = e => e.target === m && closeModal(); }   // lsh: ✕ stays at the sheet's lower edge (27 letters are higher than a 320 px wide window); closeModal() → litShut()
+/* #303: ✕ lies over the bottom bar (it reaches over all four tabs; its middle is at the left edge of “Words”): the first
+   tap closes the sheet at once, a quick second tap opened the word list. For LIT_WAIT after the sheet closed (✕, a tap outside, the back key) the bar takes no tap, the
+   time the app already waits against a quick second tap (CH_WAIT, #31). Only the bar; without the sheet nothing waits. */
+const LIT_WAIT = 800; let litAt = 0;
+function navTap(v) { const d = Date.now() - litAt; if (d >= 0 && d < LIT_WAIT) return; go(v); }   // d < 0: the device's clock was set back since the sheet closed (litAt lives as long as the page): the bar must not stay dead
 function litSay(i) { const it = lsound(LIT_SEQ[i]); stopSound(); if (canLuo(it)) sayLuo(it); }
 /* #283: the sheet closed (✕, a tap outside, the back key): the next lesson back into view if it is not completely inside
    the window (under the header, above the bottom bar), as at the end of the pause. Not after a stage tile or #247 (ctx.stage).
@@ -579,7 +584,7 @@ VIEWS.check = app => {
 };
 function confirmIt(id) { S.edits[id] = {luo: luoOf(I(id)), status: 'confirmed', note: (S.edits[id] || {}).note || '', at: stamp(), by: helperBy()}; save(); if (SAVEFAIL) savedToast(); if (view === 'check') ctx.i++; render(); }   // #154: a confirmation that could not be stored says so
 let curEditId = null;
-function closeModal() { cancelRec(); curEditId = null; REDO = null; const m = $('modal'); if (m) { m.remove(); if (m.classList.contains('lsh')) litShut(); } }   // the letters sheet (#283)
+function closeModal() { cancelRec(); curEditId = null; REDO = null; const m = $('modal'); if (m) { m.remove(); if (m.classList.contains('lsh')) { litAt = Date.now(); litShut(); } } }   // the letters sheet (#283, #303)
 function openEdit(id, ret) {          // ret: 'km' = back to the contribution menu, 'lesson' = straight back to the lesson
   const it = I(id); if (!it) return; const lost = rec && rec.fromQueue; closeModal(); curEditId = id; const e = S.edits[id] || {};
   if (lost) toast('Recording not kept');   // ✎ on the recorder's card while a clip waits (#177): dropped as before, with a word
