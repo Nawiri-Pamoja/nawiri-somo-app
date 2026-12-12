@@ -45,13 +45,14 @@ function freeAvs(except) {
 VIEWS.who = app => {
   const sum = S.profiles.reduce((a, p) => a + (p.seeds || 0), 0), trees = Math.min(12, Math.floor(sum / 150));
   app.innerHTML = `<img class="logo-lg" src="${LOGO}" alt=""><h2 class="c">Nawiri Pamoja</h2>
-    <div class="avs">${S.profiles.map(p => `<button class="av" onclick="pickP('${p.id}')"><span>${avH(p)}</span><b class="avn">${esc(p.name || '')}</b><small>${plantOf(p.seeds || 0)[1]} ${p.seeds || 0}</small></button>`).join('')}
+    <div class="avs">${S.profiles.map(p => `<button class="av" onclick="pickP('${p.id}')"><span>${avH(p)}</span>${p.name ? `<b class="avn">${esc(p.name)}</b>` : ''}<small>${plantOf(p.seeds || 0)[1]} ${p.seeds || 0}</small></button>`).join('')}
       <button class="av new" onclick="go('newp',{step:1})"><span>+</span></button></div>
     ${S.profiles.length ? `<div class="village"><b>Pamoja</b> · ${'🌳'.repeat(trees) || '🌱'} · ${sum}</div>` : ''}
     ${offCan() ? `<p id="offs" class="offs">${offH()}</p>` : ''}`;          // adults: ⚙ in the header; ready offline (#150)
 };
 function pickP(id) { lockHelper(); S.cur = id; save(); go('home'); }
-/* a new profile: 1 the animal, 2 the name (required, #132), 3 the way in.
+/* a new profile: 1 the animal, 2 the name (optional since #313: ▶ goes on with an empty field too, so a child alone who
+   cannot write yet is not stopped; the field is not focused by itself, so the keyboard does not cover ▶), 3 the way in.
    🔊 on the animal and name steps plays the spoken instruction of the step (issue #135): the Dholuo recording, then the
    English (recording or device voice); shown only when one of them can be played.
    Each step also plays its line once by itself when it appears (#22): only the Dholuo recording (the child's language is not
@@ -73,26 +74,24 @@ function wayGo() { const w = WAY_CARDS[ctx.way || 0]; mkP(w[4], w[5]); }
 VIEWS.newp = app => {
   if (ctx.step === 1) { app.innerHTML = `<h2 class="c">${tone('👋')} ${insStartBtn('animal')}</h2><div class="avs">${freeAvs().map(c => `<button class="av" onclick="ctx.av='${c.av}';ctx.ring=${c.ring};ctx.step=2;render()"><span>${avH(c)}</span></button>`).join('')}</div>
     <button class="small-link" onclick="go('who')">‹</button>`; insAuto(1, ['animal']); return; }
-  if (ctx.step === 2 || !(ctx.name || '').trim()) { ctx.step = 2;
+  if (ctx.step !== 3) { ctx.step = 2;
     app.innerHTML = `<h2 class="c"><span style="font-size:64px">${avH(ctx)}</span> ${insStartBtn('name')}</h2>
-    <input id="pname" maxlength="16" placeholder="Nyingi / name" autocomplete="off" value="${esc(ctx.name || '')}" oninput="ctx.name=this.value;nameHint(0)" onkeydown="if(event.key==='Enter')nameNext()">
-    ${nameHintH(ctx.hint)}${nextBtn('nameNext()').replace('aria-label="Next"', 'aria-label="Continue"')}
-    <button class="small-link" onclick="ctx.step=1;ctx.hint=0;render()">‹</button>`;
-    setTimeout(() => { try { $('pname').focus(); } catch (e) {} }, 50); insAuto(2, ['name']); return; }
-  const w = ctx.way || 0;
-  // animal and name on one line, so the three cards and ▶ fit a small screen without scrolling (360×560, 320×568)
-  app.innerHTML = `<h2 class="c wayh"><span>${avH(ctx)}</span><small class="pnm">${esc(ctx.name.trim())}</small></h2>
+    <input id="pname" maxlength="16" placeholder="${NAME_PH}" autocomplete="off" value="${esc(ctx.name || '')}" oninput="ctx.name=this.value" onkeydown="if(event.key==='Enter')nameNext()">
+    ${nextBtn('nameNext()').replace('aria-label="Next"', 'aria-label="Continue"')}
+    <button class="small-link" onclick="ctx.step=1;render()">‹</button>`;
+    insAuto(2, ['name']); return; }
+  const w = ctx.way || 0, nm = (ctx.name || '').trim();
+  // animal and name on one line, so the three cards and ▶ fit a small screen without scrolling (360×560, 320×568); no name: only the animal
+  app.innerHTML = `<h2 class="c wayh"><span>${avH(ctx)}</span>${nm ? `<small class="pnm">${esc(nm)}</small>` : ''}</h2>
     <div class="starts">${WAY_CARDS.map((c, i) => `<button class="${i === w ? 'on' : ''}" aria-pressed="${i === w}" onclick="wayTap(${i})"><span>${c[1]}</span><b>${c[2]}</b><small>${c[3]}</small></button>`).join('')}</div>
     ${nextBtn('wayGo()').replace('aria-label="Next"', 'aria-label="Continue"')}
-    <button class="small-link" onclick="ctx.step=2;ctx.hint=0;render()">‹</button>`;
+    <button class="small-link" onclick="ctx.step=2;render()">‹</button>`;
   insAuto(3, [WAY_CARDS[w][0]]);   // #214: only the marked card's line (on arrival 🐣), so what is heard belongs to it
 };
-/* the name is required (#132): an empty or blank name does not go on; a friendly bubble (not red) asks for one and goes
-   away when the child types; on the profile screen ▶ also plays the Dholuo recording of ins_name (#22), else nothing.
-   Its space is kept from the start, so ▶ does not move. Also used by ✎ Rename. */
-const nameHintH = on => `<div id="namehint" class="namehint${on ? ' on' : ''}" aria-live="polite"><span class="ti">✏️</span><span class="tx">Write a name, please (a nickname is fine)</span></div>`;
-function nameHint(on) { const h = $('namehint'); if (h) h.classList.toggle('on', !!on); if (view === 'newp' && !$('modal')) ctx.hint = !!on; }   // in ctx: a later render() keeps it
-function nameNext() { if (!(ctx.name || '').trim()) { stopSound(); insPlay([[I('ins_name'), ['luo']]]); return nameHint(1); } ctx.step = 3; render(); }   // + the Dholuo line (#22), else silent
+/* the name is optional (#313, replaces the required name of #132: every animal exists only once on a device, #35, so
+   adults tell profiles apart without it). ▶ and Enter go on, also with an empty or blank field; mkP() trims it. */
+const NAME_PH = 'Nyingi / name (not needed)';
+function nameNext() { ctx.step = 3; render(); }
 /* one profile = one learning path: dir and start are set here only and never change (issue #21).
    A wrong pick → delete the profile in the helper area (🗑) and make a new one. */
 function mkP(d, start) {
@@ -339,7 +338,7 @@ function dictList() {
 /* ---------- me ---------- */
 VIEWS.me = app => {
   const p = P(), pl = plantOf(p.seeds || 0), nx = PLANT.find(x => x[0] > (p.seeds || 0)), stars = Object.values(p.stars).reduce((a, b) => a + b, 0);
-  app.innerHTML = `<div class="card"><div class="pic xl">${avH(p)}</div><div class="tt">${esc(p.name || '')}</div>
+  app.innerHTML = `<div class="card"><div class="pic xl">${avH(p)}</div>${p.name ? `<div class="tt">${esc(p.name)}</div>` : ''}
     <div class="plant">${pl[1]}</div><div class="nt">${p.seeds || 0} 🌱${nx ? ` → ${nx[1]} ${nx[0]}` : ''}</div>
     <div class="stats">${[['stars', '⭐', stars], ['known', '📚', mastered(p)], ['lessons', '✅', Object.keys(p.stars).length]]
       .map(x => `<button onclick="tip('${x[0]}')">${x[1]}<b>${x[2]}</b></button>`).join('')}</div></div>
@@ -549,21 +548,21 @@ function offStart() {
   window.addEventListener('offline', offShow);
   offFill();
 }
-function delP(id) { const p = S.profiles.find(x => x.id === id); if (!p || !confirm('Delete ' + p.av + ' ' + (p.name || '') + ' and all progress?')) return; closeModal(); S.profiles = S.profiles.filter(x => x.id !== id); if (S.cur === id) S.cur = null; save(); render(); }
+function delP(id) { const p = S.profiles.find(x => x.id === id); if (!p || !confirm('Delete ' + [p.av, p.name].filter(x => x).join(' ') + ' and all progress?')) return; closeModal(); S.profiles = S.profiles.filter(x => x.id !== id); if (S.cur === id) S.cur = null; save(); render(); }
 /* ⋯ on a learner in the adults' area: rename, change the animal, delete (with confirmation) */
 function pMenu(id) {
   const p = S.profiles.find(x => x.id === id); if (!p) return;
-  sheet(`<div class="pic lg">${avH(p)}</div><div class="tt">${esc(p.name || '')}</div>
+  sheet(`<div class="pic lg">${avH(p)}</div>${p.name ? `<div class="tt">${esc(p.name)}</div>` : ''}
     <button class="btn alt wide" onclick="pName('${id}')">✎ Rename</button><button class="btn alt wide" onclick="pAnimal('${id}')">${avH(p)} Change animal</button>
     <button class="btn warn wide" onclick="delP('${id}')">🗑 Delete</button>`, [['Close', 'closeModal()', 'alt']]);
 }
 function pName(id) {
   const p = S.profiles.find(x => x.id === id); if (!p) return;
-  sheet(`<div class="pic lg">${avH(p)}</div><input id="pren" maxlength="16" placeholder="Nyingi / name" autocomplete="off" value="${esc(p.name || '')}" oninput="nameHint(0)" onkeydown="if(event.key==='Enter')pNameSave('${id}')">${nameHintH()}`,
+  sheet(`<div class="pic lg">${avH(p)}</div><input id="pren" maxlength="16" placeholder="${NAME_PH}" autocomplete="off" value="${esc(p.name || '')}" onkeydown="if(event.key==='Enter')pNameSave('${id}')">`,
     [['✓ Save', `pNameSave('${id}')`], ['Cancel', `pMenu('${id}')`, 'alt']]);
   setTimeout(() => { try { $('pren').focus(); } catch (e) {} }, 50);
 }
-function pNameSave(id) { const p = S.profiles.find(x => x.id === id), n = ($('pren').value || '').trim().slice(0, 16); if (!p) return; if (!n) return nameHint(1); p.name = n; save(); closeModal(); render(); }   // an empty name is not saved (#132)
+function pNameSave(id) { const p = S.profiles.find(x => x.id === id), n = ($('pren').value || '').trim().slice(0, 16); if (!p) return; p.name = n; save(); closeModal(); render(); }   // an empty field = no name (#313)
 function pAnimal(id) {
   const p = S.profiles.find(x => x.id === id); if (!p) return;
   const own = {av: p.av, ring: p.ring || 0}, cs = freeAvs(p), on = c => c.av === own.av && c.ring === own.ring;

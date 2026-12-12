@@ -37,7 +37,7 @@ It runs in the browser of an Android phone or tablet, is installed once, and the
 | G · *Kompyuta* – Computer | Computer and internet words, typing, a dialogue at the internet café | 11 |
 | Treasure of words | Every remaining word and phrase | 28 |
 
-A child makes a profile in three steps: an animal, a name (needed, a nickname is fine), then one of three ways in:
+A child makes a profile in three steps: an animal, a name (not needed, a nickname is fine), then one of three ways in:
 **“Achako”** (new: start by listening, then learn to read), **“Anyalo somo”** (I can read: start with words),
 **“I speak English”** (learn Dholuo). Each step says its line out loud by itself once it is recorded in Dholuo
 (the way-in step only the line of the marked card); a tap on a card says it and marks it, ▶ chooses (🐣 Achako is marked at first). One profile is one learning path: the way in cannot be changed later.

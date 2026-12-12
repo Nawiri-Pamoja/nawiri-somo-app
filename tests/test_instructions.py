@@ -150,7 +150,7 @@ def test_start_screen_speakers_and_way_cards_speak_and_mark(page):
     page.locator('#app .avs .av').first.click(); page.wait_for_timeout(200)
     assert page.evaluate("()=>LOG") == ['tts:Choose your animal.']
     page.click('#app h2 .insb'); page.wait_for_timeout(100)
-    assert page.evaluate("()=>LOG")[-1] == 'tts:Write your name.'
+    assert page.evaluate("()=>LOG")[-1] == 'tts:Write your name if you like. Or tap the arrow.'   # #313
     page.fill('#pname', 'Kid'); page.click('#app .go'); page.wait_for_timeout(200)
     page.evaluate("()=>{LOG.length=0}")
     assert page.locator('.starts button').count() == 3 and page.locator('.starts .insb').count() == 0   # the whole card speaks
@@ -189,7 +189,8 @@ def test_go_without_a_tap_makes_an_achako_profile(page):
 def test_start_steps_play_their_dholuo_line_once_by_themselves(page):
     """#22: the animal, name and way-in steps play their line once by themselves, only the Dholuo recording (never the
     device voice: the child's language is not known yet); not again on a re-render or after ‹; a tap stops it.
-    ▶ with an empty name plays ins_name too. #214 (decided by Philipp, 8 Dec 2026; replaces “the way-in step plays the
+    #313 (replaces “▶ with an empty name stays and plays ins_name” of #132/#22): ▶ with an empty name plays nothing of
+    its own and goes on to the ways in. #214 (decided by Philipp, 8 Dec 2026; replaces “the way-in step plays the
     three cards' lines in order” of #22): the way-in step plays only the line of the marked card, on arrival 🐣."""
     page.evaluate("()=>{S.profiles=[];S.cur=null;save();go('who')}"); page.evaluate(SPY)
     for k in ['ins_animal|luo', 'ins_name|luo', 'ins_way_new|luo', 'ins_way_read|luo', 'ins_way_luo|luo']:
@@ -203,18 +204,16 @@ def test_start_steps_play_their_dholuo_line_once_by_themselves(page):
     assert page.evaluate("()=>FAKE[0].paused") is True
     assert log()[2:] == ['ins_name|luo', 'play']
     page.evaluate("()=>render()"); page.wait_for_timeout(200); assert len(log()) == 4
-    # ▶ with an empty name: stays, the bubble, and the line again
+    # ▶ with an empty name (#313): no ins_name, on to the ways in, where only the marked card's line plays: 🐣
     page.click('#app .go'); page.wait_for_timeout(200)
-    assert page.evaluate("()=>[view, ctx.step, $('namehint').classList.contains('on')]") == ['newp', 2, True]
-    assert log()[4:] == ['ins_name|luo', 'play']
-    page.fill('#pname', 'Kid'); page.click('#app .go'); page.wait_for_timeout(200)
-    assert log()[6:] == ['ins_way_new|luo', 'play']                              # only the marked card: 🐣
+    assert page.evaluate("()=>[view, ctx.step, !!document.getElementById('namehint')]") == ['newp', 3, False]
+    assert log()[4:] == ['ins_way_new|luo', 'play']
     page.evaluate("()=>FAKE[FAKE.length-1].onended()"); page.wait_for_timeout(300)
-    assert log()[6:] == ['ins_way_new|luo', 'play'] and page.evaluate("()=>insNow") is None   # nothing follows
+    assert log()[4:] == ['ins_way_new|luo', 'play'] and page.evaluate("()=>insNow") is None   # nothing follows
     page.evaluate("()=>render()"); page.wait_for_timeout(200)
     page.click('#app .small-link'); page.wait_for_timeout(200)                    # ‹ to the name step and on again
-    page.click('#app .go'); page.wait_for_timeout(200)
-    assert len(log()) == 8 and not any(x.startswith('tts:') for x in log()), log()
+    page.fill('#pname', 'Kid'); page.click('#app .go'); page.wait_for_timeout(200)
+    assert len(log()) == 6 and not any(x.startswith('tts:') for x in log()), log()
     assert page.evaluate("()=>S.profiles.length") == 0
     # a new visit of the profile screen plays again
     page.evaluate("()=>{LOG.length=0;go('who')}"); page.click('.av.new'); page.wait_for_timeout(200)
@@ -241,8 +240,7 @@ def test_start_steps_without_dholuo_recordings_are_silent(page):
     page.evaluate(REC, 'ins_animal|en')                                           # an English recording does not play by itself
     page.click('.av.new'); page.wait_for_timeout(200)
     page.locator('#app .avs .av').first.click(); page.wait_for_timeout(200)
-    page.click('#app .go'); page.wait_for_timeout(200)                            # ▶ with an empty name
-    page.fill('#pname', 'Kid'); page.click('#app .go'); page.wait_for_timeout(200)
+    page.click('#app .go'); page.wait_for_timeout(200)                            # ▶ with an empty name goes on (#313)
     assert page.locator('.starts button').count() == 3 and page.evaluate("()=>LOG") == []
     assert page.errors == [], page.errors
 

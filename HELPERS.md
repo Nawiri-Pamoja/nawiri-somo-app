@@ -10,7 +10,7 @@ Tap **⚙** at the top right – on the first screen or inside a child's profile
   **Settings** (voices, all lessons open, voice test). Opens after a small sum (it only keeps small children out),
   or with the PIN on a super-helper's device;
 - **👥 Learners**: one row per child with ☀️ (lessons today, the goal is 3) and 🔁 (words and letters to review today),
-  a big **📏 Reading check** button and a small **⋯** to rename the child (a name is needed; a nickname is fine), change the animal or delete the profile.
+  a big **📏 Reading check** button and a small **⋯** to rename the child (a name is not needed; a nickname is fine), change the animal or delete the profile.
   What the signs mean is explained below the list. Opens after the small sum (never the PIN);
 - **🌈 What things mean**: what the seeds, ☀️, stars and badges mean. Open for everyone, children too.
 
