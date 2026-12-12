@@ -96,7 +96,7 @@ MD/                  Philipp's private notes, git-ignored
   `AUDIO` cache has every URL of both manifests – until then the fetch handler finds unchanged files there. The fetch
   handler is unchanged. The sign under the profiles in the main menu (`offH()`, `#offs`; hidden from `file://`):
   “⏳ 63 %” (not controlled yet = 0 %), “⏳ 63 % · 📶” offline, “✓ 📴” (aria-label “Ready offline”), “⚠ 63 %” storage
-  full. The Helpers page: “Ready offline: page ✓ · pictures 433 / 433 · voices 3,782 / 3,782” (`offLine()`, `#offst`).
+  full. The Helpers page, under “More ⋯” (#312): “Ready offline: page ✓ · pictures 433 / 433 · voices 3,782 / 3,782” (`offLine()`, `#offst`); a full storage says “⚠ Storage full: make space …” on its main part (`offWarn()`, `#offwarn`, also with “More” closed; `offShow()` updates both).
 - **Items** (`ITEMS`): every word, phrase, sentence, syllable, letter, built sentence, booklet line has a stable `id`
   (e.g. `ani_dog`, `syl_ma`, `bk_b03_0`, `pat_this_ani_dog`). Kinds: `w` word, `p` phrase, `s` sentence, `syl` syllable,
   `abc` English letter, `sw` sight word, `lt` Dholuo letter (for review), `g` built sentence/name/question.
@@ -328,7 +328,7 @@ MD/                  Philipp's private notes, git-ignored
   section 7).
   English device voice counts only if `speechSynthesis.getVoices()` really has an `en*` voice (`hasEnVoice()`, `V.en`).
   Stage A (listening) never falls back to text: `listenSession` skips items without a voice (`canT`), the session is empty
-  if fewer than 2 remain. The helper area shows the voice status and how many stage-A words have recordings (`voiceInfo()`).
+  if fewer than 2 remain. The helper area shows the voice status and how many stage-A words have recordings (`voiceInfo()`, under “More ⋯”, #312).
   Plan: record all voices, English too, early; device voices are only a stop-gap. Tests fake an English voice (conftest).
 - **Spoken instructions** (issue #135, decided by Philipp: build now, record in Boro). `data_ins.js` has one line per
   start screen and kind of exercise (`INS_LINES`: key|symbol|English|Dholuo) → items `ins_<key>` (kind `ins`, never
@@ -355,7 +355,7 @@ MD/                  Philipp's private notes, git-ignored
   marks the card; the cards have no 🔊 of their own. `insPlay()` (app_core.js):
   while a line plays, the screen's own sounds wait (`insHeld()` in `sayEn`/`sayLuo`); any tap or key stops it (capture
   listener), `stopSound()` too. Since #135 a recording whose file arrives after a newer sound started (or the screen
-  changed) is not played (`playAudio` compares `spk`). The helper area shows “Instructions: N of 32 in Dholuo”.
+  changed) is not played (`playAudio` compares `spk`). The helper area no longer counts them (#312: `insInfo()` removed; the recorder's “Instructions” and the plan show the same).
   **The result screen speaks** (#29, approved by Philipp, 7 Dec 2026, from #143 A1b): `VIEWS.res` plays one line once
   (`ses.res.said`, not on a re-render) with `insPlay()`/`insHome()`: `ins_try_again` (“Try once more – you are getting it!”)
   when the lesson is not passed yet (`again`), `ins_book_done` for the first passed booklet (#162), otherwise `ins_well_done`
@@ -456,7 +456,7 @@ MD/                  Philipp's private notes, git-ignored
   it: `sendAll()`, the count on the Helpers page, the outbox, `recsUnsent()`, the 📤 pill, the #100 lines, ✎ Jokony's count.
   `S.lastFile`: “💾 Save as a file” (`exportAll(false)`) holds everything newer than the last file, also what was sent
   already (review answers by their `at`), and moves only `S.lastFile` (“💾 File saved ✓”; nothing newer: “Nothing new
-  since the last file”; the Helpers page shows “💾 Last file: …”). “📦 Everything again” sets it too. Without the
+  since the last file”; the Helpers page shows “💾 Last file: …” under “More ⋯”, #312; the daily backup is “💾 Save a backup file” at the end of a recorder block and in the send sheets). “📦 Everything again” sets it too. Without the
   agreement a file opens the same “One question first” sheet as a send (`agreeSheet()`). Old `np2`: a missing `lastFile`
   starts with `lastExport` (no longer written); a missing `lastSend` is 0, so work that was only saved in a file is sent
   once more – harmless, the build takes each change id once. File and send formats are unchanged.
@@ -469,7 +469,7 @@ MD/                  Philipp's private notes, git-ignored
   It lists what is on the screen (tap → `openEdit(id,'km')`; save/cancel/back return to the menu), “💬 Something
   else” (`kmOther`, note with `lang: 'admin'`), a small “Quick edit” switch with a “?” bubble (`QUICK`: shows the ✎ in exercises,
   `openEdit(id,'lesson')` returns straight to the lesson; off when helper mode ends) and the number of things to send
-  (→ outbox, back returns to the lesson). The helper area has “Feedback and ideas” (same note) and the e-mail
+  (→ outbox, back returns to the lesson). The helper area has “Feedback and ideas” (same note) and, under “More ⋯” (#312), the e-mail
   address from `config.json` (`feedbackMail`). Saving the word sheet with unchanged Dholuo but a note makes a
   **note** for the Dholuo super-helper (not a confirmation); unchanged without a note saves nothing. The Dholuo is compared
   after `apos()` (#226): the same word retyped with ’ is unchanged.
@@ -519,8 +519,8 @@ MD/                  Philipp's private notes, git-ignored
   (`schedule`), so a closed issue reaches the app within a day – simpler than `on: issues` with a label filter on
   both jobs, and ten closed issues make one deploy, not ten. A normal helper's device fetches the queue only in the
   helper area, only while one of its sent notes still waits (30 s limit as for super-helpers). The helper area shows
-  “Your notes” under “Feedback and ideas” (✓ Done, thanks! / 👀 Seen, thanks! / ⏳ waiting, newest first) and one
-  toast for newly finished notes (“✓ Erokamano! 2 of your notes are done.”). A super-helper's own note in their
+  “Your notes” under “More ⋯” (#312; ✓ Done, thanks! / 👀 Seen, thanks! / ⏳ waiting, newest first) and one
+  toast for newly finished notes (“✓ Erokamano! 2 of your notes are done.”); on a visit with that toast “More ⋯” carries a dot (`NDOT`, `ctx.ndot`) until it is opened. A super-helper's own note in their
   own language, and a note in a maintainer upload, is `seen` right away (nobody else decides it; never ⏳ for ever).
   **Outbox** (v5.5): “📤 Review and send” first shows everything new (`VIEWS.outbox`), with ▶ and 🗑 per entry
   (↶ for review answers). **App open twice** (v5.8): a copy adopts what another copy saved (`storage` event) and
@@ -828,8 +828,21 @@ MD/                  Philipp's private notes, git-ignored
   ⚙ again, a tap outside or back (first, before anything else: `backTarget()`) closes it; `go()` closes it too. It marks
   the page open (`adultArea()`) and shows the same dot (no number) on Helpers. Choosing another page (`adultPick()`) ends helper mode
   and `learnOK` first, as the old menu page did. Three pages:
-  ✎ **Helpers** (`VIEWS.helper`, `helperGate()`: sum or PIN, turns helper mode on; everything for helpers, then
-  “Settings”: voices, all lessons open, voice test, install, Erokamano, “Leave helper mode”),
+  ✎ **Helpers** (`VIEWS.helper`, `helperGate()`: sum or PIN, turns helper mode on; **the daily work first, everything
+  rare under “More ⋯”**, #312, decided by Philipp, 12 Dec 2026: long texts, numbers and rare buttons put off helpers who
+  are unsure and new to phones; it was 2,525 px high at 360×740, now about 1,350 with “More” closed). Main part, in
+  this order: “✎ Helpers”, “Try anything you like. Nothing leaves this device until you tap Send.”, the storage warning
+  (`#offwarn`, only when full), “🔔 N to check” (super-helper), the five work buttons, “Your name and agreement” (word for
+  word as before; #315), “Send to Nawiri Pamoja” (📤 with `#sendn`, `#keepw` and its paragraph; without `sendUrl` the
+  file buttons stand here), “Feedback and ideas”, 📖 the guide, “More ⋯” / “Less”, and “Leave helper mode” always last.
+  Under “More ⋯” (`helperMoreH()`, drawn only when open): “Your notes” and the e-mail line, “Files” (save, import, last
+  file, everything again; `helperFiles()`), “Super-helpers” (key field or ⭐ line), “⚙️ Settings” (three switches, voice
+  lines and tests, install), “About this app's Dholuo and voices” (`voiceInfo()`, the numbers paragraph, `#offst`),
+  “Erokamano!”. Open = `ctx.more` of the view: a `render()` (every switch) keeps it, a fresh `go('helper')` (a new visit,
+  ‹ Helpers, the back key) starts closed, `go('helper', {more: 1})` opens it at once (only tests use it; nothing in the
+  app leads straight to the key field or the settings: a key link and a key saved offline go through `setKey()` and the
+  PIN screen by themselves). No `<details>`. What every visit does is unchanged (`offFill()`, `keepStorage()`,
+  `sendCount()`, `refreshQueue()`, `notesNews()`, the last one now before the page is drawn),
   👥 **Learners** (`VIEWS.learners`, `learnersGate()`: always the sum, never the PIN, sets `learnOK`, not helper mode;
   the profiles first – per child ☀️ today, 🔁 due, the numbers (🌱 · lessons · words), below them on their own line the way in
   with the icon and name of the profile screen (`wayIn()`, #131: 🐣 Achako / 📖 Anyalo somo / 🔁 I speak English; only icon and

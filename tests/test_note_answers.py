@@ -23,7 +23,8 @@ def test_sent_notes_show_what_became_of_them(browser, served):
     pg.on('request', lambda r: 'queue.json' in r.url and asked.append(r.url))
     pg.route('**/review/queue.json*', lambda r: r.fulfill(status=200, content_type='application/json', body=json.dumps(queue)))
     pg.route('**/send', lambda r: r.fulfill(status=200, content_type='application/json', body='{"ok":true}'))
-    pg.evaluate("()=>{S.profiles=[{id:'p1',av:'🦁',name:'Kid',dir:'en',start:'A',seeds:0,stars:{},prog:{}}];S.helper={name:'Mary',ok:true};delete S.sentNotes;save();helper=true;go('helper')}")
+    # “Your notes” is under “More ⋯” of the Helpers page (#312): every visit here opens it with go('helper', {more: 1})
+    pg.evaluate("()=>{S.profiles=[{id:'p1',av:'🦁',name:'Kid',dir:'en',start:'A',seeds:0,stars:{},prog:{}}];S.helper={name:'Mary',ok:true};delete S.sentNotes;save();helper=true;go('helper',{more:1})}")
     pg.wait_for_timeout(600)
     assert asked == [] and 'Your notes' not in pg.inner_text('#app')         # a normal helper without sent notes: no request
     # two notes are sent
@@ -32,7 +33,7 @@ def test_sent_notes_show_what_became_of_them(browser, served):
       S.notes.push({id:'',lang:'admin',text:'Can we have more stories? 🙂',ctx:'helper area',at:1764900000500,by:'Mary'});save();sendAll()}""")
     pg.wait_for_function("()=>(($('modal')||{}).innerText||'').includes('Sent. Erokamano')", timeout=10000)
     # no queueAt reset here: closing the sheet may already render the helper area and fetch; a second fetch within 30 s must not happen
-    pg.evaluate("()=>{closeModal();go('helper')}"); pg.wait_for_timeout(600)
+    pg.evaluate("()=>{closeModal();go('helper',{more:1})}"); pg.wait_for_timeout(600)
     sent = pg.evaluate("()=>S.sentNotes"); dev = pg.evaluate("()=>S.dev")
     assert pg.evaluate("()=>S.notes.length") == 0 and [n['text'] for n in sent] == ['we say guok here, not the other word, in Boro', 'Can we have more stories? 🙂']
     notes = [{'id': 'ani_dog', 'at': 1764900000000, 'text': '  we say guok here, not the other word, in Boro  '}, {'id': '', 'at': 1764900000500, 'text': 'Can we have more stories? 🙂'}]
@@ -41,17 +42,17 @@ def test_sent_notes_show_what_became_of_them(browser, served):
     t = pg.inner_text('.mynotes'); assert t.count('⏳ waiting') == 2 and t.index('more stories') < t.index('guok')   # newest first
     # the Dholuo super-helper marks hers done
     queue['done'] = {sent[0]['c']: 'done', 'ffffffffffff': 'seen'}
-    pg.evaluate("()=>{queueAt=0;go('helper')}"); pg.wait_for_timeout(600)
+    pg.evaluate("()=>{queueAt=0;go('helper',{more:1})}"); pg.wait_for_timeout(600)
     t = pg.inner_text('.mynotes'); assert '✓ Done, thanks!' in t and t.count('⏳ waiting') == 1
     assert pg.evaluate("()=>toasts") == ['✓ Erokamano! 1 of your notes is done.']
-    pg.evaluate("()=>{queueAt=0;go('helper')}"); pg.wait_for_timeout(600)
+    pg.evaluate("()=>{queueAt=0;go('helper',{more:1})}"); pg.wait_for_timeout(600)
     assert pg.evaluate("()=>toasts.length") == 1                            # the toast shows once
     # the admin closes the issue as not planned
     queue['done'][sent[1]['c']] = 'seen'
-    pg.evaluate("()=>{queueAt=0;go('helper')}"); pg.wait_for_timeout(600)
+    pg.evaluate("()=>{queueAt=0;go('helper',{more:1})}"); pg.wait_for_timeout(600)
     t = pg.inner_text('.mynotes'); assert '👀 Seen, thanks!' in t and '✓ Done, thanks!' in t and '⏳' not in t
     assert pg.evaluate("()=>toasts.at(-1)") == '👀 Erokamano! 1 of your notes was seen.'
-    n = len(asked); pg.evaluate("()=>{queueAt=0;go('helper')}"); pg.wait_for_timeout(600)
+    n = len(asked); pg.evaluate("()=>{queueAt=0;go('helper',{more:1})}"); pg.wait_for_timeout(600)
     assert len(asked) == n                                                   # nothing waits any more: no request
     pg.reload(); pg.wait_for_timeout(500)
     assert pg.evaluate("()=>S.sentNotes.map(n=>n.st)") == ['done', 'seen']

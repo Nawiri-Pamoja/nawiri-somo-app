@@ -6,8 +6,11 @@ by a computer program, not by a Luo speaker. Some of it is wrong or sounds stran
 ## Open the helper area (⚙)
 Tap **⚙** at the top right – on the first screen or inside a child's profile. A small menu slides out on the right with three pages
 (tap **⚙** again, or anywhere next to the menu, to close it):
-- **✎ Helpers**: everything to check, record, send and explain (sections 1–5 and 8 below), and at the bottom
-  **Settings** (voices, all lessons open, voice test). Opens after a small sum (it only keeps small children out),
+- **✎ Helpers**: at the top what you do every day: check, record, add a word, find a word (sections 1–4 below), your
+  name and agreement, **📤 Review and send** (section 5), feedback and this guide. Try anything you like: nothing leaves
+  the device until you tap Send. Everything else is under **More ⋯** near the bottom: your notes, files (save and import),
+  the super-helper key (section 8), **Settings** (voices, all lessons open, voice test) and the numbers about the app's
+  Dholuo and voices; **Less** folds it again. Opens after a small sum (it only keeps small children out),
   or with the PIN on a super-helper's device;
 - **👥 Learners**: one row per child with ☀️ (lessons today, the goal is 3) and 🔁 (words and letters to review today),
   a big **📏 Reading check** button and a small **⋯** to rename the child (a name is needed; a nickname is fine), change the animal or delete the profile.
@@ -28,7 +31,7 @@ Open Somo once with internet and leave it open on the first screen (choose a chi
 **⏳ 63 %** = still loading pictures and voices · **⏳ 63 % · 📶** = no internet, it goes on when there is internet again ·
 **✓ 📴** = ready: it now works without internet · **⚠** = the device is full: make space (delete photos or videos), then open Somo with internet.
 Wait for **✓ 📴** before you take a device offline. If you close Somo too early, nothing is lost: it goes on the next time Somo is open with internet.
-The Helpers page shows the same in numbers (“Ready offline: page ✓ · pictures … · voices …”).
+The Helpers page shows the same in numbers under **More ⋯** (“Ready offline: page ✓ · pictures … · voices …”); when the device is full it says so at the top.
 If you read **⚠ This phone is full** at the top of a page, or **⚠ Not saved** after a tap: the device has no room left
 and your last change is not stored. Delete photos or videos, then do it again. A recording that could not be saved stays
 on the screen: make space and tap **✓ Keep** again.
@@ -72,8 +75,8 @@ Tap **Record Dholuo** or **Record English**.
   **✎ Write the Dholuo** and write the sentence the way you would say it to a child (short and kind), **Save**, then
   record it. Until a sentence is recorded, the app stays silent there. Three sentences are for the end of a lesson, not a
   task: “Well done!” when a child finishes a lesson, “Try once more – you are getting it!” when it should do the lesson
-  again, and “You read your first little book!” once, when a child passes its first little book. The helper area shows how many are done
-  (“Instructions: 3 of 32 in Dholuo”). English helpers record the English sentences in **Record English → Instructions**.
+  again, and “You read your first little book!” once, when a child passes its first little book. **Record Dholuo → Instructions** and the 📋 Plan
+  show how many are done. English helpers record the English sentences in **Record English → Instructions**.
 
 ### Recording week (Dholuo super-helper)
 Many recordings in a few days, one block at a time. **Record Dholuo → 📋 Plan** shows the blocks:
@@ -109,7 +112,7 @@ Go through the lessons like a child. In the top right corner of every exercise t
   the lesson. Good for going through many lessons.
 - At the bottom you see how many things wait to be sent; tap it to look at them.
 You cannot break anything: everything is checked before children see it. Teachers: this is the best way to check the app.
-After sending, your notes are listed in the helper area under “Your notes”: ⏳ waiting, 👀 Seen, thanks! or ✓ Done, thanks! (when you have internet).
+After sending, your notes are listed in the helper area under **More ⋯ → Your notes**: ⏳ waiting, 👀 Seen, thanks! or ✓ Done, thanks! (when you have internet). When one of them was answered, a small dot shows on **More ⋯** until you open it.
 
 ## 5. Send your work
 Tap **📤 Review and send**. First you see everything that is new on this device: corrections, new words,
@@ -120,8 +123,8 @@ another day – nothing is lost. **📤 Send all** sends it straight to Nawiri P
 - **Mobile data?** The app tells you how big it is (for example “about 4 MB”) and asks: send now, or wait for Wi-Fi.
 - Send often, for example every evening. Only what is new is sent, so it stays small.
 - Recording many voices? Send after each block, on Wi-Fi if possible: until they are sent, recordings live only on this phone, and a nearly full phone may delete them. The app reminds you (“⚠ Send soon” under the send button, “📤 Send now” in the recorder from 30 unsent recordings).
-- No internet for a long time? **Save as a file** and send the file by WhatsApp or e-mail. Another device can open
-  such a file with **Import**.
+- No internet for a long time? **More ⋯ → Save as a file** and send the file by WhatsApp or e-mail. Another device
+  can open such a file with **Import** (also under **More ⋯**).
 - **A file is a backup, not a send.** Only a send that arrived counts as sent: after a file the app still says
   “N new” and sends it all with the next 📤 Send (twice is no problem). A file always holds everything since the last
   file, also what was sent already; “💾 Last file: …” under the button tells you when that was.
@@ -156,7 +159,7 @@ and give the children paper and pencil to write the letters they learned on the 
 
 ## 8. Super-helpers (one or two trusted people per language)
 Super-helpers get a personal link from Nawiri Pamoja. Open it once on your device (with internet) and choose a
-**PIN** of 4 digits – the app remembers both. (Or type the key in **Helpers → Super-helpers**.)
+**PIN** of 4 digits – the app remembers both. (Or type the key in **Helpers → More ⋯ → Super-helpers**.)
 There are super-helpers for **Dholuo** and for **English**.
 - From now on the helper area on this device opens only with your PIN. Children can go on learning on it.
   If nobody touches the device for 10 minutes, the helper area closes by itself. It also closes when a child is

@@ -103,9 +103,9 @@ def test_send_review_and_publish(browser, tmp_path):
         pg.fill('#sendpin', '2580'); t = wait_sent(pg); assert 'Sent.' in t and 'Dholuo work goes into the app' in t, t
         assert pg.errors == [], pg.errors; c.close()
 
-        # 3. the English super-helper types his key in the helper area and checks the English recording
+        # 3. the English super-helper types his key in the helper area (under “More ⋯” since #312) and checks the English recording
         c, pg = open_page(browser, srv.url); c.add_init_script(WIFI); pg.reload(); pg.wait_for_timeout(800)
-        pg.evaluate("()=>{helper=true;S.helper.ok=true;go('helper')}"); pg.fill('#skey', KEYS['en']); pg.click('text=OK'); pg.wait_for_timeout(800)
+        pg.evaluate("()=>{helper=true;S.helper.ok=true;go('helper',{more:1})}"); pg.fill('#skey', KEYS['en']); pg.click('text=OK'); pg.wait_for_timeout(800)
         set_pin(pg, '0471'); pg.wait_for_timeout(1500)
         assert '🔔 1 to check' in pg.inner_text('#app')
         pg.evaluate("()=>go('rev',{})"); pg.wait_for_timeout(500); shot(pg, '4-review-audio-ab')
