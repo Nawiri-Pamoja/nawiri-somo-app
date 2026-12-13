@@ -156,7 +156,7 @@ def test_start_screen_speakers_and_way_cards_speak_and_mark(page):
     assert page.locator('.starts button').count() == 3 and page.locator('.starts .insb').count() == 0   # the whole card speaks
     marked = "()=>[...document.querySelectorAll('.starts button')].map(b=>b.classList.contains('on')+'/'+b.getAttribute('aria-pressed'))"
     assert page.evaluate(marked) == ['true/true', 'false/false', 'false/false']                         # 🐣 Achako marked first
-    page.evaluate(REC, 'ins_way_read|luo')
+    page.evaluate(REC, 'ins_way_read|luo'); page.wait_for_timeout(900)                                  # the cards take taps 0.8 s after the step appears (#313)
     page.click('.starts button >> nth=1'); page.wait_for_timeout(200)
     assert page.evaluate("()=>[view, S.profiles.length]") == ['newp', 0]                                # no profile yet
     assert page.evaluate(marked) == ['false/false', 'true/true', 'false/false']                         # only 📖 marked
@@ -229,6 +229,7 @@ def test_way_in_step_is_silent_without_the_marked_cards_recording(page):
         page.evaluate(REC, k)
     page.fill('#pname', 'Kid'); page.click('#app .go'); page.wait_for_timeout(300)
     assert page.locator('.starts button').count() == 3 and page.evaluate("()=>LOG") == []
+    page.wait_for_timeout(700)                                                    # the cards take taps 0.8 s after the step appears (#313)
     page.click('.starts button >> nth=1'); page.wait_for_timeout(200)
     assert page.evaluate("()=>LOG")[:2] == ['ins_way_read|luo', 'play']
     assert page.evaluate("()=>ctx.way") == 1 and page.evaluate("()=>S.profiles.length") == 0

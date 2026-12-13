@@ -68,7 +68,13 @@ function insAuto(step, ks) { const s = ctx.said = ctx.said || {}; if (s[step]) r
 const WAY_CARDS = [['way_new', '🐣', 'Achako', 'I am new. Listen, then learn to read.', 'en', 'A'],
   ['way_read', '📖', 'Anyalo somo', 'I can read. Start with words.', 'en', 'C'],
   ['way_luo', '🔁', 'I speak English', 'I want to learn Dholuo.', 'luo', 'C']];
-function wayTap(i) { ctx.way = i; document.querySelectorAll('.starts button').forEach((b, j) => { b.classList.toggle('on', j === i); b.setAttribute('aria-pressed', j === i); });
+/* a quick second tap on ▶ of the name step lands on a card of the way-in step: ▶ of the name step lies where the second
+   card is (measured at six sizes, also 800×1280), so the mark moved from 🐣 to 📖 and the next ▶ made a profile that
+   starts at stage C, which cannot be changed afterwards. Since the name is optional (#313) every child who does not write
+   passes this ▶. So the three cards take no tap for WAY_WAIT after the step appears (as CH_WAIT and LIT_WAIT); ▶ is
+   not delayed. d < 0: the device's clock was set back since: let the tap through, as navTap() does. */
+const WAY_WAIT = 800; let wayAt = 0;
+function wayTap(i) { const d = Date.now() - wayAt; if (d >= 0 && d < WAY_WAIT) return; ctx.way = i; document.querySelectorAll('.starts button').forEach((b, j) => { b.classList.toggle('on', j === i); b.setAttribute('aria-pressed', j === i); });
   stopSound(); insPlay([[I('ins_' + WAY_CARDS[i][0]), ['luo', 'en']]]); }
 function wayGo() { const w = WAY_CARDS[ctx.way || 0]; mkP(w[4], w[5]); }
 VIEWS.newp = app => {
@@ -91,7 +97,7 @@ VIEWS.newp = app => {
 /* the name is optional (#313, replaces the required name of #132: every animal exists only once on a device, #35, so
    adults tell profiles apart without it). ▶ and Enter go on, also with an empty or blank field; mkP() trims it. */
 const NAME_PH = 'Nyingi / name (not needed)';
-function nameNext() { ctx.step = 3; render(); }
+function nameNext() { ctx.step = 3; wayAt = Date.now(); render(); }
 /* one profile = one learning path: dir and start are set here only and never change (issue #21).
    A wrong pick → delete the profile in the helper area (🗑) and make a new one. */
 function mkP(d, start) {

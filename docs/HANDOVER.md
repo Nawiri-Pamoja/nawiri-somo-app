@@ -744,7 +744,11 @@ MD/                  Philipp's private notes, git-ignored
   required name of #132, whose bubble stopped a child alone who cannot write yet): ▶ and Enter go on also with an empty
   or blank field (no bubble, no sound), the profile gets `name: ''`; the field is not focused by itself (on a device the
   keyboard could cover ▶), placeholder “Nyingi / name (not needed)”, the spoken line `ins_name` “Write your name if you
-  like. Or tap the arrow.” Adults still tell profiles apart, because every animal exists only once on a device (#35). A
+  like. Or tap the arrow.” **The three way-in cards take no tap in the first 0.8 s after the step appears** (`WAY_WAIT`,
+  `wayAt` set in `nameNext()`; found by the reviewer of #313, measured by the review supervisor in 30 of 30 cases at six
+  sizes): ▶ of the name step lies where the second card is, so a quick second tap marked 📖 *Anyalo somo* and the next
+  ▶ made a profile at stage C, which cannot be changed afterwards. ▶ itself is never delayed; a clock that was set back
+  lets the tap through (as `navTap()`). Adults still tell profiles apart, because every animal exists only once on a device (#35). A
   profile without a name shows only its animal (first screen, the way-in step, “Me”, the ⋯ sheet, the delete question;
   “–” on the Learners page). The ways in are `WAY_CARDS`. **Way in: tap marks, ▶ chooses** (#22, decided by Philipp, 7 Dec 2026, from
   #143 A1b: a non-reader tapping 📖 landed in stage C at once): a tap on a card speaks it and marks it (orange border,
