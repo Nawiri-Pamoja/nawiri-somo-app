@@ -160,7 +160,7 @@ function sendNowPill() {                       // in the recorder: from 30 unsen
 
 /* ---------- what will be sent: look, listen, take things out, or keep collecting ---------- */
 async function outboxLoad() {
-  const since = S.lastSend || 0, audio = [];
+  const since = S.lastSend || 0, audio = []; await guestScan();      // the guest box is not counted, only named (#314)
   try { for (const k of await DB.keys()) { const r = await DB.get(k); if (r && r.blob && (r.ts || 1) > since) audio.push({k, ts: r.ts}); } } catch (e) {}
   ctx.ob = {edits: Object.keys(S.edits).filter(k => (S.edits[k].at || 1) > since).sort((a, b) => S.edits[b].at - S.edits[a].at),
     added: S.added.filter(w => (w.at || 1) > since), audio: audio.sort((a, b) => b.ts - a.ts), notes: (S.notes || []).filter(n => n.at > since), dec: unsentAnswers()};
@@ -179,8 +179,9 @@ VIEWS.outbox = app => {
   const o = ctx.ob, n = o.edits.length + o.added.length + o.audio.length + o.notes.length + o.dec.length, x = (kind, k) => kind === 'dec' ? `<button class="spk sm" onclick="obDrop('dec','${esc(k)}')" aria-label="Take back this answer">↶</button>` : `<button class="spk sm" onclick="obDrop('${kind}','${esc(k)}')" aria-label="Take out">🗑</button>`;
   const row = (pic, main, small, btns) => `<div class="ropt"><span class="pic sm">${emo(pic || '·')}</span><span class="rtx"><b>${main}</b><small>${small}</small></span>${btns}</div>`;
   const sec = (title, rows) => rows.length ? `<h3>${title} (${rows.length})</h3>` + rows.join('') : '';
+  const gn = GBOX ? GBOX.size : 0, gw = gn ? `<p class="note gwait">${gn} guest recording${gn === 1 ? ' waits' : 's wait'} for you to listen. They are not sent.</p>` : '';
   const live = S.sup && supLangs() ? `<p class="note">⭐ You are a super-helper: your ${supLangs()} work goes into the app directly. Everything else is checked first.</p>` : '<p class="note">A super-helper checks everything before it goes into the app.</p>';
-  app.innerHTML = (ctx.lesson && ses ? `<button class="small-link" onclick="go('ses')">‹ Back to the lesson</button>` : `<button class="small-link" onclick="go('helper')">‹ Helpers</button>`) + `<h2>To send</h2>` + (n ? live : '<div class="card"><div class="pic lg">✅</div><p>Nothing new. Everything is sent.</p></div>') +
+  app.innerHTML = (ctx.lesson && ses ? `<button class="small-link" onclick="go('ses')">‹ Back to the lesson</button>` : `<button class="small-link" onclick="go('helper')">‹ Helpers</button>`) + `<h2>To send</h2>` + gw + (n ? live : '<div class="card"><div class="pic lg">✅</div><p>Nothing new. Everything is sent.</p></div>') +
     sec('✎ Corrections', o.edits.map(k => { const it = I(k), e = S.edits[k]; return row(it && it.pic, esc(e.luo), esc(it ? it.en : k) + (e.status === 'confirmed' ? ' · “this is right”' : '') + (e.note ? ' · “' + esc(e.note) + '”' : ''), x('edit', k)); })) +
     sec('+ New words', o.added.map(w => row(w.pic, esc(w.luo), esc(w.en), x('word', w.at)))) +
     sec('🎙️ Recordings', o.audio.map(a => { const [id, lang] = a.k.split('|'), it = I(id); return row(it && it.pic, esc(it ? sayText(it, lang) : id), langName(lang) + ' · ' + new Date(a.ts).toLocaleDateString(),

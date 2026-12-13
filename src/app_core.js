@@ -207,14 +207,18 @@ const cleanEn = s => s.replace(/\(([^)]*)\)/g, ', $1').replace(/\s*\/\s*/g, ', '
 /* recordings: IndexedDB on the device + files shipped in audio/ */
 const haveLocal = new Set(); let hosted = {luo: {}, en: {}}, curAudio = null, sndAt = 0;   // sndAt: when the last sound began (a recording after its file was there, or the device voice), for afterSound() (#248)
 const EXT_MIME = {webm: 'audio/webm', m4a: 'audio/mp4', ogg: 'audio/ogg', mp3: 'audio/mpeg', wav: 'audio/wav'};
-const DB = { _p: null,
-  open() { return this._p || (this._p = new Promise((res, rej) => { if (typeof indexedDB === 'undefined') return rej(new Error('no idb')); const r = indexedDB.open('np_audio', 1); r.onupgradeneeded = () => r.result.createObjectStore('a'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); })); },
+/* one IndexedDB database with one store 'a'. np_audio: the recordings of this device; np_guest (#314): the guest box of a
+   super-helper's device for Dholuo, opened (and so made) only there. A database of its own, so nothing that reads
+   DB.keys() (send, file, recScan, sendCount, the start) ever sees the box. */
+const idb = name => ({ _p: null,
+  open() { return this._p || (this._p = new Promise((res, rej) => { if (typeof indexedDB === 'undefined') return rej(new Error('no idb')); const r = indexedDB.open(name, 1); r.onupgradeneeded = () => r.result.createObjectStore('a'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); })); },
   async tx(mode, fn) { const db = await this.open(); return new Promise((res, rej) => { const t = db.transaction('a', mode), q = fn(t.objectStore('a')); t.oncomplete = () => res(q && q.result);
     const bad = e => rej(t.error || e && e.target && e.target.error || null);   // a request that fails before the transaction aborts: t.error is still null then, the request has the reason (#154: a full device)
     t.onerror = bad; t.onabort = bad; }); },
   get(k) { return this.tx('readonly', s => s.get(k)); }, put(k, v) { return this.tx('readwrite', s => s.put(v, k)); },
   del(k) { return this.tx('readwrite', s => s.delete(k)); }, keys() { return this.tx('readonly', s => s.getAllKeys()); }
-};
+});
+const DB = idb('np_audio'), GDB = idb('np_guest');
 const voiceUrl = (lang, id) => { const [ext, v] = String(hosted[lang][id]).split(':'); return 'audio/' + lang + '/' + id + '.' + ext + (v ? '?v=' + v : ''); };
 const hasAudio = (id, l) => haveLocal.has(id + '|' + l) || !!(hosted[l] && hosted[l][id]);
 function stopSound() { spk++; insStop(); try { if (curAudio) curAudio.pause(); } catch (e) {} try { if (hasTTS()) speechSynthesis.cancel(); } catch (e) {} }

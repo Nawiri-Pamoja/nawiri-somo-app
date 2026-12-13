@@ -257,3 +257,11 @@ h2.sec{margin-top:26px;border-bottom:3px solid var(--line);padding-bottom:4px}
 .exb .fbz{gap:8px}.exb .fb{font-size:19px;padding:6px 10px}.exb .fbz .go{margin-top:0}
 }
 .hmore .gbadge{position:static;display:inline-block;margin-left:8px;vertical-align:middle}.offwarn:empty{display:none}   /* Helpers page (#312): the dot on “More ⋯”, the storage warning only when full */
+/* the guest door (#314): icons only; the main button in the middle, the small ones beside it; ghost keeps every place */
+.gtop{gap:8px}.gname{display:flex;align-items:center;gap:6px;min-width:0;min-height:44px;flex:0 1 auto;font-size:18px;color:#6b665a;background:#fff;border:2px solid var(--line);border-radius:16px;padding:4px 12px}
+.gname b{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.gins{margin-left:auto;width:44px;height:44px}
+.gcard{padding:14px 12px}.gcard .rdw{margin-top:4px}.gst .exb{gap:18px}
+.grow{display:flex;align-items:center;justify-content:center;gap:16px}.grow .bigspk{flex:none;margin:0}
+.gbig{width:112px;height:112px;font-size:52px}.gsm{width:64px;height:64px;font-size:30px}
+.bigspk.gnext{background:var(--sun);color:#fff;box-shadow:0 5px 0 #c97a1c}.bigspk.gagain,.bigspk.gx{background:#fff;color:#6b665a;box-shadow:0 5px 0 var(--line)}
+.gbb{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.ropt.gbrow{align-items:flex-start}.rtx small.ghas{display:block;font-weight:700}
