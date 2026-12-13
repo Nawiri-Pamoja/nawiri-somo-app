@@ -118,6 +118,11 @@ also contain mistakes, other dialect forms or unusual spellings. The helper mode
 Tap **⚙** at the top right (on the first screen or inside a profile). See [HELPERS.md](HELPERS.md).
 Check and correct the Dholuo, record your voice (start with the 110 syllables: the reading course needs them most),
 and add your own words. `review/dholuo-review.csv` lists every entry for checking outside the app.
+People who do not read or have never used a phone can give their voice too: a helper taps **🎙️ Let a guest record**,
+types the guest's name (it goes into the thank-you list) and hands the device over. The guest sees a picture, its
+Dholuo word and one big button, no English. On a normal helper's device the guest's recordings go out with the helper's
+next send and are reviewed as usual; on a Dholuo super-helper's device they wait in a box of their own (not sent, not in
+a backup file) until she has listened to each one and kept it.
 
 ## Voices
 

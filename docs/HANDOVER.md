@@ -17,6 +17,10 @@ Old stored progress may simply be reset. It must not crash the app.
 **Still binding:**
 - **Item ids** are never renamed or reused. Recordings, corrections and helpers' contributions already exist and depend on them.
 - **Helpers' work on the device** is never lost: unsent edits, added words, recordings and notes, the super-helper key and the PIN.
+  **One deliberate exception** (#314, decided by Philipp, 12 Dec 2026): a guest's recording in the guest box (`np_guest`)
+  of a super-helper's device for Dholuo is in no backup file and no send until she has listened to it and kept it. The box
+  holds voices nobody has listened to yet, and a file can end up in the public repository; until then such a recording
+  exists only on this device. Section 4, “The guest door”.
 - **The contribution formats** (what the app sends, `contributions/`, `review/queue.json`) stay compatible.
 
 When real learners start, Philipp will say so. This section is then removed, and unit ids become stable again.
@@ -364,7 +368,8 @@ MD/                  Philipp's private notes, git-ignored
   the screen is unchanged; the reading check result (`VIEWS.chkres`) stays silent (#110).
 - **Storage.** `localStorage['np2']`: profiles, settings, local edits, added words, helper name/consent, device id,
   last send and last file (`S.lastSend`, `S.lastFile`, see below), super-helper key (`S.sup`), review answers (`S.rev`). IndexedDB `np_audio` / store `a`: recordings
-  keyed `id|lang`. Nothing leaves the device except an explicit send or export by a helper. No accounts, no analytics,
+  keyed `id|lang`. IndexedDB `np_guest` / store `a` (#314): the guest box, only on a device whose key covers Dholuo,
+  opened (and so made) only there; `idb(name)` in app_core.js makes both (`DB`, `GDB`). Nothing leaves the device except an explicit send or export by a helper. No accounts, no analytics,
   no tracking – keep it that way.
   **Unsent recordings stay safe** (#100, app_send.js): when the helper area opens and after “✓ Keep”, `keepStorage()` asks
   `navigator.storage.persist()` if `persisted()` is false (no prompt; answer in memory only, `STORE`). Under the send
@@ -842,7 +847,7 @@ MD/                  Philipp's private notes, git-ignored
   rare under “More ⋯”**, #312, decided by Philipp, 12 Dec 2026: long texts, numbers and rare buttons put off helpers who
   are unsure and new to phones; it was 2,525 px high at 360×740, now about 1,350 with “More” closed). Main part, in
   this order: “✎ Helpers”, “Try anything you like. Nothing leaves this device until you tap Send.”, the storage warning
-  (`#offwarn`, only when full), “🔔 N to check” (super-helper), the five work buttons, “Your name and agreement” (word for
+  (`#offwarn`, only when full; after it once “⚠ A guest's recording was not saved …”, #314), “🔔 N to check” (super-helper), the five work buttons, “🎙️ Let a guest record” with its line and, when the guest box is not empty, “N from guests: listen” (#314), “Your name and agreement” (word for
   word as before; #315), “Send to Nawiri Pamoja” (📤 with `#sendn`, `#keepw` and its paragraph; without `sendUrl` the
   file buttons stand here), “Feedback and ideas”, 📖 the guide, “More ⋯” / “Less”, and “Leave helper mode” always last.
   Under “More ⋯” (`helperMoreH()`, drawn only when open): “Your notes” and the e-mail line, “Files” (save, import, last
@@ -864,6 +869,42 @@ MD/                  Philipp's private notes, git-ignored
   mode and `learnOK` (Philipp's decision in #55); back inside the Helpers page (from recording, checking, the dictionary … to the overview) keeps helper mode on. “Me” shows only the child's own things. 🔁 stays a button on the path. No dead ends: `list`
   and `memory` keep the bottom bar (Play active), dialogues and stories have a ✕ top left, the dictionary opened from
   the helper area has “‹ Helpers” (`tests/test_header_adults.py` checks every screen).
+- **The guest door** (#314, decided by Philipp, 12 Dec 2026, from the foundation comparison in #143: the helper area needs
+  reading, English and a sum, so people without any experience with phones could not contribute; a slim version before
+  Boro, an exception to the freeze). On the Helpers page under the five work buttons “🎙️ Let a guest record” (`guestDoorH()`)
+  opens a sheet for the owner, “Who is recording?” (`guestSheet()`, the name trimmed and cut to 40 like a helper's);
+  “▶ Open the door” asks for the microphone first (`micAsk()`: the system's question lands with the owner; refused → the
+  door stays shut and the page shows `micCard('guestTry()')`), then ends helper mode (`lockHelper()`) and opens
+  `VIEWS.guest` (full screen like a lesson; not in `AREA`; ✕ and the back key → `adultLeave()`, to where ⚙ was first
+  tapped, never to the Helpers page). The guest's screen has no English and no running text in any state: the name with
+  `edit` (a tap: the name sheet for the next guest, “OK”/“Cancel”, the only English behind the door; hidden while a clip
+  records or waits, since a sheet drops the clip), the picture (`picH(it, 'xl')`, its `alt` emptied) and the Dholuo word
+  in the school script (`readH()`), one big button in the middle and small ones beside it (icons `record`, `stop`,
+  `listen`, `again`, `next`, `close`, `edit` only; no ✓ at the door): `record` → `stop` → the clip plays once by itself
+  (#136), then big `next` (= keep and go on, `guestKeep()`), small `again` and `listen`; with a flag of the quick check no
+  text, but `again` big and `next` small. `again` and `next` take no tap in the first 0.5 s after the stop (`GUEST_WAIT`,
+  #177). After a kept clip ⭐ *Erokamano!* fills the card for 0.8 s; the end of the list and a clip that could not be saved
+  show it with a big ✕ (a full device also leaves `S.guestLost`, shown once on the next visit of the Helpers page:
+  “⚠ A guest's recording was not saved …”). Entries (`guestList()`, `guestOk()`): words with a picture (`picOk`, not the
+  copies `cvc`/`tr`) with Dholuo text, first stage A in course order (`stageAWords()`, the list `voiceInfo()` counts),
+  then the other words in `lessonOrder('luo')`; never “not sure”, never one with a Dholuo recording (`hasAudio`) or in the
+  box; walked once, so a passed entry does not come back while the door is open. `ins_guest` (“Look at the picture. Say
+  its word. Then listen.”, 🎤) plays once when the door opens, only as a Dholuo recording (as `insAuto()`); its `listen`
+  only when that exists. **`by` is the guest's name, empty = the fixed word `Guests`** (`guestBy()`): an empty `by` would
+  fall back to the owner's name in `collect()` and in `tools/merge_contributions.py`. The name lives in the view's `ctx`
+  and is forgotten when the door is left. **Where it goes depends on whether `S.sup.langs` includes `'luo'`**
+  (`guestBoxOn()`; the server trusts a key per language, so a key for English only sends Dholuo to the review like any
+  helper's): without, `np_audio` with a new `stamp()` exactly as `keepRec()` (heard here at once, in the recorder's lists,
+  in “Review and send”, sent with her next send and reviewed); with, the guest box `np_guest` (`{blob, mime, ts, warn,
+  by}` under `id|luo`), a database of its own so the four readers of `DB.keys()` (`collect()`, `recScan()`, `sendCount()`,
+  the start) never see it and `np_audio` keeps its version (a new version can hang while an old window is open). The box
+  is in no lesson, list, counter, send or file. “N from guests: listen” on the Helpers page (only when not empty,
+  `guestCount()`) opens `VIEWS.guestbox`: one row per clip (picture, Dholuo, English, the guest's name, ▶ Listen, ✓ Keep,
+  🗑 Remove, the quick check's line); nothing plays by itself (#148); 🗑 asks first (`DEL_REC`, #268). ✓ Keep
+  (`guestBoxKeep()`) moves it into `np_audio` with a new `stamp()` (without it a clip recorded before the last send would
+  never go out) and its `by`, and never overwrites: an entry with a recording by now offers only Listen and Remove. “Review
+  and send” names the box in one line and does not count it. Nothing about the agreement changed (#315). The merge, the
+  Worker and the queue are unchanged; for the gap this leaves see section 9.
 - **Spaced repetition** for words and letters: box 0–6, intervals 0/1/2/4/8/16/32 days, right → up, wrong → down.
   A review takes the most overdue first (#159, `reviewPick()`: oldest date `p.prog[id].d`, then the lower box; ties in random order), not a random pick: with more than 12 due, a random pick let some items wait far longer than 32 days.
   A date more than 32 days ahead (the largest interval: the clock was ahead when it was set) counts as today for `dueItems()`
@@ -1085,6 +1126,12 @@ See “Community data – send and review” in section 3, README.md and worker/
   admin can remove it as a GitHub issue (#166, Philipp's decision of 7 Dec 2026): label `passed-on`, quieter than
   `feedback`, because helpers' notes lead to issues more often and more urgently; same rules for names as above. A wrong answer after sending can
   still be fixed: a newer decision wins (`decide()`).
+- **Guests on a super-helper's device for Dholuo** (#314): her device sends every Dholuo recording in `np_audio` live, so a
+  guest's waits in its own box until she has listened and kept it (section 4, “The guest door”); the merge and “the newest
+  accepted version wins” are unchanged, so if the main voice records a word later, hers wins by itself. **Named gap:** a
+  second Dholuo super-helper device, or a list of published recordings that is out of date without internet (`hasAudio()`
+  then does not know a newer one), can still accept a guest's version over a newer one recorded elsewhere. Acceptable with
+  one such device in Boro.
 - **PIN on super-helper devices** (v5.2, Philipp's decision): those devices are shared with children, who play around.
   Issue #49 (Philipp's decision): helper mode also ends when the learner changes, and “Send” needs the PIN again;
   the idle time stays 10 minutes.
