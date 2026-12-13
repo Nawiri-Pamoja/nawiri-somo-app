@@ -37,7 +37,7 @@ It runs in the browser of an Android phone or tablet, is installed once, and the
 | G · *Kompyuta* – Computer | Computer and internet words, typing, a dialogue at the internet café | 11 |
 | Treasure of words | Every remaining word and phrase | 28 |
 
-A child makes a profile in three steps: an animal, a name (needed, a nickname is fine), then one of three ways in:
+A child makes a profile in three steps: an animal, a name (not needed, a nickname is fine), then one of three ways in:
 **“Achako”** (new: start by listening, then learn to read), **“Anyalo somo”** (I can read: start with words),
 **“I speak English”** (learn Dholuo). Each step says its line out loud by itself once it is recorded in Dholuo
 (the way-in step only the line of the marked card); a tap on a card says it and marks it, ▶ chooses (🐣 Achako is marked at first). One profile is one learning path: the way in cannot be changed later.
@@ -124,7 +124,7 @@ and add your own words. `review/dholuo-review.csv` lists every entry for checkin
 Every word, sentence, letter, name and question the app speaks is a fixed entry that can be **recorded by a person**,
 in English as well as in Dholuo (about 1,900 English and 1,600 Dholuo entries).
 Recorded voices are shipped with the app and always win. Where nothing is recorded yet, the device's own
-text-to-speech voice reads English (and the Swahili voice reads Dholuo); both can be switched off in ⚙ → Helpers → Settings.
+text-to-speech voice reads English (and the Swahili voice reads Dholuo); both can be switched off in ⚙ → Helpers → More ⋯ → Settings.
 
 - **Record:** Helpers → *Record English* / *Record Dholuo*. “In lesson order” starts with what children meet first.
   Dholuo opens on **📋 Plan**: the recording week in blocks (sounds, instructions, first words, reading words,
@@ -186,7 +186,7 @@ Setting up the Worker: [worker/README.md](worker/README.md).
 2. Android Settings → System → Languages → Text-to-speech (Speech Services by Google) → install the voice data for
    **English** (Kenya or UK) and **Swahili (Kenya)** while internet is available.
    English words are spoken by this voice. Until real Dholuo recordings exist, the Swahili voice reads Dholuo
-   syllables and words (the spelling is very similar). It can be switched off in ⚙ → Helpers → Settings.
+   syllables and words (the spelling is very similar). It can be switched off in ⚙ → Helpers → More ⋯ → Settings.
 3. Allow the microphone when asked. Test: airplane mode on, open the app.
 
 Progress and recordings stay on the device. “Clear browser data” deletes them.

@@ -1,8 +1,8 @@
 """Issue #135: spoken instructions. One item `ins_<key>` per start screen and kind of exercise (src/data_ins.js), English
 only until the Dholuo super-helper writes the Dholuo. The first time a kind of exercise appears in a session its line is
 played once in the child's home language (dir 'en': the Dholuo recording only); dir 'luo' (#302): nothing by itself, the
-hint symbol plays English (recording or device voice); the hint symbol plays it again; a tap stops it; the task's own sound waits for it. Recorder scope “Instructions”,
-the count in the helper area, 🔊 on the start screens. #22: the profile steps play their Dholuo line by themselves; a tap on
+hint symbol plays English (recording or device voice); the hint symbol plays it again; a tap stops it; the task's own sound waits for it. Recorder scope “Instructions”
+(the count in the helper area was removed by #312), 🔊 on the start screens. #22: the profile steps play their Dholuo line by themselves; a tap on
 a way-in card speaks and marks it, ▶ chooses."""
 import pathlib, re
 
@@ -119,11 +119,12 @@ def test_reading_check_plays_only_on_the_part_screens(page):
 
 
 def test_recorder_scope_instructions_and_helper_count(page):
-    page.evaluate("()=>{helper=true;go('helper')}"); page.wait_for_timeout(100)
+    # #312 (decided by Philipp, 12 Dec 2026): the line “🗣️ Instructions: N of n in Dholuo …” left the Helpers page on
+    # purpose (the same list is in the recorder and the plan), so this test no longer reads `.insinfo`: not a weaker test
+    page.evaluate("()=>{helper=true;go('helper',{more:1})}"); page.wait_for_timeout(100)
     n = page.evaluate("()=>KIND.ins.length")
-    assert f'Instructions: 0 of {n} in Dholuo' in page.inner_text('.insinfo')
-    page.evaluate(REC, 'ins_meet|luo'); page.evaluate("()=>render()")
-    assert f'Instructions: 1 of {n} in Dholuo' in page.inner_text('.insinfo')
+    assert page.locator('.insinfo').count() == 0 and 'Instructions:' not in page.inner_text('#app')
+    page.evaluate(REC, 'ins_meet|luo')
     page.evaluate("()=>go('recorder',{lang:'luo'})")
     page.click('#app .chip >> text=Instructions'); page.wait_for_timeout(100)
     assert page.evaluate("()=>[ctx.sc, ctx.list.length]") == ['ins', n - 1]
@@ -150,13 +151,13 @@ def test_start_screen_speakers_and_way_cards_speak_and_mark(page):
     page.locator('#app .avs .av').first.click(); page.wait_for_timeout(200)
     assert page.evaluate("()=>LOG") == ['tts:Choose your animal.']
     page.click('#app h2 .insb'); page.wait_for_timeout(100)
-    assert page.evaluate("()=>LOG")[-1] == 'tts:Write your name.'
+    assert page.evaluate("()=>LOG")[-1] == 'tts:Write your name if you like. Or tap the arrow.'   # #313
     page.fill('#pname', 'Kid'); page.click('#app .go'); page.wait_for_timeout(200)
     page.evaluate("()=>{LOG.length=0}")
     assert page.locator('.starts button').count() == 3 and page.locator('.starts .insb').count() == 0   # the whole card speaks
     marked = "()=>[...document.querySelectorAll('.starts button')].map(b=>b.classList.contains('on')+'/'+b.getAttribute('aria-pressed'))"
     assert page.evaluate(marked) == ['true/true', 'false/false', 'false/false']                         # 🐣 Achako marked first
-    page.evaluate(REC, 'ins_way_read|luo')
+    page.evaluate(REC, 'ins_way_read|luo'); page.wait_for_timeout(900)                                  # the cards take taps 0.8 s after the step appears (#313)
     page.click('.starts button >> nth=1'); page.wait_for_timeout(200)
     assert page.evaluate("()=>[view, S.profiles.length]") == ['newp', 0]                                # no profile yet
     assert page.evaluate(marked) == ['false/false', 'true/true', 'false/false']                         # only 📖 marked
@@ -189,7 +190,8 @@ def test_go_without_a_tap_makes_an_achako_profile(page):
 def test_start_steps_play_their_dholuo_line_once_by_themselves(page):
     """#22: the animal, name and way-in steps play their line once by themselves, only the Dholuo recording (never the
     device voice: the child's language is not known yet); not again on a re-render or after ‹; a tap stops it.
-    ▶ with an empty name plays ins_name too. #214 (decided by Philipp, 8 Dec 2026; replaces “the way-in step plays the
+    #313 (replaces “▶ with an empty name stays and plays ins_name” of #132/#22): ▶ with an empty name plays nothing of
+    its own and goes on to the ways in. #214 (decided by Philipp, 8 Dec 2026; replaces “the way-in step plays the
     three cards' lines in order” of #22): the way-in step plays only the line of the marked card, on arrival 🐣."""
     page.evaluate("()=>{S.profiles=[];S.cur=null;save();go('who')}"); page.evaluate(SPY)
     for k in ['ins_animal|luo', 'ins_name|luo', 'ins_way_new|luo', 'ins_way_read|luo', 'ins_way_luo|luo']:
@@ -203,18 +205,16 @@ def test_start_steps_play_their_dholuo_line_once_by_themselves(page):
     assert page.evaluate("()=>FAKE[0].paused") is True
     assert log()[2:] == ['ins_name|luo', 'play']
     page.evaluate("()=>render()"); page.wait_for_timeout(200); assert len(log()) == 4
-    # ▶ with an empty name: stays, the bubble, and the line again
+    # ▶ with an empty name (#313): no ins_name, on to the ways in, where only the marked card's line plays: 🐣
     page.click('#app .go'); page.wait_for_timeout(200)
-    assert page.evaluate("()=>[view, ctx.step, $('namehint').classList.contains('on')]") == ['newp', 2, True]
-    assert log()[4:] == ['ins_name|luo', 'play']
-    page.fill('#pname', 'Kid'); page.click('#app .go'); page.wait_for_timeout(200)
-    assert log()[6:] == ['ins_way_new|luo', 'play']                              # only the marked card: 🐣
+    assert page.evaluate("()=>[view, ctx.step, !!document.getElementById('namehint')]") == ['newp', 3, False]
+    assert log()[4:] == ['ins_way_new|luo', 'play']
     page.evaluate("()=>FAKE[FAKE.length-1].onended()"); page.wait_for_timeout(300)
-    assert log()[6:] == ['ins_way_new|luo', 'play'] and page.evaluate("()=>insNow") is None   # nothing follows
+    assert log()[4:] == ['ins_way_new|luo', 'play'] and page.evaluate("()=>insNow") is None   # nothing follows
     page.evaluate("()=>render()"); page.wait_for_timeout(200)
     page.click('#app .small-link'); page.wait_for_timeout(200)                    # ‹ to the name step and on again
-    page.click('#app .go'); page.wait_for_timeout(200)
-    assert len(log()) == 8 and not any(x.startswith('tts:') for x in log()), log()
+    page.fill('#pname', 'Kid'); page.click('#app .go'); page.wait_for_timeout(200)
+    assert len(log()) == 6 and not any(x.startswith('tts:') for x in log()), log()
     assert page.evaluate("()=>S.profiles.length") == 0
     # a new visit of the profile screen plays again
     page.evaluate("()=>{LOG.length=0;go('who')}"); page.click('.av.new'); page.wait_for_timeout(200)
@@ -230,6 +230,7 @@ def test_way_in_step_is_silent_without_the_marked_cards_recording(page):
         page.evaluate(REC, k)
     page.fill('#pname', 'Kid'); page.click('#app .go'); page.wait_for_timeout(300)
     assert page.locator('.starts button').count() == 3 and page.evaluate("()=>LOG") == []
+    page.wait_for_timeout(700)                                                    # the cards take taps 0.8 s after the step appears (#313)
     page.click('.starts button >> nth=1'); page.wait_for_timeout(200)
     assert page.evaluate("()=>LOG")[:2] == ['ins_way_read|luo', 'play']
     assert page.evaluate("()=>ctx.way") == 1 and page.evaluate("()=>S.profiles.length") == 0
@@ -241,8 +242,7 @@ def test_start_steps_without_dholuo_recordings_are_silent(page):
     page.evaluate(REC, 'ins_animal|en')                                           # an English recording does not play by itself
     page.click('.av.new'); page.wait_for_timeout(200)
     page.locator('#app .avs .av').first.click(); page.wait_for_timeout(200)
-    page.click('#app .go'); page.wait_for_timeout(200)                            # ▶ with an empty name
-    page.fill('#pname', 'Kid'); page.click('#app .go'); page.wait_for_timeout(200)
+    page.click('#app .go'); page.wait_for_timeout(200)                            # ▶ with an empty name goes on (#313)
     assert page.locator('.starts button').count() == 3 and page.evaluate("()=>LOG") == []
     assert page.errors == [], page.errors
 

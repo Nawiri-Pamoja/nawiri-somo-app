@@ -137,7 +137,10 @@ def test_adults_area(page):
     assert page.evaluate("()=>[view, helper]") == ['helper', True]
     t = page.inner_text('#app')
     for s in ['Check the Dholuo', 'Record Dholuo', 'Review and send' if page.evaluate("()=>!!CONFIG.sendUrl") else 'Save as a file',
-              'Feedback and ideas', 'Super-helpers', 'Settings', 'All lessons open', 'test English', 'Leave helper mode']:
+              'Feedback and ideas', 'Leave helper mode']:
+        assert s in t, s
+    page.click('#app .hmore'); t = page.inner_text('#app')         # #312: the rare things are under “More ⋯”
+    for s in ['Super-helpers', 'Settings', 'All lessons open', 'test English', 'Leave helper mode']:
         assert s in t, s
     for s in ['What the symbols mean', 'skin tone', 'Reading check', '‹ ⚙']:          # moved to the other pages / removed
         assert s not in t, s

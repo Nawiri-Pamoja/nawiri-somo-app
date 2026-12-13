@@ -45,13 +45,14 @@ function freeAvs(except) {
 VIEWS.who = app => {
   const sum = S.profiles.reduce((a, p) => a + (p.seeds || 0), 0), trees = Math.min(12, Math.floor(sum / 150));
   app.innerHTML = `<img class="logo-lg" src="${LOGO}" alt=""><h2 class="c">Nawiri Pamoja</h2>
-    <div class="avs">${S.profiles.map(p => `<button class="av" onclick="pickP('${p.id}')"><span>${avH(p)}</span><b class="avn">${esc(p.name || '')}</b><small>${plantOf(p.seeds || 0)[1]} ${p.seeds || 0}</small></button>`).join('')}
+    <div class="avs">${S.profiles.map(p => `<button class="av" onclick="pickP('${p.id}')"><span>${avH(p)}</span>${p.name ? `<b class="avn">${esc(p.name)}</b>` : ''}<small>${plantOf(p.seeds || 0)[1]} ${p.seeds || 0}</small></button>`).join('')}
       <button class="av new" onclick="go('newp',{step:1})"><span>+</span></button></div>
     ${S.profiles.length ? `<div class="village"><b>Pamoja</b> · ${'🌳'.repeat(trees) || '🌱'} · ${sum}</div>` : ''}
     ${offCan() ? `<p id="offs" class="offs">${offH()}</p>` : ''}`;          // adults: ⚙ in the header; ready offline (#150)
 };
 function pickP(id) { lockHelper(); S.cur = id; save(); go('home'); }
-/* a new profile: 1 the animal, 2 the name (required, #132), 3 the way in.
+/* a new profile: 1 the animal, 2 the name (optional since #313: ▶ goes on with an empty field too, so a child alone who
+   cannot write yet is not stopped; the field is not focused by itself, so the keyboard does not cover ▶), 3 the way in.
    🔊 on the animal and name steps plays the spoken instruction of the step (issue #135): the Dholuo recording, then the
    English (recording or device voice); shown only when one of them can be played.
    Each step also plays its line once by itself when it appears (#22): only the Dholuo recording (the child's language is not
@@ -67,32 +68,36 @@ function insAuto(step, ks) { const s = ctx.said = ctx.said || {}; if (s[step]) r
 const WAY_CARDS = [['way_new', '🐣', 'Achako', 'I am new. Listen, then learn to read.', 'en', 'A'],
   ['way_read', '📖', 'Anyalo somo', 'I can read. Start with words.', 'en', 'C'],
   ['way_luo', '🔁', 'I speak English', 'I want to learn Dholuo.', 'luo', 'C']];
-function wayTap(i) { ctx.way = i; document.querySelectorAll('.starts button').forEach((b, j) => { b.classList.toggle('on', j === i); b.setAttribute('aria-pressed', j === i); });
+/* a quick second tap on ▶ of the name step lands on a card of the way-in step: ▶ of the name step lies where the second
+   card is (measured at six sizes, also 800×1280), so the mark moved from 🐣 to 📖 and the next ▶ made a profile that
+   starts at stage C, which cannot be changed afterwards. Since the name is optional (#313) every child who does not write
+   passes this ▶. So the three cards take no tap for WAY_WAIT after the step appears (as CH_WAIT and LIT_WAIT); ▶ is
+   not delayed. d < 0: the device's clock was set back since: let the tap through, as navTap() does. */
+const WAY_WAIT = 800; let wayAt = 0;
+function wayTap(i) { const d = Date.now() - wayAt; if (d >= 0 && d < WAY_WAIT) return; ctx.way = i; document.querySelectorAll('.starts button').forEach((b, j) => { b.classList.toggle('on', j === i); b.setAttribute('aria-pressed', j === i); });
   stopSound(); insPlay([[I('ins_' + WAY_CARDS[i][0]), ['luo', 'en']]]); }
 function wayGo() { const w = WAY_CARDS[ctx.way || 0]; mkP(w[4], w[5]); }
 VIEWS.newp = app => {
   if (ctx.step === 1) { app.innerHTML = `<h2 class="c">${tone('👋')} ${insStartBtn('animal')}</h2><div class="avs">${freeAvs().map(c => `<button class="av" onclick="ctx.av='${c.av}';ctx.ring=${c.ring};ctx.step=2;render()"><span>${avH(c)}</span></button>`).join('')}</div>
     <button class="small-link" onclick="go('who')">‹</button>`; insAuto(1, ['animal']); return; }
-  if (ctx.step === 2 || !(ctx.name || '').trim()) { ctx.step = 2;
+  if (ctx.step !== 3) { ctx.step = 2;
     app.innerHTML = `<h2 class="c"><span style="font-size:64px">${avH(ctx)}</span> ${insStartBtn('name')}</h2>
-    <input id="pname" maxlength="16" placeholder="Nyingi / name" autocomplete="off" value="${esc(ctx.name || '')}" oninput="ctx.name=this.value;nameHint(0)" onkeydown="if(event.key==='Enter')nameNext()">
-    ${nameHintH(ctx.hint)}${nextBtn('nameNext()').replace('aria-label="Next"', 'aria-label="Continue"')}
-    <button class="small-link" onclick="ctx.step=1;ctx.hint=0;render()">‹</button>`;
-    setTimeout(() => { try { $('pname').focus(); } catch (e) {} }, 50); insAuto(2, ['name']); return; }
-  const w = ctx.way || 0;
-  // animal and name on one line, so the three cards and ▶ fit a small screen without scrolling (360×560, 320×568)
-  app.innerHTML = `<h2 class="c wayh"><span>${avH(ctx)}</span><small class="pnm">${esc(ctx.name.trim())}</small></h2>
+    <input id="pname" maxlength="16" placeholder="${NAME_PH}" autocomplete="off" value="${esc(ctx.name || '')}" oninput="ctx.name=this.value" onkeydown="if(event.key==='Enter')nameNext()">
+    ${nextBtn('nameNext()').replace('aria-label="Next"', 'aria-label="Continue"')}
+    <button class="small-link" onclick="ctx.step=1;render()">‹</button>`;
+    insAuto(2, ['name']); return; }
+  const w = ctx.way || 0, nm = (ctx.name || '').trim();
+  // animal and name on one line, so the three cards and ▶ fit a small screen without scrolling (360×560, 320×568); no name: only the animal
+  app.innerHTML = `<h2 class="c wayh"><span>${avH(ctx)}</span>${nm ? `<small class="pnm">${esc(nm)}</small>` : ''}</h2>
     <div class="starts">${WAY_CARDS.map((c, i) => `<button class="${i === w ? 'on' : ''}" aria-pressed="${i === w}" onclick="wayTap(${i})"><span>${c[1]}</span><b>${c[2]}</b><small>${c[3]}</small></button>`).join('')}</div>
     ${nextBtn('wayGo()').replace('aria-label="Next"', 'aria-label="Continue"')}
-    <button class="small-link" onclick="ctx.step=2;ctx.hint=0;render()">‹</button>`;
+    <button class="small-link" onclick="ctx.step=2;render()">‹</button>`;
   insAuto(3, [WAY_CARDS[w][0]]);   // #214: only the marked card's line (on arrival 🐣), so what is heard belongs to it
 };
-/* the name is required (#132): an empty or blank name does not go on; a friendly bubble (not red) asks for one and goes
-   away when the child types; on the profile screen ▶ also plays the Dholuo recording of ins_name (#22), else nothing.
-   Its space is kept from the start, so ▶ does not move. Also used by ✎ Rename. */
-const nameHintH = on => `<div id="namehint" class="namehint${on ? ' on' : ''}" aria-live="polite"><span class="ti">✏️</span><span class="tx">Write a name, please (a nickname is fine)</span></div>`;
-function nameHint(on) { const h = $('namehint'); if (h) h.classList.toggle('on', !!on); if (view === 'newp' && !$('modal')) ctx.hint = !!on; }   // in ctx: a later render() keeps it
-function nameNext() { if (!(ctx.name || '').trim()) { stopSound(); insPlay([[I('ins_name'), ['luo']]]); return nameHint(1); } ctx.step = 3; render(); }   // + the Dholuo line (#22), else silent
+/* the name is optional (#313, replaces the required name of #132: every animal exists only once on a device, #35, so
+   adults tell profiles apart without it). ▶ and Enter go on, also with an empty or blank field; mkP() trims it. */
+const NAME_PH = 'Nyingi / name (not needed)';
+function nameNext() { ctx.step = 3; wayAt = Date.now(); render(); }
 /* one profile = one learning path: dir and start are set here only and never change (issue #21).
    A wrong pick → delete the profile in the helper area (🗑) and make a new one. */
 function mkP(d, start) {
@@ -339,7 +344,7 @@ function dictList() {
 /* ---------- me ---------- */
 VIEWS.me = app => {
   const p = P(), pl = plantOf(p.seeds || 0), nx = PLANT.find(x => x[0] > (p.seeds || 0)), stars = Object.values(p.stars).reduce((a, b) => a + b, 0);
-  app.innerHTML = `<div class="card"><div class="pic xl">${avH(p)}</div><div class="tt">${esc(p.name || '')}</div>
+  app.innerHTML = `<div class="card"><div class="pic xl">${avH(p)}</div>${p.name ? `<div class="tt">${esc(p.name)}</div>` : ''}
     <div class="plant">${pl[1]}</div><div class="nt">${p.seeds || 0} 🌱${nx ? ` → ${nx[1]} ${nx[0]}` : ''}</div>
     <div class="stats">${[['stars', '⭐', stars], ['known', '📚', mastered(p)], ['lessons', '✅', Object.keys(p.stars).length]]
       .map(x => `<button onclick="tip('${x[0]}')">${x[1]}<b>${x[2]}</b></button>`).join('')}</div></div>
@@ -421,41 +426,58 @@ function voiceInfo() {
   const ids = [...new Set([].concat(...PATH.filter(u => u.stage === 'A').map(u => u.ids)))].map(I).filter(it => it && it.pic), n = ids.length, en = ids.filter(it => hasAudio(it.id, 'en')).length, luo = ids.filter(it => hasAudio(it.id, 'luo')).length;
   return `<p class="note voiceinfo">🔊 English voice on this device: <b>${V.en ? esc(V.en.name) : '⚠ none'}</b>${V.en ? '' : ' – only recorded English can be heard here'}. Stage A (listen), ${n} words: <b>${en}</b> with English recording, <b>${luo}</b> with Dholuo recording. Words without a voice are skipped in stage A.</p>`;
 }
-VIEWS.helper = app => {
+/* The Helpers page (#312, decided by Philipp, 12 Dec 2026): what a helper does every day first, everything rare under
+   “More ⋯” (ctx.more: a later render() keeps it open, a fresh visit starts closed; go('helper', {more: 1}) opens it at once).
+   The storage warning stays on the main part; a fresh answer to a note puts a dot on “More ⋯” until it is opened (ctx.ndot). */
+const NDOT = '<b class="gbadge" role="img" aria-label="new answers to your notes"></b>';
+function helperMoreTap() { ctx.more = !ctx.more; ctx.ndot = 0; render(); }
+function helperFiles() {
+  return `<p class="note">${CONFIG.sendUrl ? 'No internet for a long time? Save a file and send it by WhatsApp or e-mail, or bring it to another device with “Import”.' : 'Save one file with everything new and send it by WhatsApp or e-mail to Nawiri Pamoja, or open it on another device with “Import”.'}</p>
+   <div class="hl"><button class="btn ${CONFIG.sendUrl ? 'alt' : ''}" onclick="exportAll(false)">💾 Save as a file</button><label class="btn alt">📥 Import<input type="file" hidden onchange="importAny(this.files[0])"></label></div>${S.lastFile ? `<p class="note lastfile">💾 Last file: ${new Date(S.lastFile).toLocaleString()}</p>` : ''}
+   <p class="note"><button class="chip" onclick="exportAll(true)">📦 Everything again as a file</button> (only if a file got lost)</p>`;
+}
+function helperMoreH() {                                   // under “More ⋯”: only drawn when open
   const all = checkable(), chk = all.filter(it => S.edits[it.id] || it.chk).length, uns = all.filter(it => statusOf(it) === 'unsure').length, rec = all.concat(KIND.syl).filter(it => hasAudio(it.id, 'luo')).length;
   const tg = (k, lab) => `<button class="chip ${S.set[k] ? 'on' : ''}" onclick="S.set.${k}=!S.set.${k};save();render()">${S.set[k] ? '☑' : '☐'} ${lab}</button>`;
-  app.innerHTML = `<h2>✎ Helpers</h2>${voiceInfo()}<button class="btn alt wide" onclick="go('guide')">📖 The full guide for helpers</button>${S.sup && openItems().length ? `<button class="btn wide" onclick="go('rev',{})">🔔 ${openItems().length} to check</button>` : ''}
-   <p class="note">The Dholuo in this app was written without a native speaker. <b>${chk}</b> of ${all.length} entries are checked, <b>${uns}</b> are marked “not sure”. <b>${rec}</b> of ${all.length + KIND.syl.length} have a recorded Dholuo voice, <b>${recPool('path', 'en').filter(it => hasAudio(it.id, 'en')).length}</b> of ${recPool('path', 'en').length} a recorded English voice.</p>
-   ${insInfo()}
-   <div class="hl"><button class="btn" onclick="go('check',{})">✓ Check the Dholuo</button><button class="btn" onclick="go('recorder',{lang:'luo'})">🎙️ Record Dholuo</button><button class="btn" onclick="go('recorder',{lang:'en'})">🎙️ Record English</button>
-   <button class="btn alt" onclick="openAdd()">+ Add our own word</button><button class="btn alt" onclick="go('dict',{from:'helper'})">📖 Find a word and fix it</button></div>
-   <p class="note" id="offst">${offLine()}</p>
-   <h3>Your name and agreement</h3>
-   <input placeholder="Your name or a nickname (thank-you list)" value="${esc(S.helper.name)}" maxlength="40" oninput="S.helper.name=this.value;save()">
-   <button class="chip agree ${S.helper.ok ? 'on' : ''}" onclick="S.helper.ok=!S.helper.ok;save();render()">${S.helper.ok ? '☑' : '☐'} We agree that our corrections, words and voices are published freely in the Nawiri Pamoja app (licence CC BY-SA 4.0), with our names in the thank-you list.</button>
-   <h3>Send to Nawiri Pamoja</h3>
-   ${CONFIG.sendUrl ? `<button class="btn wide" onclick="go('outbox')">📤 Review and send <span id="sendn"></span></button><p class="note keepw" id="keepw"></p>
-   <p class="note">Everything new from this device goes straight to Nawiri Pamoja${S.lastSend ? ' (last time: ' + new Date(S.lastSend).toLocaleString() + ')' : ''}. ${S.sup ? 'You are a super-helper: your ' + S.sup.langs.map(langName).join(' and ') + ' work goes into the app directly.' : 'A super-helper checks it, then it goes into the app for everyone.'}</p>` : ''}
-   <p class="note">${CONFIG.sendUrl ? 'No internet for a long time? Save a file and send it by WhatsApp or e-mail, or bring it to another device with “Import”.' : 'Save one file with everything new and send it by WhatsApp or e-mail to Nawiri Pamoja, or open it on another device with “Import”.'}</p>
-   <div class="hl"><button class="btn ${CONFIG.sendUrl ? 'alt' : ''}" onclick="exportAll(false)">💾 Save as a file</button><label class="btn alt">📥 Import<input type="file" hidden onchange="importAny(this.files[0])"></label></div>${S.lastFile ? `<p class="note lastfile">💾 Last file: ${new Date(S.lastFile).toLocaleString()}</p>` : ''}
-   <p class="note"><button class="chip" onclick="exportAll(true)">📦 Everything again as a file</button> (only if a file got lost)</p>
-   <h3>Feedback and ideas</h3>
-   <p class="note">A mistake, an idea, something hard to understand, a technical problem – tell us. Dholuo or English.</p>
-   <button class="btn alt wide" onclick="kmOther('helper')">💬 Write to Nawiri Pamoja</button>
-   ${notesList()}
+  return `<div class="hmorep">${notesList()}
    ${CONFIG.feedbackMail ? `<p class="note">Pictures or something longer?<br>E-mail <a href="mailto:${esc(CONFIG.feedbackMail)}?subject=Somo">${esc(CONFIG.feedbackMail)}</a></p>` : ''}
+   ${CONFIG.sendUrl ? `<h3>Files</h3>${helperFiles()}` : ''}
    <h3>Super-helpers</h3>
    ${S.sup ? `<p class="note">⭐ <b>${esc(S.sup.name)}</b> – super-helper for ${S.sup.langs.map(langName).join(' and ')}.<br>You check what others send.${REVQ === null ? ' Connect to the internet to see it.' : ''}</p>
      <div class="hl"><button class="btn ${openItems().length ? '' : 'alt'}" onclick="go('rev',{})">🔔 ${openItems().length} to check</button><button class="chip" onclick="dropKey()">Remove key from this device</button></div>`
    : `<p class="note">One or two trusted native speakers check everything others send before children see it. They get a personal key from Nawiri Pamoja.</p>
      <div class="hl"><input id="skey" placeholder="Super-helper key" autocomplete="off"><button class="btn alt" onclick="setKey($('skey').value)">OK</button></div>`}
-   <h2 class="sec">⚙️ Settings</h2><div class="chips"><button class="chip ${S.set.entts !== false ? 'on' : ''}" onclick="S.set.entts=S.set.entts===false;save();render()">${S.set.entts !== false ? '☑' : '☐'} Use the device's voice for English that is not recorded yet</button>${tg('sw', 'Read Dholuo with the Swahili voice until recorded')}${tg('openAll', 'All lessons open')}</div>
+   <h3>⚙️ Settings</h3><div class="chips"><button class="chip ${S.set.entts !== false ? 'on' : ''}" onclick="S.set.entts=S.set.entts===false;save();render()">${S.set.entts !== false ? '☑' : '☐'} Use the device's voice for English that is not recorded yet</button>${tg('sw', 'Read Dholuo with the Swahili voice until recorded')}${tg('openAll', 'All lessons open')}</div>
    <p class="note">English voice: <b>${V.en ? esc(V.en.name) : '⚠ none'}</b> · Swahili voice: <b>${V.sw ? esc(V.sw.name) : 'not found'}</b>
      <button class="chip" onclick="tts('Good morning. How are you?','en')">▶ test English</button><button class="chip" onclick="tts('Oyawore. Idhi nade?','sw').then(ok=>ok||toast('No Swahili voice'))">▶ test Dholuo</button></p>
    ${deferredInstall ? `<button class="btn wide" onclick="installApp()">📲 Install on this device</button>` : ''}
-   ${COMMUNITY.by && COMMUNITY.by.length ? `<h3>Erokamano!</h3><p class="note">${COMMUNITY.by.map(esc).join(' · ')}</p>` : ''}
+   <h3>About this app's Dholuo and voices</h3>
+   ${voiceInfo()}
+   <p class="note">The Dholuo in this app was written without a native speaker. <b>${chk}</b> of ${all.length} entries are checked, <b>${uns}</b> are marked “not sure”. <b>${rec}</b> of ${all.length + KIND.syl.length} have a recorded Dholuo voice, <b>${recPool('path', 'en').filter(it => hasAudio(it.id, 'en')).length}</b> of ${recPool('path', 'en').length} a recorded English voice.</p>
+   <p class="note" id="offst">${offLine()}</p>
+   ${COMMUNITY.by && COMMUNITY.by.length ? `<h3>Erokamano!</h3><p class="note">${COMMUNITY.by.map(esc).join(' · ')}</p>` : ''}</div>`;
+}
+VIEWS.helper = app => {
+  if (notesNews() && !ctx.more) ctx.ndot = 1;              // the toast about notes: a dot on “More ⋯” until it is opened
+  app.innerHTML = `<h2>✎ Helpers</h2><p class="note">Try anything you like. Nothing leaves this device until you tap Send.</p>
+   <p class="note offwarn" id="offwarn">${offWarn()}</p>
+   ${S.sup && openItems().length ? `<button class="btn wide" onclick="go('rev',{})">🔔 ${openItems().length} to check</button>` : ''}
+   <div class="hl"><button class="btn" onclick="go('check',{})">✓ Check the Dholuo</button><button class="btn" onclick="go('recorder',{lang:'luo'})">🎙️ Record Dholuo</button><button class="btn" onclick="go('recorder',{lang:'en'})">🎙️ Record English</button>
+   <button class="btn alt" onclick="openAdd()">+ Add our own word</button><button class="btn alt" onclick="go('dict',{from:'helper'})">📖 Find a word and fix it</button></div>
+   <h3>Your name and agreement</h3>
+   <input placeholder="Your name or a nickname (thank-you list)" value="${esc(S.helper.name)}" maxlength="40" oninput="S.helper.name=this.value;save()">
+   <button class="chip agree ${S.helper.ok ? 'on' : ''}" onclick="S.helper.ok=!S.helper.ok;save();render()">${S.helper.ok ? '☑' : '☐'} We agree that our corrections, words and voices are published freely in the Nawiri Pamoja app (licence CC BY-SA 4.0), with our names in the thank-you list.</button>
+   <h3>Send to Nawiri Pamoja</h3>
+   ${CONFIG.sendUrl ? `<button class="btn wide" onclick="go('outbox')">📤 Review and send <span id="sendn"></span></button><p class="note keepw" id="keepw"></p>
+   <p class="note">Everything new from this device goes straight to Nawiri Pamoja${S.lastSend ? ' (last time: ' + new Date(S.lastSend).toLocaleString() + ')' : ''}. ${S.sup ? 'You are a super-helper: your ' + S.sup.langs.map(langName).join(' and ') + ' work goes into the app directly.' : 'A super-helper checks it, then it goes into the app for everyone.'}</p>` : helperFiles()}
+   <h3>Feedback and ideas</h3>
+   <p class="note">A mistake or an idea? Tell us, in Dholuo or English.</p>
+   <button class="btn alt wide" onclick="kmOther('helper')">💬 Write to Nawiri Pamoja</button>
+   <button class="btn alt wide" onclick="go('guide')">📖 The full guide for helpers</button>
+   <button class="btn alt wide hmore" aria-expanded="${ctx.more ? 'true' : 'false'}" onclick="helperMoreTap()">${ctx.more ? 'Less' : 'More ⋯'}${ctx.ndot && !ctx.more ? NDOT : ''}</button>
+   ${ctx.more ? helperMoreH() : ''}
    <button class="btn alt wide" onclick="adultLeave()">Leave helper mode</button>`;
-  offFill(); keepStorage().then(sendCount); refreshQueue(); notesNews();      // every visit (throttled; normal helpers only with notes waiting, #79)
+  offFill(); keepStorage().then(sendCount); refreshQueue();      // every visit (throttled; normal helpers only with notes waiting, #79); notesNews() above
 };
 /* the way in on the Learners page (#131): the same icon and name as on the profile screen (VIEWS.newp); the words after
    them did not fit one line at 320 px (147 px left beside the animal and ⋯), so the legend below explains the three */
@@ -519,12 +541,14 @@ function offLine() {                                       // the helper area: w
   if (offCtl() && !OFF.k) return 'Ready offline: page ✓ · checking …';
   const ok = offReady(), part = ([d, t]) => `<b>${offN(d)}</b> / ${offN(t)}`;
   return `Ready offline: page ${offCtl() ? '✓' : '⏳'}${OFF.k ? ` · pictures ${part(OFF.pics)}${OFF.voices[1] ? ` · voices ${part(OFF.voices)}` : ''}` : ''}${ok ? ' ✓'
-    : OFF.full ? '<br>⚠ Storage full: make space on this device, then open Somo with internet'
-    : navigator.onLine ? ' – keep Somo open with internet for a moment' : ' – open Somo with internet to finish'}`;
+    : OFF.full ? '' : navigator.onLine ? ' – keep Somo open with internet for a moment' : ' – open Somo with internet to finish'}`;
 }
+/* storage full (#312): on the main part of the Helpers page, also with “More ⋯” closed (offLine() lives under “More”) */
+const offWarn = () => offCan() && OFF.full && !offReady() ? '⚠ Storage full: make space on this device, then open Somo with internet' : '';
 function offShow() {
   const a = $('offs'); if (a) a.innerHTML = offH();
   const b = $('offst'); if (b) b.innerHTML = offLine();
+  const w = $('offwarn'); if (w) w.textContent = offWarn();
 }
 function offFill() {                                       // ask the service worker to fill (one request at a time)
   if (!offCtl() || OFF.busy) return offShow();
@@ -549,21 +573,21 @@ function offStart() {
   window.addEventListener('offline', offShow);
   offFill();
 }
-function delP(id) { const p = S.profiles.find(x => x.id === id); if (!p || !confirm('Delete ' + p.av + ' ' + (p.name || '') + ' and all progress?')) return; closeModal(); S.profiles = S.profiles.filter(x => x.id !== id); if (S.cur === id) S.cur = null; save(); render(); }
+function delP(id) { const p = S.profiles.find(x => x.id === id); if (!p || !confirm('Delete ' + [p.av, p.name].filter(x => x).join(' ') + ' and all progress?')) return; closeModal(); S.profiles = S.profiles.filter(x => x.id !== id); if (S.cur === id) S.cur = null; save(); render(); }
 /* ⋯ on a learner in the adults' area: rename, change the animal, delete (with confirmation) */
 function pMenu(id) {
   const p = S.profiles.find(x => x.id === id); if (!p) return;
-  sheet(`<div class="pic lg">${avH(p)}</div><div class="tt">${esc(p.name || '')}</div>
+  sheet(`<div class="pic lg">${avH(p)}</div>${p.name ? `<div class="tt">${esc(p.name)}</div>` : ''}
     <button class="btn alt wide" onclick="pName('${id}')">✎ Rename</button><button class="btn alt wide" onclick="pAnimal('${id}')">${avH(p)} Change animal</button>
     <button class="btn warn wide" onclick="delP('${id}')">🗑 Delete</button>`, [['Close', 'closeModal()', 'alt']]);
 }
 function pName(id) {
   const p = S.profiles.find(x => x.id === id); if (!p) return;
-  sheet(`<div class="pic lg">${avH(p)}</div><input id="pren" maxlength="16" placeholder="Nyingi / name" autocomplete="off" value="${esc(p.name || '')}" oninput="nameHint(0)" onkeydown="if(event.key==='Enter')pNameSave('${id}')">${nameHintH()}`,
+  sheet(`<div class="pic lg">${avH(p)}</div><input id="pren" maxlength="16" placeholder="${NAME_PH}" autocomplete="off" value="${esc(p.name || '')}" onkeydown="if(event.key==='Enter')pNameSave('${id}')">`,
     [['✓ Save', `pNameSave('${id}')`], ['Cancel', `pMenu('${id}')`, 'alt']]);
   setTimeout(() => { try { $('pren').focus(); } catch (e) {} }, 50);
 }
-function pNameSave(id) { const p = S.profiles.find(x => x.id === id), n = ($('pren').value || '').trim().slice(0, 16); if (!p) return; if (!n) return nameHint(1); p.name = n; save(); closeModal(); render(); }   // an empty name is not saved (#132)
+function pNameSave(id) { const p = S.profiles.find(x => x.id === id), n = ($('pren').value || '').trim().slice(0, 16); if (!p) return; p.name = n; save(); closeModal(); render(); }   // an empty field = no name (#313)
 function pAnimal(id) {
   const p = S.profiles.find(x => x.id === id); if (!p) return;
   const own = {av: p.av, ring: p.ring || 0}, cs = freeAvs(p), on = c => c.av === own.av && c.ring === own.ring;
@@ -825,8 +849,6 @@ function planEnd(app, top, blk, left) {
 const sayText = (it, lang) => lang === 'en' ? (it.letter ? it.letter.toUpperCase() + ' … ' + it.en : it.en) : luoOf(it);
 /* "Instructions" (issue #135): in Dholuo also the lines without Dholuo yet – the Dholuo super-helper writes it first (✎) */
 function recPool(sc, lang) { return (sc === 'path' ? lessonOrder(lang) : (KIND[sc] || [])).filter(it => sayText(it, lang) || sc === 'ins'); }
-const insInfo = () => { const L = KIND.ins || [], n = L.filter(it => hasAudio(it.id, 'luo')).length;
-  return `<p class="note insinfo">🗣️ Instructions: <b>${n}</b> of ${L.length} in Dholuo, <b>${L.filter(it => hasAudio(it.id, 'en')).length}</b> in English. <button class="chip" onclick="go('recorder',{lang:'luo',sc:'ins'})">🎙️ Record</button></p>`; };
 VIEWS.recorder = app => {
   let lang = ctx.lang || 'luo', sc = ctx.sc || (lang === 'luo' ? 'plan' : 'path'); if (sc === 'plan' && lang !== 'luo') sc = 'path';   // the plan is for Dholuo only
   ctx.lang = lang; ctx.sc = sc;

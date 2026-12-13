@@ -7,7 +7,7 @@
    The result screen (VIEWS.res) plays one line once: book_done for the first booklet passed (#162), try_again when the
    lesson is not passed yet, otherwise well_done (#29). */
 const INS_LINES = `animal|🦁|Choose your animal.|
-name|✏️|Write your name.|
+name|✏️|Write your name if you like. Or tap the arrow.|
 way_new|🐥|I am new: listen first, then learn to read.|
 way_read|📖|I can read: start with words.|
 way_luo|🔁|I speak English and want to learn Dholuo.|
