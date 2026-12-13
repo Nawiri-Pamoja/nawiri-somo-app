@@ -54,7 +54,7 @@ def test_file_then_send(browser, served):
     assert pg.evaluate("()=>files.length") == 1 and sorted(pg.evaluate("()=>Object.keys(files[0].audio)")) == THREE
     assert pg.evaluate("()=>toasts[toasts.length-1]") == '💾 File saved ✓'
     assert '(4 new)' in new_count(pg)                                  # the file sent nothing
-    assert '💾 Last file: ' in pg.inner_text('#app')
+    pg.evaluate("()=>go('helper',{more:1})"); assert '💾 Last file: ' in pg.inner_text('#app')      # under “More ⋯” (#312)
     send(pg); d = sent[-1]
     assert sorted(d['audio']) == THREE and [n['text'] for n in d['notes']] == ['before the file']
     assert 'all sent' in new_count(pg) and pg.evaluate("()=>S.notes.length") == 0

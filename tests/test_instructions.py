@@ -1,8 +1,8 @@
 """Issue #135: spoken instructions. One item `ins_<key>` per start screen and kind of exercise (src/data_ins.js), English
 only until the Dholuo super-helper writes the Dholuo. The first time a kind of exercise appears in a session its line is
 played once in the child's home language (dir 'en': the Dholuo recording only); dir 'luo' (#302): nothing by itself, the
-hint symbol plays English (recording or device voice); the hint symbol plays it again; a tap stops it; the task's own sound waits for it. Recorder scope “Instructions”,
-the count in the helper area, 🔊 on the start screens. #22: the profile steps play their Dholuo line by themselves; a tap on
+hint symbol plays English (recording or device voice); the hint symbol plays it again; a tap stops it; the task's own sound waits for it. Recorder scope “Instructions”
+(the count in the helper area was removed by #312), 🔊 on the start screens. #22: the profile steps play their Dholuo line by themselves; a tap on
 a way-in card speaks and marks it, ▶ chooses."""
 import pathlib, re
 
@@ -119,11 +119,12 @@ def test_reading_check_plays_only_on_the_part_screens(page):
 
 
 def test_recorder_scope_instructions_and_helper_count(page):
-    page.evaluate("()=>{helper=true;go('helper')}"); page.wait_for_timeout(100)
+    # #312 (decided by Philipp, 12 Dec 2026): the line “🗣️ Instructions: N of n in Dholuo …” left the Helpers page on
+    # purpose (the same list is in the recorder and the plan), so this test no longer reads `.insinfo`: not a weaker test
+    page.evaluate("()=>{helper=true;go('helper',{more:1})}"); page.wait_for_timeout(100)
     n = page.evaluate("()=>KIND.ins.length")
-    assert f'Instructions: 0 of {n} in Dholuo' in page.inner_text('.insinfo')
-    page.evaluate(REC, 'ins_meet|luo'); page.evaluate("()=>render()")
-    assert f'Instructions: 1 of {n} in Dholuo' in page.inner_text('.insinfo')
+    assert page.locator('.insinfo').count() == 0 and 'Instructions:' not in page.inner_text('#app')
+    page.evaluate(REC, 'ins_meet|luo')
     page.evaluate("()=>go('recorder',{lang:'luo'})")
     page.click('#app .chip >> text=Instructions'); page.wait_for_timeout(100)
     assert page.evaluate("()=>[ctx.sc, ctx.list.length]") == ['ins', n - 1]

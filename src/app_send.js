@@ -48,13 +48,14 @@ function notesDone(done) {            // states from the published queue; a note
   (S.sentNotes || []).forEach(n => { const st = n.c && done && done[n.c]; if ((st === 'done' || st === 'seen') && n.st !== st) { n.st = st; n.told = 0; ch = true; } });
   if (ch) save(); return ch;
 }
-function notesNews() {                // one toast for what was finished since the helper last looked
-  const fresh = (S.sentNotes || []).filter(n => n.st && !n.told); if (!fresh.length) return;
+function notesNews() {                // one toast for what was finished since the helper last looked; true when it showed one (#312: the dot on “More ⋯”)
+  const fresh = (S.sentNotes || []).filter(n => n.st && !n.told); if (!fresh.length) return false;
   fresh.forEach(n => n.told = 1); save();
   const d = fresh.filter(n => n.st === 'done').length, s = fresh.length - d;
   toast(d ? `✓ Erokamano! ${d} of your notes ${d === 1 ? 'is' : 'are'} done.${s ? ' ' + s + ' seen.' : ''}` : `👀 Erokamano! ${s} of your notes ${s === 1 ? 'was' : 'were'} seen.`);
+  return true;
 }
-function notesList() {                // under “Feedback and ideas” in the helper area: newest first
+function notesList() {                // under “More ⋯” in the helper area (#312): newest first
   const l = (S.sentNotes || []).slice().reverse(); if (!l.length) return '';
   const row = n => `<li><span>${n.st === 'done' ? '✓ Done, thanks!' : n.st === 'seen' ? '👀 Seen, thanks!' : '⏳ waiting'}</span> <i>${esc(n.text)}</i></li>`;
   return `<div class="mynotes"><b>Your notes</b><ul>${l.slice(0, 5).map(row).join('')}</ul>${l.length > 5 ? `<details><summary>all ${l.length}</summary><ul>${l.slice(5).map(row).join('')}</ul></details>` : ''}</div>`;
