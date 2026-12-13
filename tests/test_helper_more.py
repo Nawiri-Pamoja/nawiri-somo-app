@@ -3,6 +3,7 @@
    main part, a fresh answer to a note puts a dot on “More ⋯” until it is opened, and the Instructions line is gone."""
 import functools, http.server, threading, pytest
 from conftest import ROOT, open_page
+from test_games import REDRAWN
 
 WORK = ['✓ Check the Dholuo', '🎙️ Record Dholuo', '🎙️ Record English', '+ Add our own word', '📖 Find a word and fix it']
 RARE = ['⚙️ Settings', 'Save as a file', 'Import', 'Your notes', 'Stage A (listen)', 'without a native speaker']
@@ -42,6 +43,7 @@ def test_more_closed_open_kept_by_render_closed_on_a_new_visit(page):
 @pytest.mark.parametrize('sup', [False, True])
 def test_the_five_work_buttons_fit_the_window(browser, app_url, size, sup):
     c, pg = open_page(browser, app_url, viewport={'width': size[0], 'height': size[1]})
+    pg.evaluate(REDRAWN)            # the app's second draw (0.8 s after its start) replaces the page: a button measured just then has no box (as #305)
     if sup:
         pg.evaluate("""()=>{S.sup={key:'x',name:'A',langs:['luo'],pin:pinHash('2580')};REVQ=[{q:'ani_dog',lang:'luo',opts:[{c:'c1',v:'guok'}]}];save()}""")
     pg.evaluate("()=>{helper=true;go('helper')}"); pg.wait_for_timeout(200)
