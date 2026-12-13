@@ -874,7 +874,8 @@ MD/                  Philipp's private notes, git-ignored
   Boro, an exception to the freeze). On the Helpers page under the five work buttons “🎙️ Let a guest record” (`guestDoorH()`)
   opens a sheet for the owner, “Who is recording?” (`guestSheet()`, the name trimmed and cut to 40 like a helper's);
   “▶ Open the door” asks for the microphone first (`micAsk()`: the system's question lands with the owner; refused → the
-  door stays shut and the page shows `micCard('guestTry()')`), then ends helper mode (`lockHelper()`) and opens
+  door stays shut and the page shows `micCard('guestTry()')`, scrolled into view: on a small phone the card lies below
+  the window and the owner would see nothing happen), then ends helper mode (`lockHelper()`) and opens
   `VIEWS.guest` (full screen like a lesson; not in `AREA`; ✕ and the back key → `adultLeave()`, to where ⚙ was first
   tapped, never to the Helpers page). The guest's screen has no English and no running text in any state: the name with
   `edit` (a tap: the name sheet for the next guest, “OK”/“Cancel”, the only English behind the door; hidden while a clip
@@ -882,11 +883,13 @@ MD/                  Philipp's private notes, git-ignored
   in the school script (`readH()`), one big button in the middle and small ones beside it (icons `record`, `stop`,
   `listen`, `again`, `next`, `close`, `edit` only; no ✓ at the door): `record` → `stop` → the clip plays once by itself
   (#136), then big `next` (= keep and go on, `guestKeep()`), small `again` and `listen`; with a flag of the quick check no
-  text, but `again` big and `next` small. `again` and `next` take no tap in the first 0.5 s after the stop (`GUEST_WAIT`,
+  text, but `again` big and `next` small. Before a recording the small `next` beside `record` (go on without one,
+  `guestSkip()`) is white like `again` (`.gskip`): orange means “keep” and appears only with a recording. `again` and `next` take no tap in the first 0.5 s after the stop (`GUEST_WAIT`,
   #177). After a kept clip ⭐ *Erokamano!* fills the card for 0.8 s; the end of the list and a clip that could not be saved
   show it with a big ✕ (a full device also leaves `S.guestLost`, shown once on the next visit of the Helpers page:
   “⚠ A guest's recording was not saved …”). Entries (`guestList()`, `guestOk()`): words with a picture (`picOk`, not the
-  copies `cvc`/`tr`) with Dholuo text, first stage A in course order (`stageAWords()`, the list `voiceInfo()` counts),
+  copies `cvc`/`tr`, **and not the 34 entries whose “picture” is text**, `GUEST_TXT`: the numbers 1–500, = and ½, because
+  the guest needs no reading) with Dholuo text, first stage A in course order (`stageAWords()`, the list `voiceInfo()` counts),
   then the other words in `lessonOrder('luo')`; never “not sure”, never one with a Dholuo recording (`hasAudio`) or in the
   box; walked once, so a passed entry does not come back while the door is open. `ins_guest` (“Look at the picture. Say
   its word. Then listen.”, 🎤) plays once when the door opens, only as a Dholuo recording (as `insAuto()`); its `listen`

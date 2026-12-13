@@ -984,7 +984,7 @@ async function guestGo(retry) {
   if (!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder)) { toast('Recording is not available here'); return; }
   try { (await micAsk()).getTracks().forEach(t => t.stop()); }      // the system's question lands with the owner, not the guest
   catch (e) { const n = e && e.name;                  // refused: the door does not open; the page shows the recorder's card (micCard)
-    if (view === 'helper') { ctx.gmic = name; render(); }
+    if (view === 'helper') { ctx.gmic = name; render(); const c = document.querySelector('#app .miccard'); if (c && c.scrollIntoView) c.scrollIntoView({block: 'center'}); }   // the card lies below the window on a small phone: without this nothing seems to happen
     if (n !== 'NotAllowedError') toast(n === 'NotFoundError' ? 'No microphone found on this device' : n === 'NotReadableError' ? 'The microphone is in use by another app' : 'Please allow the microphone');
     return; }
   if (view !== 'helper' || !helper) return;           // she left (or helper mode ended) meanwhile
@@ -993,9 +993,11 @@ async function guestGo(retry) {
   go('guest', {name, list: guestList(), i: -1}); guestStep(); render();
 }
 /* Which entries: only words with a picture (not the English reading copies cvc/tr), first the words of stage A (the list
-   voiceInfo counts), then the other words in course order; never one that is “not sure”, has a Dholuo recording
+   voiceInfo counts), then the other words in course order; never one whose picture is text (the numbers, = and ½: the
+   guest needs no reading), never one that is “not sure”, has a Dholuo recording
    (published or on this device) or lies in the box. The list is walked once: a passed entry does not come back. */
-const guestOk = it => !!it && it.kind === 'w' && it.picOk && !['cvc', 'tr'].includes(it.topic) && !!luoOf(it) && statusOf(it) !== 'unsure' && !hasAudio(it.id, 'luo') && !(GBOX && GBOX.has(it.id + '|luo'));
+const GUEST_TXT = /^[\w½=']+$/;                     // text as a “picture” (as picH): the numbers 1–500, = and ½. A guest who does not read sees “21” above *piero ariyo gachiel*
+const guestOk = it => !!it && it.kind === 'w' && it.picOk && !GUEST_TXT.test(it.pic) && !['cvc', 'tr'].includes(it.topic) && !!luoOf(it) && statusOf(it) !== 'unsure' && !hasAudio(it.id, 'luo') && !(GBOX && GBOX.has(it.id + '|luo'));
 function guestList() { const a = stageAWords(), seen = new Set(a.map(it => it.id));
   return a.concat(lessonOrder('luo').filter(it => it.kind === 'w' && !seen.has(it.id))).filter(guestOk).map(it => it.id); }
 function guestStep() { const L = ctx.list || []; do ctx.i++; while (ctx.i < L.length && !guestOk(I(L[ctx.i]))); }
@@ -1017,7 +1019,7 @@ VIEWS.guest = app => {
     const warn = r && r.warn && r.warn.length, row = st === 'recording' ? [gap, b('gbig rec on', 'stopRec()', icon('stop', '⏹')), gap]
       : st === 'pending' ? (warn ? [b('gsm gnext', 'guestKeep()', icon('next', '▶')), b('gbig gagain', 'guestAgain()', icon('again', '↻')), b('gsm', 'playBlob(rec.blob)', icon('listen', '🔊'))]
         : [b('gsm gagain', 'guestAgain()', icon('again', '↻')), b('gbig gnext', 'guestKeep()', icon('next', '▶')), b('gsm', 'playBlob(rec.blob)', icon('listen', '🔊'))])
-      : [gap, b('gbig rec', `startRec('${it.id}','luo')`, icon('record', '🎙️')), b('gsm gnext', 'guestSkip()', icon('next', '▶'))];
+      : [gap, b('gbig rec', `startRec('${it.id}','luo')`, icon('record', '🎙️')), b('gsm gskip', 'guestSkip()', icon('next', '▶'))];
     body = (ctx.thx ? thanks : `<div class="card gcard"><div class="gpic">${picH(it, 'xl').replace(/ alt="[^"]*"/g, ' alt=""')}</div>${readH(luoOf(it))}</div>`) + `<div class="grow${ctx.thx ? ' ghost' : ''}">${row.join('')}</div>`;
   }
   app.innerHTML = `<div class="sx gst">${top}<div class="exb">${body}</div></div>`;

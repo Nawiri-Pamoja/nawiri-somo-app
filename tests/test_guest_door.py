@@ -99,7 +99,7 @@ def test_with_a_dholuo_key_the_box_is_in_no_lesson_list_count_send_or_file(brows
         assert pg.inner_text('#sendn') == '– all sent ✓'
         assert pg.locator('#app .gboxb').inner_text() == '1 from guests: listen'
         pg.evaluate("()=>go('outbox')"); pg.wait_for_timeout(400)
-        assert '1 guest recording waits for you to listen. They are not sent.' in text(pg) and 'Nothing new' in text(pg)
+        assert '1 guest recording waits for you to listen. It is not sent.' in text(pg) and 'Nothing new' in text(pg)
         send(pg); assert sent == [] and 'Nothing new to send ✓' in pg.evaluate("()=>toasts")
         pg.evaluate("()=>exportAll(false)"); pg.wait_for_timeout(400)
         assert pg.evaluate("()=>files.length") == 0 and pg.evaluate("()=>toasts[toasts.length-1]") == 'Nothing new since the last file'
@@ -343,7 +343,7 @@ def test_picture_word_and_main_button_inside_the_window_after_every_tap(browser,
             pg.wait_for_timeout(550); pg.click('#app .grow .gagain'); pg.wait_for_function("()=>rec&&rec.state==='recording'"); inside(pg, h, w, 'again')
             pg.wait_for_timeout(600); pg.click('#app .grow .gbig'); pg.wait_for_function("()=>rec&&rec.state==='pending'"); inside(pg, h, w, 'stop 2')
             keep(pg); inside(pg, h, w, 'next')
-            pg.click('#app .grow .gsm.gnext'); pg.wait_for_timeout(100); inside(pg, h, w, 'next without a recording')
+            pg.click('#app .grow .gsm.gskip'); pg.wait_for_timeout(100); inside(pg, h, w, 'next without a recording')
         assert pg.errors == [], pg.errors
     finally: c.close()
 
@@ -360,3 +360,56 @@ def test_again_and_next_take_no_tap_in_the_first_half_second(page):           # 
     assert page.evaluate("()=>[rec&&rec.state, ctx.thx||0, haveLocal.size]") == ['pending', 0, 0]
     page.wait_for_timeout(500); page.click('#app .grow .gbig.gagain'); page.wait_for_function("()=>rec&&rec.state==='recording'")
     page.evaluate("()=>cancelRec()")
+
+
+# ---- after the review (three findings, fixed by the coordination) ----
+
+def test_microphone_refused_the_card_is_inside_the_window(browser, app_url):
+    """Finding 1 of the review: after “▶ Open the door” with a refused microphone the sheet closed and the card with the
+       way to switch the microphone on lay below the window at 360×560 and 320×568 (y 571–763 and 592–805): the owner saw
+       nothing happen. The card is brought into view."""
+    for w, h in [(360, 560), (320, 568), (360, 616)]:
+        c, pg = open_page(browser, app_url, viewport={'width': w, 'height': h})
+        c.add_init_script(STUB % json.dumps({'err': 'NotAllowedError', 'perm': 'denied'})); pg.reload(); pg.wait_for_timeout(1200)
+        try:
+            helper(pg)
+            pg.click('#app .gdoor'); pg.locator('#modal button', has_text='▶ Open the door').click()
+            pg.wait_for_selector('#app .miccard'); pg.wait_for_timeout(300)
+            b = pg.evaluate("()=>{const r=document.querySelector('#app .miccard').getBoundingClientRect();return [Math.round(r.top),Math.round(r.bottom),innerHeight]}")
+            assert b[0] >= 0 and b[1] <= b[2], (w, h, b)
+            assert pg.errors == [], pg.errors
+        finally: c.close()
+
+
+def test_the_door_shows_no_entry_whose_picture_is_text(page):
+    """Finding 2 of the review: 34 of the door's 290 entries had text as their “picture” (the numbers 1–500, = and ½):
+       a big “21” above its Dholuo word, for a guest who needs no reading. They are left out."""
+    helper(page)
+    pics = page.evaluate("()=>guestList().map(id=>[id, I(id).pic, I(id).topic])")
+    assert len(pics) > 200, len(pics)
+    assert [p for p in pics if re.fullmatch(r"[\w½=']+", p[1])] == [] and [p for p in pics if p[2] == 'num'] == []
+    assert page.evaluate("()=>guestOk(I('ani_dog'))") is True                     # a word with a real picture stays
+
+
+def test_before_a_recording_the_small_next_is_quiet(page):
+    """Finding 3 of the review: before a recording the small ▶ (go on without one) was full orange beside a pale record
+       button, the strongest thing on the screen. It is white now, as ↻; the orange ▶ appears only with a recording."""
+    helper(page); door(page)
+    WHITE, ORANGE = 'rgb(255, 255, 255)', page.evaluate("()=>{const d=document.createElement('i');d.style.color='var(--sun)';document.body.append(d);const c=getComputedStyle(d).color;d.remove();return c}")
+    bg = lambda sel: page.evaluate("s=>getComputedStyle(document.querySelector(s)).backgroundColor", sel)
+    assert page.locator('#app .grow .gnext').count() == 0 and bg('#app .grow .gsm.gskip') == WHITE
+    i = cur(page); page.click('#app .grow .gsm.gskip'); page.wait_for_timeout(100)
+    assert cur(page) != i and page.evaluate("()=>haveLocal.size") == 0                 # it still goes on without a recording
+    record(page)
+    assert bg('#app .grow .gbig.gnext') == ORANGE and bg('#app .grow .gsm.gagain') == WHITE
+
+
+def test_a_long_name_does_not_shrink_the_icons(browser, app_url):
+    """A note of the review: with a 40-character name the edit icon shrank to about 10 px and ✕ to 42 px at 320 px."""
+    c, pg = open_page(browser, app_url, viewport={'width': 320, 'height': 568})
+    try:
+        helper(pg); door(pg, 'Nyar Kanyamwa Min Akinyi Kod Otieno Mos')
+        m = pg.evaluate("()=>{const w=s=>Math.round(document.querySelector(s).getBoundingClientRect().width);return [w('#app .gtop .x'), w('#app .gname .ico'), document.documentElement.scrollWidth<=innerWidth]}")
+        short = (pg.evaluate("()=>{ctx.name='Atieno';render()}"), pg.evaluate("()=>Math.round(document.querySelector('#app .gname .ico').getBoundingClientRect().width)"))[1]
+        assert m[0] >= 44 and m[1] == short and m[2], (m, short)
+    finally: c.close()
