@@ -5,13 +5,13 @@ function go(v, c) { const lost = rec && rec.fromQueue && view === 'recorder';   
 function lockHelper() { helper = false; QUICK = false; learnOK = false; }    // the device goes to another learner: helper mode ends (issue #49)
 const VIEWS = {};
 /* screens that are not "inside a profile": the main menu, making a profile and the adults' area (issues #51, #66) */
-const NOKID = ['who', 'newp', 'gate', 'pin', 'helper', 'learners', 'legend', 'guide', 'check', 'recorder', 'rev', 'outbox', 'chkres'];
+const NOKID = ['who', 'newp', 'gate', 'pin', 'helper', 'learners', 'legend', 'guide', 'check', 'recorder', 'rev', 'outbox', 'chkres', 'guest', 'guestbox'];
 const todayN = p => p.last === dayN() ? (p.today || 0) : 0;          // lessons done today (☀️ goal: 3)
 const sunDots = n => [0, 1, 2].map(i => `<i class="${n > i ? 'on' : ''}"></i>`).join('');
 /* something to check for the super-helper: only a dot outside the helper area, the number only behind the sum/PIN (#147) */
 const GDOT = '<b class="gbadge" role="img" aria-label="new things to check"></b>';
 function render() {
-  const p = P(), full = view === 'ses' || view === 'duel', kid = p && !full && !NOKID.includes(view), nb = S.sup && REVQ ? openItems().length : 0;
+  const p = P(), full = view === 'ses' || view === 'duel' || view === 'guest', kid = p && !full && !NOKID.includes(view), nb = S.sup && REVQ ? openItems().length : 0;
   document.body.className = full ? 'full' : '';
   /* header: left the logo (→ main menu) and, inside a profile, the child's animal; right 🌱 ☀️ (inside a profile) and ⚙ (→ adults' area) */
   $('hdr').className = kid ? 'kid' : '';
@@ -385,7 +385,7 @@ function tipClose() { const d = $('tip'); if (d) d.remove(); tip.k = ''; }
 let adultFrom = 'home';
 const adultBack = () => go(adultFrom === 'home' && P() ? 'home' : 'who');
 function adultLeave() { lockHelper(); adultBack(); }   // leaving the adults' area for a child's screen ends helper mode (button and back key)
-const AREA = {helper: 'helper', pin: 'helper', recorder: 'helper', check: 'helper', guide: 'helper', rev: 'helper', outbox: 'helper', learners: 'learners', chkres: 'learners', legend: 'legend'};
+const AREA = {helper: 'helper', pin: 'helper', recorder: 'helper', check: 'helper', guide: 'helper', rev: 'helper', outbox: 'helper', guestbox: 'helper', learners: 'learners', chkres: 'learners', legend: 'legend'};
 function adultArea() { return view === 'gate' ? ctx.to : view === 'dict' ? (ctx.from === 'helper' ? 'helper' : '') : AREA[view] || ''; }
 function adultOpen() {                                   // ⚙ opens the menu, or closes it when it is open
   if ($('amenu')) return adultClose();
@@ -422,8 +422,9 @@ function gateTry() {
 }
 const checkable = () => KIND.w.concat(KIND.p, KIND.s).filter(it => it.luo || S.edits[it.id]);
 /* what a child hears on this device: English voice found? How much of stage A (listening) has a recording? */
+const stageAWords = () => [...new Set([].concat(...PATH.filter(u => u.stage === 'A').map(u => u.ids)))].map(I).filter(it => it && it.pic);   // also the first entries of the guest door (#314)
 function voiceInfo() {
-  const ids = [...new Set([].concat(...PATH.filter(u => u.stage === 'A').map(u => u.ids)))].map(I).filter(it => it && it.pic), n = ids.length, en = ids.filter(it => hasAudio(it.id, 'en')).length, luo = ids.filter(it => hasAudio(it.id, 'luo')).length;
+  const ids = stageAWords(), n = ids.length, en = ids.filter(it => hasAudio(it.id, 'en')).length, luo = ids.filter(it => hasAudio(it.id, 'luo')).length;
   return `<p class="note voiceinfo">🔊 English voice on this device: <b>${V.en ? esc(V.en.name) : '⚠ none'}</b>${V.en ? '' : ' – only recorded English can be heard here'}. Stage A (listen), ${n} words: <b>${en}</b> with English recording, <b>${luo}</b> with Dholuo recording. Words without a voice are skipped in stage A.</p>`;
 }
 /* The Helpers page (#312, decided by Philipp, 12 Dec 2026): what a helper does every day first, everything rare under
@@ -460,10 +461,11 @@ function helperMoreH() {                                   // under “More ⋯�
 VIEWS.helper = app => {
   if (notesNews() && !ctx.more) ctx.ndot = 1;              // the toast about notes: a dot on “More ⋯” until it is opened
   app.innerHTML = `<h2>✎ Helpers</h2><p class="note">Try anything you like. Nothing leaves this device until you tap Send.</p>
-   <p class="note offwarn" id="offwarn">${offWarn()}</p>
+   <p class="note offwarn" id="offwarn">${offWarn()}</p>${guestLostH()}
    ${S.sup && openItems().length ? `<button class="btn wide" onclick="go('rev',{})">🔔 ${openItems().length} to check</button>` : ''}
    <div class="hl"><button class="btn" onclick="go('check',{})">✓ Check the Dholuo</button><button class="btn" onclick="go('recorder',{lang:'luo'})">🎙️ Record Dholuo</button><button class="btn" onclick="go('recorder',{lang:'en'})">🎙️ Record English</button>
    <button class="btn alt" onclick="openAdd()">+ Add our own word</button><button class="btn alt" onclick="go('dict',{from:'helper'})">📖 Find a word and fix it</button></div>
+   ${guestDoorH()}
    <h3>Your name and agreement</h3>
    <input placeholder="Your name or a nickname (thank-you list)" value="${esc(S.helper.name)}" maxlength="40" oninput="S.helper.name=this.value;save()">
    <button class="chip agree ${S.helper.ok ? 'on' : ''}" onclick="S.helper.ok=!S.helper.ok;save();render()">${S.helper.ok ? '☑' : '☐'} We agree that our corrections, words and voices are published freely in the Nawiri Pamoja app (licence CC BY-SA 4.0), with our names in the thank-you list.</button>
@@ -478,6 +480,7 @@ VIEWS.helper = app => {
    ${ctx.more ? helperMoreH() : ''}
    <button class="btn alt wide" onclick="adultLeave()">Leave helper mode</button>`;
   offFill(); keepStorage().then(sendCount); refreshQueue();      // every visit (throttled; normal helpers only with notes waiting, #79); notesNews() above
+  guestCount();                                                  // the guest box: only on a device with a key for Dholuo (#314)
 };
 /* the way in on the Learners page (#131): the same icon and name as on the profile screen (VIEWS.newp); the words after
    them did not fit one line at 320 px (147 px left beside the animal and ⋯), so the legend below explains the three */
@@ -759,7 +762,7 @@ function recAgain(id, lang) { if (rec && Date.now() - (rec.at || 0) < 500) retur
 function recBox(id) { const off = micState() === 'denied';   // refused (#175): one card, the rows keep ▶ and 🗑
   return (off ? micCard('micRetry()') : '') + ['luo', 'en'].filter(l => l === 'luo' || I(id).en).map(l => [l, recRow(id, l)]).filter(x => !off || x[1])
     .map(([l, h]) => `<div class="recline"><b>${l === 'luo' ? 'Dholuo' : 'English'}</b>${h}</div>`).join(''); }
-function refreshRec() { const b = $('recbox'); if (b && curEditId) b.innerHTML = recBox(curEditId); if (view === 'recorder' && !$('modal')) render(); }
+function refreshRec() { const b = $('recbox'); if (b && curEditId) b.innerHTML = recBox(curEditId); if ((view === 'recorder' || view === 'guest') && !$('modal')) render(); }
 const RSCOPES = [['plan', '📋 Plan'], ['path', 'In lesson order'], ['syl', 'Sounds'], ['w', 'Words'], ['p', 'Phrases'], ['s', 'Sentences'], ['g', 'Built sentences, letters, names'], ['abc', 'English letters'], ['sw', 'Little words'], ['ins', 'Instructions']];
 const NUMID = ['num_zero', 'num_one', 'num_two', 'num_three', 'num_four', 'num_five', 'num_six', 'num_seven', 'num_eight', 'num_nine'];
 function lessonOrder(lang, at) {      // the order in which children meet things: record from the top
@@ -935,6 +938,145 @@ VIEWS.chkres = app => {
     <p class="note">Correct answers ${'in one minute'} (writing: of 4). ${prev ? 'Compared with ' + new Date(prev.at).toLocaleDateString() + '.' : 'Repeat the check every few weeks to see progress.'}</p></div>
     <button class="go" onclick="go('home')">${icon('next', '▶')}</button>`;
 };
+
+/* ================= THE GUEST DOOR (#314) =================
+   A helper in the helper area hands the device to a guest who needs no reading, no English and no keyboard: a picture,
+   its Dholuo word, one big button. The owner types the guest's name once (“Who is recording?”); it is the `by` of every
+   recording from the door (empty: the fixed word “Guests”, never the owner's name). Opening the door ends helper mode;
+   ✕ and the back key go to where ⚙ was first tapped (adultLeave), never to the Helpers page.
+   Where it goes: on a device without a super-helper key for Dholuo (no S.sup, or S.sup.langs without 'luo') into np_audio
+   like the owner's own recordings (heard here at once, in the recorder's lists, in “Review and send”, sent with her next
+   send and checked by a super-helper). On a device whose key covers Dholuo, everything in np_audio goes into the app
+   directly, so a guest's recording waits in a database of its own, np_guest (GDB), until the super-helper has listened to
+   it and kept it (VIEWS.guestbox). The box is in no lesson, list, counter, send or file (decided by Philipp: voices nobody
+   has listened to yet; until then they exist only on this device). */
+const GUEST_BY = 'Guests', GUEST_WAIT = 500;          // again and next take no tap in the first 0.5 s after the stop (#177)
+let GBOX = null, GLOST = false;                       // GBOX: the box, Map 'id|luo' → {ts, by, warn}; null = not read or no box. GLOST: a guest's recording was not saved
+const guestBoxOn = () => !!(S.sup && (S.sup.langs || []).includes('luo'));     // the server trusts a key per language
+async function guestScan() {                          // reads the box; never opens (so never makes) np_guest on a device without a Dholuo key
+  if (!guestBoxOn()) { GBOX = null; return null; }
+  const m = new Map(); try { for (const k of await GDB.keys()) { const r = await GDB.get(k); if (r && r.blob) m.set(k, {ts: r.ts || 0, by: r.by || GUEST_BY, warn: r.warn || []}); } } catch (e) {}
+  return GBOX = m;
+}
+function guestCount() {                               // the Helpers page: draw again when the number in the box changed
+  if (!guestBoxOn()) { GBOX = null; return; }
+  const before = GBOX ? GBOX.size : -1;
+  guestScan().then(m => { const typing = document.activeElement && /^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName);
+    if (m && m.size !== before && m.size + before > -1 && view === 'helper' && !$('modal') && !typing) render(); });
+}
+function guestDoorH() {                               // under the five work buttons of the Helpers page
+  const box = guestBoxOn(), n = box && GBOX ? GBOX.size : 0;
+  return `<button class="btn alt wide gdoor" onclick="guestOpen()">🎙️ Let a guest record</button>
+   <p class="note gdoorl">Hand the device over. Your guest sees a picture, its word and one big button.${box ? ' You listen to every recording before it counts.' : ''}</p>
+   ${ctx.gmic != null ? micCard('guestTry()') : ''}${n ? `<button class="btn wide gboxb" onclick="go('guestbox')">${n} from guests: listen</button>` : ''}`;
+}
+function guestLostH() {                               // the owner's next visit after a guest's recording could not be saved
+  if (S.guestLost || GLOST) { ctx.glost = 1; GLOST = false; delete S.guestLost; save(); }
+  return ctx.glost ? `<p class="note glost"><b>⚠ A guest's recording was not saved: this device is full. Make some space.</b></p>` : '';
+}
+const guestSheet = (val, btns) => sheet(`<div class="tt">Who is recording?</div><input id="gname" maxlength="40" placeholder="Name or a nickname" autocomplete="off" value="${esc(val || '')}" onkeydown="if(event.key==='Enter')$('modal').querySelector('.sendb .btn').click()">
+    <p class="note">The name will stand in the thank-you list, for everyone to see. Ask your guest. You can leave it empty.</p>`, btns);
+const guestName = () => String(($('gname') || {}).value || '').trim().slice(0, 40);   // as a helper's name (helperBy)
+function guestOpen() { guestSheet('', [['▶ Open the door', 'guestGo()'], ['Cancel', 'closeModal()', 'alt']]); }
+function guestTry() { guestGo(ctx.gmic || ''); }      // “↻ Try again” of the microphone card
+async function guestGo(retry) {
+  const name = retry != null ? retry : guestName(); closeModal();
+  if (!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia && window.MediaRecorder)) { toast('Recording is not available here'); return; }
+  try { (await micAsk()).getTracks().forEach(t => t.stop()); }      // the system's question lands with the owner, not the guest
+  catch (e) { const n = e && e.name;                  // refused: the door does not open; the page shows the recorder's card (micCard)
+    if (view === 'helper') { ctx.gmic = name; render(); const c = document.querySelector('#app .miccard'); if (c && c.scrollIntoView) c.scrollIntoView({block: 'center'}); }   // the card lies below the window on a small phone: without this nothing seems to happen
+    if (n !== 'NotAllowedError') toast(n === 'NotFoundError' ? 'No microphone found on this device' : n === 'NotReadableError' ? 'The microphone is in use by another app' : 'Please allow the microphone');
+    return; }
+  if (view !== 'helper' || !helper) return;           // she left (or helper mode ended) meanwhile
+  if (guestBoxOn()) await guestScan();
+  lockHelper();                                       // from the door nobody gets into the helper area without the sum or the PIN
+  go('guest', {name, list: guestList(), i: -1}); guestStep(); render();
+}
+/* Which entries: only words with a picture (not the English reading copies cvc/tr), first the words of stage A (the list
+   voiceInfo counts), then the other words in course order; never one whose picture is text (the numbers, = and ½: the
+   guest needs no reading), never one that is “not sure”, has a Dholuo recording
+   (published or on this device) or lies in the box. The list is walked once: a passed entry does not come back. */
+const GUEST_TXT = /^[\w½=']+$/;                     // text as a “picture” (as picH): the numbers 1–500, = and ½. A guest who does not read sees “21” above *piero ariyo gachiel*
+const guestOk = it => !!it && it.kind === 'w' && it.picOk && !GUEST_TXT.test(it.pic) && !['cvc', 'tr'].includes(it.topic) && !!luoOf(it) && statusOf(it) !== 'unsure' && !hasAudio(it.id, 'luo') && !(GBOX && GBOX.has(it.id + '|luo'));
+function guestList() { const a = stageAWords(), seen = new Set(a.map(it => it.id));
+  return a.concat(lessonOrder('luo').filter(it => it.kind === 'w' && !seen.has(it.id))).filter(guestOk).map(it => it.id); }
+function guestStep() { const L = ctx.list || []; do ctx.i++; while (ctx.i < L.length && !guestOk(I(L[ctx.i]))); }
+const guestBy = () => String(ctx.name || '').trim().slice(0, 40) || GUEST_BY;
+/* The guest's screen: no English and no other running text in any state (only the guest's name, the Dholuo word and
+   “Erokamano!”); icons only (record, stop, listen, again, next, close, edit). The spoken line plays once when the door
+   opens, only as a Dholuo recording (as insAuto), never the device voice; until it is recorded the door is silent. */
+VIEWS.guest = app => {
+  if (!ctx.said) { ctx.said = 1; insPlay([[I('ins_guest'), ['luo']]]); }
+  const L = ctx.list || [], it = ctx.end || ctx.i >= L.length ? null : I(L[ctx.i]), r = rec && it && rec.id === it.id && rec.lang === 'luo' ? rec : null, st = r ? r.state : 'idle';
+  const b = (cls, f, ic) => `<button class="bigspk ${cls}" onclick="${f}">${ic}</button>`, gap = '<span class="bigspk gsm ghost"></span>';
+  const top = `<div class="sxtop gtop"><button class="x" onclick="adultLeave()">${icon('close', '✕')}</button>
+    <button class="gname${r || ctx.thx || !it ? ' ghost' : ''}" onclick="guestRename()">${ctx.name ? `<b>${esc(ctx.name)}</b>` : ''}${icon('edit', '✎')}</button>
+    ${hasAudio('ins_guest', 'luo') ? `<button class="hint gins" onclick="stopSound();insPlay([[I('ins_guest'),['luo']]])">${icon('listen', '🔊')}</button>` : ''}</div>`;
+  const thanks = `<div class="card gcard gthx"><div class="pic xl">${emo('⭐')}</div>${readH('Erokamano!')}</div>`;
+  let body;
+  if (!it) body = thanks + `<div class="grow">${b('gbig gx', 'adultLeave()', icon('close', '✕'))}</div>`;     // the end of the list, or a recording that could not be saved
+  else {
+    const warn = r && r.warn && r.warn.length, row = st === 'recording' ? [gap, b('gbig rec on', 'stopRec()', icon('stop', '⏹')), gap]
+      : st === 'pending' ? (warn ? [b('gsm gnext', 'guestKeep()', icon('next', '▶')), b('gbig gagain', 'guestAgain()', icon('again', '↻')), b('gsm', 'playBlob(rec.blob)', icon('listen', '🔊'))]
+        : [b('gsm gagain', 'guestAgain()', icon('again', '↻')), b('gbig gnext', 'guestKeep()', icon('next', '▶')), b('gsm', 'playBlob(rec.blob)', icon('listen', '🔊'))])
+      : [gap, b('gbig rec', `startRec('${it.id}','luo')`, icon('record', '🎙️')), b('gsm gskip', 'guestSkip()', icon('next', '▶'))];
+    body = (ctx.thx ? thanks : `<div class="card gcard"><div class="gpic">${picH(it, 'xl').replace(/ alt="[^"]*"/g, ' alt=""')}</div>${readH(luoOf(it))}</div>`) + `<div class="grow${ctx.thx ? ' ghost' : ''}">${row.join('')}</div>`;
+  }
+  app.innerHTML = `<div class="sx gst">${top}<div class="exb">${body}</div></div>`;
+  app.querySelectorAll('.gcard').forEach(readFit);
+};
+function guestRename() { if (rec) return; guestSheet(ctx.name, [['OK', 'guestNameSet()'], ['Cancel', 'closeModal()', 'alt']]); }   // the next guest, without leaving the door
+function guestNameSet() { const n = guestName(); closeModal(); if (view === 'guest') { ctx.name = n; render(); } }
+function guestSkip() { if (rec) return; guestStep(); render(); }
+function guestAgain() { const r = rec; if (!r || Date.now() - (r.at || 0) < GUEST_WAIT) return; startRec(r.id, 'luo'); }
+async function guestKeep() {                          // next with a recording: keep it and go on (there is no ✓ at the door)
+  const r = rec, me = ctx; if (!r || r.state !== 'pending' || !r.blob || r.saving || Date.now() - (r.at || 0) < GUEST_WAIT) return;
+  r.saving = true; stopSound();
+  const k = r.id + '|luo', by = guestBy(), ts = stamp(), warn = r.warn || [], box = guestBoxOn(); save();
+  try {
+    if (box) { await GDB.put(k, {blob: r.blob, mime: r.blob.type, ts, warn, by}); (GBOX || (GBOX = new Map())).set(k, {ts, by, warn}); }
+    else { await DB.put(k, {blob: r.blob, mime: r.blob.type, ts, by}); haveLocal.add(k); if (RECS) RECS.set(k, ts); keepStorage(); }
+  } catch (e) {
+    if (rec === r) rec = null;
+    if (e && e.name === 'QuotaExceededError' || SAVEFAIL) { GLOST = true; S.guestLost = 1; save(); }
+    if (view === 'guest' && ctx === me) { ctx.end = 1; render(); }
+    return;
+  }
+  if (rec === r) rec = null; if (view !== 'guest' || ctx !== me) return;
+  ctx.thx = 1; render();                              // a short thank-you fills the card, then the next card comes
+  setTimeout(() => { if (view === 'guest' && ctx === me) { ctx.thx = 0; guestStep(); if (!$('modal')) render(); } }, 800);
+}
+/* The guest box (a device with a key for Dholuo): the super-helper listens to each recording. ✓ Keep moves it into
+   np_audio with a new stamp (so it goes out with her next send, also when it was recorded before the last one) and its
+   `by`; it never overwrites (an entry that has a recording by now offers only Listen and Remove). 🗑 asks first (#268).
+   Nothing plays by itself here (#148). */
+VIEWS.guestbox = app => {
+  if (!guestBoxOn()) return go('helper');
+  const back = `<button class="small-link" onclick="go('helper')">‹ Helpers</button>`;
+  if (!GBOX) { app.innerHTML = back + '<div class="card"><div class="pic lg">⏳</div></div>'; guestScan().then(() => { if (view === 'guestbox') render(); }); return; }
+  const rows = [...GBOX.entries()].sort((a, b) => a[1].ts - b[1].ts).map(([k, g]) => { const id = k.slice(0, k.lastIndexOf('|')), it = I(id), has = hasAudio(id, 'luo');
+    return `<div class="ropt gbrow"><span class="pic sm">${it ? emo(it.pic, it) : '·'}</span><span class="rtx"><b class="luo">${esc(it ? luoOf(it) : id)}</b><small>${esc(it ? it.en : id)} · ${esc(g.by || GUEST_BY)}</small>${g.warn.length ? `<small class="rwarn">${esc(recWarnText(g.warn))}</small>` : ''}${has ? '<small class="ghas">There is a recording of this word already.</small>' : ''}
+      <span class="gbb"><button class="btn sm alt" onclick="guestPlay('${k}')">▶ Listen</button>${has ? '' : `<button class="btn sm" onclick="guestBoxKeep('${k}')">✓ Keep</button>`}<button class="btn sm alt" onclick="guestBoxDrop('${k}')">🗑 Remove</button></span></span></div>`; });
+  app.innerHTML = back + `<h2>🎙️ From guests</h2>` + (rows.length ? `<p class="note">Listen to each one. ✓ Keep: it goes out with your next Send, with the guest's name. 🗑 Remove: it never leaves this device.</p>` + rows.join('')
+    : `<div class="card"><div class="pic lg">✅</div><p>Nothing left to listen to.</p></div>`) + `<button class="btn alt wide" onclick="go('helper')">‹ Helpers</button>`;
+};
+async function guestPlay(k) { stopSound(); try { const r = await GDB.get(k); if (r && r.blob) playBlob(r.blob); } catch (e) {} }
+async function guestBoxKeep(k) {
+  const id = k.slice(0, k.lastIndexOf('|'));
+  if (hasAudio(id, 'luo')) return render();           // never overwrites
+  let r = null; try { r = await GDB.get(k); } catch (e) {}
+  if (!r || !r.blob) { await guestScan(); return render(); }
+  const ts = stamp(); save();
+  try { await DB.put(k, {blob: r.blob, mime: r.mime || r.blob.type, ts, by: r.by || GUEST_BY}); haveLocal.add(k); if (RECS) RECS.set(k, ts); keepStorage(); }
+  catch (e) { const full = e && e.name === 'QuotaExceededError' || SAVEFAIL; toast(full ? 'Could not save: the phone is full. Make space, then tap ✓ Keep again.' : 'Could not save the recording', full ? 7000 : 0); return; }
+  try { await GDB.del(k); } catch (e) {} if (GBOX) GBOX.delete(k);
+  toast('Saved 🎙️ ✓'); if (view === 'guestbox') render();
+}
+async function guestBoxDrop(k) {
+  if (!confirm(DEL_REC)) return;
+  try { await GDB.del(k); } catch (e) {} if (GBOX) GBOX.delete(k);
+  toast('Recording removed from this device'); if (view === 'guestbox') render();
+}
 
 /* ================= START ================= */
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredInstall = e; if (view === 'helper') render(); });

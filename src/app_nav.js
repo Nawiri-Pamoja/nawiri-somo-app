@@ -17,7 +17,8 @@ function backTarget() {
     case 'outbox': return ctx.lesson && ses ? () => go('ses') : () => go('helper');
     case 'recorder': if (ctx.sc === 'plan' && ctx.blk != null) return () => go('recorder', {lang: 'luo', sc: 'plan'});   // inside a block: back to the plan (#136)
     // fall through
-    case 'check': case 'guide': case 'rev': return () => go('helper');
+    case 'check': case 'guide': case 'rev': case 'guestbox': return () => go('helper');
+    case 'guest': return adultLeave;                   // the guest door (#314): to where ⚙ was first tapped, never to the Helpers page
     case 'chkres': return learnersGate;
     case 'pin': return pinCancel;
     case 'gate': case 'helper': case 'learners': case 'legend': return adultLeave;   // back to where ⚙ was tapped; ends helper mode (within the Helpers page it stays on)

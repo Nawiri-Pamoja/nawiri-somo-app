@@ -69,13 +69,14 @@ Tap **Record Dholuo** or **Record English**.
 - A quiet room, the device about one hand away from your mouth. Do not worry about small pauses at the start or end:
   they are cut off automatically.
 - Many short sessions are better than one long one. Everything you recorded is kept on the device.
-- **Instructions** (for the Dholuo super-helper): about 32 short sentences that tell a child what to do, for
+- **Instructions** (for the Dholuo super-helper): about 33 short sentences that tell a child what to do, for
   example “Tap the picture you hear.” Children who cannot read yet hear them before a new kind of task and when they
   tap the small symbol above it. The app has them only in English. In **Record Dholuo → Instructions**, tap
   **✎ Write the Dholuo** and write the sentence the way you would say it to a child (short and kind), **Save**, then
   record it. Until a sentence is recorded, the app stays silent there. Three sentences are for the end of a lesson, not a
   task: “Well done!” when a child finishes a lesson, “Try once more – you are getting it!” when it should do the lesson
-  again, and “You read your first little book!” once, when a child passes its first little book. **Record Dholuo → Instructions** and the 📋 Plan
+  again, and “You read your first little book!” once, when a child passes its first little book. One is for the guest
+  door (3b below): “Look at the picture. Say its word. Then listen.” **Record Dholuo → Instructions** and the 📋 Plan
   show how many are done. English helpers record the English sentences in **Record English → Instructions**.
 
 ### Recording week (Dholuo super-helper)
@@ -97,6 +98,28 @@ At the end of a block: “✓ Block done – Erokamano!” and what is not sent 
 texts you corrected, notes and review answers). With internet: **📤 Send now**, then it says “✓ Sent”. Without internet
 your recordings are safe on the phone: send them when you have internet. **💾 Save a backup file** keeps an extra copy,
 but it is not a send. A short break, then the next block. Every clip is checked right away on the phone (no internet needed); the final check happens after sending.
+
+### 3b. Let a guest record (someone who does not read or use phones)
+Someone who speaks Dholuo well but does not read, or has never used a phone, can still give their voice. Under the five
+work buttons tap **🎙️ Let a guest record**. The app asks **Who is recording?**: ask your guest for a name or a nickname
+and type it. **It will stand in the thank-you list, for everyone to see**, so ask first; you can leave it empty (then
+it says “Guests”, never your name). Tap **▶ Open the door** (the first time the phone asks you about the microphone:
+allow it). Then hand the device over.
+- Your guest sees one picture, its Dholuo word and one big button, no English. A big 🎙️ to record, ⏹ to stop; the
+  recording plays back once by itself. Then ▶ keeps it and shows the next word (a short “Erokamano!” in between), ↻
+  records it again, 🔊 plays it again. The small ▶ beside 🎙️ goes on without recording. If the phone hears a problem
+  (very quiet, cut off, too long, distorted), ↻ is the big button: let your guest try again.
+- Only words that have a picture and no Dholuo recording yet, and that are not marked “not sure”. The words of the
+  listening lessons come first.
+- The name with ✎ at the top: tap it for the next guest. The new name counts from then on.
+- **✕** (or the back key) closes the door and goes back to where you tapped ⚙ – not to the helper area. Opening the
+  door ends helper mode, so a guest or a child cannot get into it without the sum or your PIN.
+- **On a normal helper's device** what a guest records is like your own recordings: children on this device hear it
+  at once, you find it in the recorder and in **📤 Review and send** (listen, or 🗑 take it out), and it goes out with
+  your next **📤 Send**. A super-helper checks it, as always.
+- **On a Dholuo super-helper's device** see section 8: nothing a guest records counts before you have listened to it.
+- Full device: if a recording could not be saved, the door shows “Erokamano!” and ✕, and the helper area says so on
+  your next visit. Make some space.
 
 ## 4. Add your own words
 **Add our own word** – a word from your village, a food, a game, a place. It appears as “Our own words”.
@@ -187,6 +210,11 @@ There are super-helpers for **Dholuo** and for **English**.
 - At the end tap **📤 Send my answers**. With the next update the good things are in the app for everyone.
 - The key belongs to the **device**, not to a child's profile. Everything done in the helper area of this device
   counts as yours and goes into the app directly – so keep your PIN for yourself.
+- **Guests on a Dholuo super-helper's device** (3b): what a guest records does not go into the app directly. It waits in
+  a box of its own. In the helper area you then see **3 from guests: listen**. Tap it, listen to each one (nothing plays by
+  itself), then **✓ Keep** (it goes out with your next **📤 Send**, with the guest's name) or **🗑 Remove** (it never
+  leaves this device). If the word has a recording by now, there is no ✓ Keep. Until you have listened and kept them,
+  these recordings are only on this device: **not in a backup file, not in a send**. **📤 Review and send** says how many wait.
 - Your key is personal. Do not share it. If a device is lost, tell Nawiri Pamoja: the key can be switched off.
 
 - **Admin** (one person, at the moment Philipp): gets everything from “Something else”, and everything passed on with

@@ -5,7 +5,7 @@
    The Dholuo stays EMPTY here: the Dholuo super-helper writes it in the app (✎, the normal correction flow) and records it. Never invent Dholuo; never rename a key (recordings depend on it).
    Which line goes with which exercise: insKey() in app_session.js. Feedback after a single answer is not here.
    The result screen (VIEWS.res) plays one line once: book_done for the first booklet passed (#162), try_again when the
-   lesson is not passed yet, otherwise well_done (#29). */
+   lesson is not passed yet, otherwise well_done (#29). guest plays once when the guest door opens (#314). */
 const INS_LINES = `animal|🦁|Choose your animal.|
 name|✏️|Write your name if you like. Or tap the arrow.|
 way_new|🐥|I am new: listen first, then learn to read.|
@@ -37,4 +37,5 @@ booklet|📖|Read the little book.|
 check|⏱️|Tap as many as you can.|
 book_done|📖|You read your first little book!|
 well_done|⭐|Well done!|
-try_again|💪|Try once more – you are getting it!|`;
+try_again|💪|Try once more – you are getting it!|
+guest|🎤|Look at the picture. Say its word. Then listen.|`;
