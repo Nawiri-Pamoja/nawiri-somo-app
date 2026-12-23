@@ -852,11 +852,22 @@ MD/                  Philipp's private notes, git-ignored
   file buttons stand here), “Feedback and ideas”, 📖 the guide, “More ⋯” / “Less”, and “Leave helper mode” always last.
   Under “More ⋯” (`helperMoreH()`, drawn only when open): “Your notes” and the e-mail line, “Files” (save, import, last
   file, everything again; `helperFiles()`), “Super-helpers” (key field or ⭐ line), “⚙️ Settings” (three switches, voice
-  lines and tests, install), “About this app's Dholuo and voices” (`voiceInfo()`, the numbers paragraph, `#offst`),
+  lines and tests, install: the button after `beforeinstallprompt`, or on an iPhone or iPad the hint below), “About this app's Dholuo and voices” (`voiceInfo()`, the numbers paragraph, `#offst`),
   “Erokamano!”. Open = `ctx.more` of the view: a `render()` (every switch) keeps it, a fresh `go('helper')` (a new visit,
   ‹ Helpers, the back key) starts closed, `go('helper', {more: 1})` opens it at once (only tests use it; nothing in the
   app leads straight to the key field or the settings: a key link and a key saved offline go through `setKey()` and the
-  PIN screen by themselves). No `<details>`. What every visit does is unchanged (`offFill()`, `keepStorage()`,
+  PIN screen by themselves). No `<details>`.
+  **iPhone and iPad** (#327, specified by the coordination, 23 Dec 2026): Safari never fires `beforeinstallprompt`, so the
+  install button never came; the way is Share → “Add to Home Screen”, and Safari may clear a website's stored data after
+  some days without a visit unless it is on the Home Screen (a helper's unsent work, section 0). Where the button would
+  be, `iosHintH()` (app_views.js, next to `installApp()`) shows “📲 On an iPhone or iPad: tap Share, then “Add to Home
+  Screen”. …” (a note, no button; “Share” only as a word, no icon) when `isIOS()` (user agent iPhone/iPad/iPod, or
+  `MacIntel` with touch points: an iPad that says it is a Mac) and not `homeScreen()` (`navigator.standalone` or
+  `display-mode: standalone`). While such a device has unsent work (`sendCount()` > 0, kept in `SENDN`) the same hint
+  also stands on the main part directly above “More ⋯” (`#iosm`, filled by `sendCount()`); the work buttons above it
+  keep their place. Android, desktop and children's screens are unchanged. `build.py` adds
+  `apple-mobile-web-app-capable` (iOS before 16.4 ignores the manifest's `display` and opened the Home Screen icon as
+  a Safari tab). What every visit does is unchanged (`offFill()`, `keepStorage()`,
   `sendCount()`, `refreshQueue()`, `notesNews()`, the last one now before the page is drawn),
   👥 **Learners** (`VIEWS.learners`, `learnersGate()`: always the sum, never the PIN, sets `learnOK`, not helper mode;
   the profiles first – per child ☀️ today, 🔁 due, the numbers (🌱 · lessons · words), below them on their own line the way in
