@@ -38,7 +38,7 @@ c = [x.strip() for x in (out / 'comments.txt').read_text(encoding='utf-8').split
 (out / 'builder-comment.md').write_text((c[-1] if c else '(the builder left no comment in the issue)') + '\n', encoding='utf-8')
 # the other model than the one that built (claude.yml: issues labelled `writing` are built by Fable, everything else by Opus)
 fable = 'writing' in labels
-(out / 'models.txt').write_text(('claude-opus-5-5 claude-fable-5-2' if fable else 'claude-fable-5-2 claude-opus-5-5') + '\n')
+(out / 'models.txt').write_text(('claude-opus-5-6 claude-fable-5-2' if fable else 'claude-fable-5-2 claude-opus-5-6') + '\n')
 EOF
 read -r model builder < "$out/models.txt"
 rm -f "$out/issue.json" "$out/comments.txt" "$out/models.txt"

@@ -69,7 +69,7 @@ jobs:
           # that code is the hardest and must work well). A comment on a pull request always runs on Opus.
           # To go back to one model, replace the expression with its name. Fable can bill usage credits on some plans.
           claude_args: |
-            --model ${{ contains(github.event.issue.labels.*.name, 'writing') && 'claude-fable-5-2' || 'claude-opus-5-5' }}
+            --model ${{ contains(github.event.issue.labels.*.name, 'writing') && 'claude-fable-5-2' || 'claude-opus-5-6' }}
             --effort high
             --max-turns 100
             --allowedTools "Bash(python3 build.py),Bash(python3 build.py:*),Bash(python -m pytest:*),Bash(node worker/test_worker.mjs),Bash(git diff:*),Bash(git status:*),Bash(git log:*)"
