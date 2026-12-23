@@ -131,10 +131,12 @@ async function doSend() {
 function afterSend() {          // sent: leave the overview – back to the lesson it was opened from, or to the helper area
   if (view === 'outbox') { ctx.ob = null; if (ctx.lesson && ses) go('ses'); else go('helper'); } else render();
 }
+async function unsentNum() {                     // everything on this device that is not sent yet (without the guest box, #314)
+  const since = S.lastSend || 0; if (!RECS) await recScan();       // RECS is kept current (keepRec, delAudio, importAny): no second read (#174)
+  return Object.keys(S.edits).filter(k => (S.edits[k].at || 1) > since).length + S.added.filter(w => (w.at || 1) > since).length + (S.notes || []).filter(x => x.at > since).length + unsentAnswers().length + recsUnsent();
+}
 async function sendCount() {
-  const el = $('sendn'); if (!el) return; const since = S.lastSend || 0;
-  let n = Object.keys(S.edits).filter(k => (S.edits[k].at || 1) > since).length + S.added.filter(w => (w.at || 1) > since).length + (S.notes || []).filter(x => x.at > since).length + unsentAnswers().length;
-  if (!RECS) await recScan(); const na = recsUnsent(); n += na;       // RECS is kept current (keepRec, delAudio, importAny): no second read (#174)
+  if (!$('sendn')) return; const n = await unsentNum(), na = recsUnsent();
   if ($('sendn')) $('sendn').textContent = n ? '(' + n + ' new)' : '– all sent ✓';
   const w = $('keepw'); if (!w) return;            // under the send button (#100); no line without navigator.storage
   w.innerHTML = na && STORE.persisted !== null ? `📤 ${na} recording${na === 1 ? '' : 's'} not sent yet` + (storeLow() ? '<br><b>⚠ Send soon: this phone may delete unsent recordings when it is full.</b>' : '') : '';

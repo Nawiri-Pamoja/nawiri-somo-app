@@ -265,3 +265,4 @@ h2.sec{margin-top:26px;border-bottom:3px solid var(--line);padding-bottom:4px}
 .gbig{width:112px;height:112px;font-size:52px}.gsm{width:64px;height:64px;font-size:30px}
 .bigspk.gnext{background:var(--sun);color:#fff;box-shadow:0 5px 0 #c97a1c}.bigspk.gagain,.bigspk.gx,.bigspk.gskip{background:#fff;color:#6b665a;box-shadow:0 5px 0 var(--line)}
 .gbb{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.ropt.gbrow{align-items:flex-start}.rtx small.ghas{display:block;font-weight:700}
+.iosst{text-align:left;margin:8px 0;padding-left:24px;font-size:17px;line-height:1.3}.iosst li{margin:5px 0}   /* the steps on an iPhone or iPad (#327) */

@@ -852,11 +852,23 @@ MD/                  Philipp's private notes, git-ignored
   file buttons stand here), “Feedback and ideas”, 📖 the guide, “More ⋯” / “Less”, and “Leave helper mode” always last.
   Under “More ⋯” (`helperMoreH()`, drawn only when open): “Your notes” and the e-mail line, “Files” (save, import, last
   file, everything again; `helperFiles()`), “Super-helpers” (key field or ⭐ line), “⚙️ Settings” (three switches, voice
-  lines and tests, install), “About this app's Dholuo and voices” (`voiceInfo()`, the numbers paragraph, `#offst`),
+  lines and tests, install: the button after `beforeinstallprompt`, or on an iPhone or iPad the button below), “About this app's Dholuo and voices” (`voiceInfo()`, the numbers paragraph, `#offst`),
   “Erokamano!”. Open = `ctx.more` of the view: a `render()` (every switch) keeps it, a fresh `go('helper')` (a new visit,
   ‹ Helpers, the back key) starts closed, `go('helper', {more: 1})` opens it at once (only tests use it; nothing in the
   app leads straight to the key field or the settings: a key link and a key saved offline go through `setKey()` and the
-  PIN screen by themselves). No `<details>`. What every visit does is unchanged (`offFill()`, `keepStorage()`,
+  PIN screen by themselves). No `<details>`.
+  **iPhone and iPad** (#327; the button decided by Philipp, 23 Dec 2026): Apple gives a website no way to start the
+  installation (Safari never fires `beforeinstallprompt`), so “📲 Install on this device” never came there. In its place
+  stands “📲 Install on this iPhone” / “… iPad” (`iosBtnH()`, next to `installApp()` in app_views.js), and, since it is best
+  done before the work starts, also on the main part under the guest door with one line why. A tap (`iosInstall()`) opens a
+  sheet with the steps by hand; they name both places of “Share”: behind ••• (iOS 26) or three lines (iOS 27) beside the
+  address, or on the screen (older, or another tab layout). **Somo from the Home Screen has a storage of its own** (WebKit
+  bug 181849: by design) and starts empty: unsent work, guest recordings, name, key and PIN stay behind in the browser. So
+  the sheet counts at the tap (`unsentNum()`, `guestScan()`) and shows the steps only when nothing waits; before that it
+  asks to listen to the guests' recordings, then to send. Only when `iosOn()`: `isIOS()` (user agent iPhone/iPad/iPod, or
+  `MacIntel` with touch points: an iPad that says it is a Mac) and not `homeScreen()` (`navigator.standalone` or
+  `display-mode: standalone`). Android, desktop and children's screens are unchanged. `build.py` adds
+  `apple-mobile-web-app-capable`, the older way to say what the manifest's `display` says. Not yet seen on a real iPhone. What every visit does is unchanged (`offFill()`, `keepStorage()`,
   `sendCount()`, `refreshQueue()`, `notesNews()`, the last one now before the page is drawn),
   👥 **Learners** (`VIEWS.learners`, `learnersGate()`: always the sum, never the PIN, sets `learnOK`, not helper mode;
   the profiles first – per child ☀️ today, 🔁 due, the numbers (🌱 · lessons · words), below them on their own line the way in

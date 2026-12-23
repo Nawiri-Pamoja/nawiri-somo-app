@@ -76,6 +76,7 @@ html = f'''<!doctype html>
 <title>Nawiri Pamoja – Dholuo ↔ English</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="apple-touch-icon" href="icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <style>
 {css}</style>
 </head>

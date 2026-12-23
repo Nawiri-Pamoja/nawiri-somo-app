@@ -451,7 +451,7 @@ function helperMoreH() {                                   // under “More ⋯�
    <h3>⚙️ Settings</h3><div class="chips"><button class="chip ${S.set.entts !== false ? 'on' : ''}" onclick="S.set.entts=S.set.entts===false;save();render()">${S.set.entts !== false ? '☑' : '☐'} Use the device's voice for English that is not recorded yet</button>${tg('sw', 'Read Dholuo with the Swahili voice until recorded')}${tg('openAll', 'All lessons open')}</div>
    <p class="note">English voice: <b>${V.en ? esc(V.en.name) : '⚠ none'}</b> · Swahili voice: <b>${V.sw ? esc(V.sw.name) : 'not found'}</b>
      <button class="chip" onclick="tts('Good morning. How are you?','en')">▶ test English</button><button class="chip" onclick="tts('Oyawore. Idhi nade?','sw').then(ok=>ok||toast('No Swahili voice'))">▶ test Dholuo</button></p>
-   ${deferredInstall ? `<button class="btn wide" onclick="installApp()">📲 Install on this device</button>` : ''}
+   ${deferredInstall ? `<button class="btn wide" onclick="installApp()">📲 Install on this device</button>` : iosBtnH()}
    <h3>About this app's Dholuo and voices</h3>
    ${voiceInfo()}
    <p class="note">The Dholuo in this app was written without a native speaker. <b>${chk}</b> of ${all.length} entries are checked, <b>${uns}</b> are marked “not sure”. <b>${rec}</b> of ${all.length + KIND.syl.length} have a recorded Dholuo voice, <b>${recPool('path', 'en').filter(it => hasAudio(it.id, 'en')).length}</b> of ${recPool('path', 'en').length} a recorded English voice.</p>
@@ -466,6 +466,7 @@ VIEWS.helper = app => {
    <div class="hl"><button class="btn" onclick="go('check',{})">✓ Check the Dholuo</button><button class="btn" onclick="go('recorder',{lang:'luo'})">🎙️ Record Dholuo</button><button class="btn" onclick="go('recorder',{lang:'en'})">🎙️ Record English</button>
    <button class="btn alt" onclick="openAdd()">+ Add our own word</button><button class="btn alt" onclick="go('dict',{from:'helper'})">📖 Find a word and fix it</button></div>
    ${guestDoorH()}
+   ${iosOn() ? iosBtnH() + '<p class="note">Best before you start: Safari can delete work that is not sent after some days without a visit.</p>' : ''}
    <h3>Your name and agreement</h3>
    <input placeholder="Your name or a nickname (thank-you list)" value="${esc(S.helper.name)}" maxlength="40" oninput="S.helper.name=this.value;save()">
    <button class="chip agree ${S.helper.ok ? 'on' : ''}" onclick="S.helper.ok=!S.helper.ok;save();render()">${S.helper.ok ? '☑' : '☐'} We agree that our corrections, words and voices are published freely in the Nawiri Pamoja app (licence CC BY-SA 4.0), with our names in the thank-you list.</button>
@@ -1081,6 +1082,23 @@ async function guestBoxDrop(k) {
 /* ================= START ================= */
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredInstall = e; if (view === 'helper') render(); });
 function installApp() { if (!deferredInstall) return; deferredInstall.prompt(); deferredInstall = null; render(); }
+/* iPhone and iPad (#327): Apple gives a website no way to start the installation (no beforeinstallprompt), it is done by hand
+   in Safari's menu. So the button of the other devices stands here too, and a tap opens the steps. Somo from the Home Screen
+   has a storage of its own (WebKit, by design) and starts empty: what is not sent or waits in the guest box would stay
+   behind in the browser, so the sheet asks for that first and shows the steps only when nothing waits. */
+function isIOS() { const n = navigator; return /iPhone|iPad|iPod/.test(n.userAgent || '') || (n.platform === 'MacIntel' && n.maxTouchPoints > 0); }   // an iPad may say it is a Mac
+function homeScreen() { return navigator.standalone === true || !!(window.matchMedia && matchMedia('(display-mode: standalone)').matches); }
+function iosOn() { return isIOS() && !homeScreen(); }
+const iosName = () => /iPhone|iPod/.test(navigator.userAgent || '') ? 'iPhone' : 'iPad';
+function iosBtnH() { return iosOn() ? `<button class="btn alt wide iosb" onclick="iosInstall()">📲 Install on this ${iosName()}</button>` : ''; }
+async function iosInstall() {
+  const n = await unsentNum(); if (guestBoxOn()) await guestScan(); if (view !== 'helper' || $('modal')) return;
+  const g = guestBoxOn() && GBOX ? GBOX.size : 0, top = `<div class="tt">Install on this ${iosName()}</div>`, later = ['Not now', 'closeModal()', 'alt'];
+  if (g) return sheet(top + '<p><b>First listen to what your guests recorded.</b> The installed Somo starts empty: these recordings would stay behind in the browser.</p>', [[g + ' from guests: listen', "closeModal();go('guestbox')"], later]);
+  if (n) return sheet(top + '<p><b>First send your work.</b> The installed Somo starts empty: what is not sent would stay behind in the browser.</p>', (CONFIG.sendUrl ? [['📤 Review and send', "closeModal();go('outbox')"]] : []).concat([later]));
+  sheet(top + `<ol class="iosst"><li>In Safari, tap <b>•••</b> or the <b>three lines</b> beside the address.</li><li>Tap <b>Share</b>. (You see Share already? Start here.)</li><li>Scroll down and tap <b>Add to Home Screen</b>.</li><li>Tap <b>Add</b>. (Leave “Open as Web App” on.)</li></ol>
+    <p class="note">Then always open Somo with the new icon. It starts empty: type your name again${S.sup ? ', and your super-helper key' : ''}.<br>Not in Safari? Open <b>${esc(location.host)}</b> there.</p>`, [['OK', 'closeModal()']]);
+}
 (async function init() {
   $('hlogo').src = LOGO; try { const l = document.createElement('link'); l.rel = 'icon'; l.href = LOGO; document.head.appendChild(l); } catch (e) {}
   view = S.profiles.length === 1 && P() ? 'home' : 'who'; render();
