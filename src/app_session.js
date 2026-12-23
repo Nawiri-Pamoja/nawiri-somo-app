@@ -351,7 +351,9 @@ const EX = {
       let extra = [];
       if (ex.extra === 'syl') extra = shuffle(KIND.syl.map(x => x.luo).filter(x => !parts.includes(x) && LG(x).every(g => !ex.known || ex.known.includes(g)) && LG(x).some(g => LG(parts.join('')).includes(g)))).slice(0, 2);
       else if (ex.spell) extra = shuffle((ex.known || 'aeioumnrtklsd'.split('')).filter(c => !parts.includes(c))).slice(0, 2);
-      else { const lc = parts.map(w => w.toLowerCase());
+      else { const lc = parts.map(w => w.toLowerCase()), k0 = sameKey(nText(it));
+        // no tile from an entry whose prompt looks the same: Amosi. asks for “I greet you”, so not “Hello” (Amosi!) (#326)
+        (KIND[it.kind] || []).forEach(x => { if (x.id !== it.id && sameKey(nText(x)) === k0) lc.push(...bare(tText(x)).map(w => w.toLowerCase())); });
         extra = shuffle([].concat(...(ex.pool || []).filter(x => x.id !== it.id).map(x => bare(tText(x)))).filter(w => !lc.includes(w.toLowerCase()))).filter((w, i, a) => a.findIndex(v => v.toLowerCase() === w.toLowerCase()) === i).slice(0, 2); }
       ex.st = {parts, tiles: shuffle(parts.concat(extra)), sel: [], miss: 0, show: false, bad: false, full: ex.spell || ex.parts ? '' : target, pm: ex.spell || ex.parts ? '' : (target.match(/[.!?…]+["”]?$/) || [''])[0]};
     }

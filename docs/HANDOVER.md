@@ -726,7 +726,8 @@ MD/                  Philipp's private notes, git-ignored
   phrase “I greet you.” is *Amosi.* (decided by Philipp with a Dholuo speaker, 23 Dec 2026; *Misawa* left the course).
   `options()` compares texts with `sameKey()` (app_session.js: case and the marks `. ! ?` at the end ignored), for the
   choices (no two that look the same) and for the prompt side (no other entry that looks like the asked one); the
-  matching board (`X.mR`) accepts a card whose text looks the same. This also covers 18 other pairs today, mostly a
+  matching board (`X.mR`) accepts a card whose text looks the same, and the word-tile task (`EX.arr`) takes no extra tile
+  from an entry whose prompt looks the same (*Amosi.* → “I greet you”: never the tile “Hello”). This also covers 18 other pairs today, mostly a
   sentence and a booklet line (*Mama tedo rech.* / *mama tedo rech.*) and “I can read.” / “I can read!”.
 - **Numbers as dots before digits** (issue #26). Digits are taught in the NUM lessons of stage B (`B_num0` 0–4,
   `B_num1` 5–9). Until a child has reached the NUM lesson of a number's digits (`digitsKnown(s, p)`: `frontier(p)` past

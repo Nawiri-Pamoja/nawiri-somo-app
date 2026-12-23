@@ -67,3 +67,12 @@ def test_match_accepts_the_same_text_with_another_end_mark(page):
       st.L=its.slice(); st.R=[its[1],its[0],its[2],its[3]]; X.mL(0); X.mR(0); const ok=!!st.done.greet_hello&&st.miss===0;
       X.mL(2); X.mR(3); view='home'; return {ok, miss:st.miss}}""")
     assert r == {'ok': True, 'miss': 1}, r
+
+def test_no_tile_from_the_other_entry_of_the_pair(page):
+    """The word tiles for *Amosi.* (“I greet you”): “Hello” is right for *Amosi!*, so it is never one of the extra tiles
+       (review of PR #330); two extra tiles are still there."""
+    r = page.evaluate("""()=>{ctx={av:'🦁'};mkP('en','C'); const pool=TOPICS.greet.ids.map(I).filter(usable), it=I('greet_i-greet-you'), extra=new Set(), n=new Set();
+      const el=document.createElement('div');
+      for(let k=0;k<400;k++){ const ex={t:'arr',it,pool}; startSession({id:null},[ex]); EX.arr(ex,el); n.add(ex.st.tiles.length); ex.st.tiles.forEach(t=>extra.add(t.toLowerCase())); }
+      view='home'; return {extra:[...extra], n:[...n], pool:pool.some(x=>x.id==='greet_hello')}}""")
+    assert r['pool'] and 'hello' not in r['extra'] and len(r['extra']) > 5 and r['n'] == [5], r
