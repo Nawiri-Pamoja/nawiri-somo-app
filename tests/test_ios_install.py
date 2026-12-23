@@ -1,8 +1,8 @@
-"""#327: Safari on an iPhone or iPad never fires `beforeinstallprompt`, so “📲 Install on this device” never came there.
-   Where the button would be (Helpers → “More ⋯”) such a device shows a hint (Share → “Add to Home Screen”) while Somo
-   does not run from the Home Screen. Somo from the Home Screen has a storage of its own and starts empty, so with unsent
-   work the steps are nowhere: the hint asks to send first, also on the main part, directly above “More ⋯” (review of
-   PR #328). Android and desktop keep the button after `beforeinstallprompt`."""
+"""#327: Apple gives a website no way to start its installation (Safari on an iPhone or iPad never fires
+   `beforeinstallprompt`), so “📲 Install on this device” never came there. In its place such a device has “📲 Install on this
+   iPhone”, also on the main part of the Helpers page; a tap shows the steps by hand. Somo from the Home Screen has a storage
+   of its own and starts empty, so while something waits (unsent work, the guest box) the sheet asks for that first and shows
+   no steps (review of PR #328). Android and desktop keep the button after `beforeinstallprompt`."""
 import pytest
 from conftest import open_page
 from test_games import REDRAWN
@@ -11,9 +11,7 @@ from test_helper_more import WORK
 IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.2 Mobile/15E148 Safari/604.1'
 MAC = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.2 Safari/605.1.15'
 ANDROID = 'Mozilla/5.0 (Linux; Android 13; SM-A145F) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36'
-HINT = '📲 On an iPhone or iPad: tap Share, then “Add to Home Screen”. From then on open Somo with the new icon: it starts empty there, and your work there is kept.'
-SEND = '📲 On an iPhone or iPad: please send your work soon (📤). The browser may delete it after some days without a visit. When everything is sent, “More ⋯” shows how to add Somo to the Home Screen.'
-STEPS = 'tap Share'
+STEPS = 'Add to Home Screen'
 STANDALONE = "Object.defineProperty(Navigator.prototype,'standalone',{configurable:true,get:()=>true});"
 IPAD_AS_MAC = "Object.defineProperty(Navigator.prototype,'platform',{configurable:true,get:()=>'MacIntel'});Object.defineProperty(Navigator.prototype,'maxTouchPoints',{configurable:true,get:()=>5});"
 HELPER = "()=>{S.helper={name:'Mary',ok:true};save();helper=true;go('helper')}"
@@ -29,86 +27,80 @@ def one_recording(pg):          # one unsent recording in IndexedDB, as test_kee
     pg.evaluate("""async()=>{await DB.put('syl_ma|luo',{blob:new Blob(['x'],{type:'audio/webm'}),mime:'audio/webm',ts:stamp(),by:'Mary'});
       haveLocal.add('syl_ma|luo');RECS=null}""")
 
-def main_part(pg): return pg.inner_text('#app')        # with “More ⋯” closed
+def tap_install(pg, where='#app'):
+    pg.locator(where + ' .iosb').first.click(); pg.wait_for_selector('#modal .sheet'); return pg.inner_text('#modal')
 
-def more_part(pg):
-    pg.evaluate("()=>go('helper',{more:1})"); pg.wait_for_timeout(300)
-    return pg.inner_text('#app .hmorep')
-
-@pytest.mark.parametrize('ua,script', [(IPHONE, ''), (MAC, IPAD_AS_MAC)], ids=['iphone', 'ipad-as-mac'])
-def test_hint_instead_of_the_button(browser, app_url, ua, script):
+@pytest.mark.parametrize('ua,script,name', [(IPHONE, '', 'iPhone'), (MAC, IPAD_AS_MAC, 'iPad')], ids=['iphone', 'ipad-as-mac'])
+def test_the_button_is_there_and_shows_the_steps(browser, app_url, ua, script, name):
     c, pg = device(browser, app_url, ua, script)
     pg.evaluate(HELPER); pg.wait_for_timeout(400)
-    assert HINT not in main_part(pg) and pg.locator('#iosm').count() == 1       # nothing unsent: not on the main part
-    t = more_part(pg)
-    assert HINT in t and INSTALL not in pg.inner_text('#app')
-    assert pg.locator('#app .hmorep .iosh').count() == 1 and pg.locator('#app .hmorep .iosh button').count() == 0
-    # with one unsent recording: no steps anywhere (they would lead away from that work), “send first” on the main part, directly above “More ⋯”
-    one_recording(pg); pg.evaluate("()=>go('helper')"); pg.wait_for_timeout(500)
-    assert '1 new' in pg.inner_text('#sendn') and SEND in main_part(pg)
-    assert pg.evaluate("()=>document.querySelector('#app .hmore').previousElementSibling.id") == 'iosm'
-    assert pg.evaluate("()=>$('iosm').textContent.trim()") == SEND
-    pg.evaluate("()=>render()"); pg.wait_for_timeout(500); assert SEND in main_part(pg)             # a switch: still there
-    assert SEND in more_part(pg) and pg.locator('#app .iosh').count() == 2                          # main part and “More ⋯”
-    assert STEPS not in pg.inner_text('#app')
-    # sent: gone from the main part, the steps under “More ⋯”
-    pg.evaluate("()=>{S.lastSend=stamp();save();go('helper')}"); pg.wait_for_timeout(500)
-    assert pg.locator('#app .iosh').count() == 0 and HINT in more_part(pg) and SEND not in pg.inner_text('#app')
+    assert pg.locator('#app .iosb').count() == 1 and pg.inner_text('#app .iosb') == '📲 Install on this ' + name      # “More ⋯” closed
+    t = tap_install(pg)
+    for w in ['•••', 'three lines', 'Share', STEPS, 'Open as Web App', 'It starts empty', 'type your name again', 'Not in Safari?']: assert w in t, w
+    assert pg.locator('#modal li').count() == 4 and 'super-helper key' not in t
+    pg.click('#modal >> text=OK'); assert pg.locator('#modal').count() == 0
+    # under “More ⋯”, in the place of “Install on this device”
+    pg.evaluate("()=>go('helper',{more:1})"); pg.wait_for_timeout(300)
+    assert pg.locator('#app .hmorep .iosb').count() == 1 and INSTALL not in pg.inner_text('#app')
+    assert STEPS in tap_install(pg, '#app .hmorep')
     assert pg.errors == [], pg.errors
     c.close()
 
-@pytest.mark.parametrize('work', ["S.edits['ani_dog']={luo:'guok',at:stamp()}", "S.notes=[{at:stamp(),text:'an idea',lang:'en',id:''}]"], ids=['correction', 'note'])
-def test_no_steps_with_other_unsent_work(browser, app_url, work):
+WORK_DONE = {'recording': None, 'correction': "S.edits['ani_dog']={luo:'guok',at:stamp()}", 'note': "S.notes=[{at:stamp(),text:'an idea',lang:'en',id:''}]",
+             'word': "S.added=[{id:'x_1',at:stamp(),en:'test',luo:'test',pic:''}]"}
+
+@pytest.mark.parametrize('work', list(WORK_DONE))
+def test_with_unsent_work_the_sheet_asks_to_send_first(browser, app_url, work):
     c, pg = device(browser, app_url, IPHONE)
-    pg.evaluate("()=>{" + work + ";save()}"); pg.evaluate(HELPER); pg.wait_for_timeout(500)
-    assert SEND in main_part(pg) and SEND in more_part(pg) and STEPS not in pg.inner_text('#app')
+    pg.evaluate(HELPER); pg.wait_for_timeout(400)
+    # the work comes after the page was drawn: the sheet counts at the tap
+    if work == 'recording': one_recording(pg)
+    else: pg.evaluate("()=>{" + WORK_DONE[work] + ";save()}")
+    t = tap_install(pg)
+    assert 'First send your work.' in t and STEPS not in t and pg.locator('#modal li').count() == 0
+    pg.click('#modal >> text=Not now'); assert pg.locator('#modal').count() == 0 and pg.evaluate('view') == 'helper'
+    tap_install(pg); pg.click('#modal >> text=Review and send'); assert pg.evaluate('view') == 'outbox' and pg.locator('#modal').count() == 0
+    # sent: the steps
+    pg.evaluate("()=>{S.lastSend=stamp();save();go('helper')}"); pg.wait_for_timeout(400)
+    assert STEPS in tap_install(pg)
     assert pg.errors == [], pg.errors
     c.close()
 
-def test_no_steps_before_the_count_is_known(browser, app_url):
-    c, pg = device(browser, app_url, IPHONE)
-    pg.evaluate("()=>{sendCount=async()=>{}}"); pg.evaluate(HELPER); pg.wait_for_timeout(300)
-    assert pg.locator('#app .iosh').count() == 0                    # the main part claims nothing yet
-    assert STEPS not in more_part(pg) and SEND in pg.inner_text('#app .hmorep')
-    assert pg.errors == [], pg.errors
-    c.close()
-
-def test_no_steps_with_a_recording_in_the_guest_box(browser, app_url):
-    # on a super-helper's device for Dholuo: in no send and no file until she has kept it (#314), so sendCount() does not see it
+def test_with_a_recording_in_the_guest_box_the_sheet_asks_to_listen_first(browser, app_url):
+    # on a super-helper's device for Dholuo: in no send and no file until she has kept it (#314)
     c, pg = device(browser, app_url, IPHONE)
     pg.evaluate("()=>{S.sup={key:'x',name:'A',langs:['luo'],pin:pinHash('2580')};save()}")
-    pg.evaluate(HELPER); pg.wait_for_timeout(500); assert HINT in more_part(pg)            # an empty box: the steps
+    pg.evaluate(HELPER); pg.wait_for_timeout(500)
+    t = tap_install(pg); assert STEPS in t and 'super-helper key' in t                    # an empty box: the steps
+    pg.click('#modal >> text=OK')
     pg.evaluate("async()=>{await GDB.put('ani_dog|luo',{blob:new Blob(['x'],{type:'audio/webm'}),mime:'audio/webm',ts:stamp(),by:'Guests'})}")
-    pg.evaluate("()=>go('helper')"); pg.wait_for_timeout(500)
-    assert '1 from guests' in main_part(pg) and SEND in main_part(pg)
-    assert SEND in more_part(pg) and STEPS not in pg.inner_text('#app')
+    t = tap_install(pg); assert 'First listen to what your guests recorded.' in t and STEPS not in t
+    pg.click('#modal >> text=1 from guests: listen'); assert pg.evaluate('view') == 'guestbox'
     assert pg.errors == [], pg.errors
     c.close()
 
-def test_no_hint_from_the_home_screen(browser, app_url):
+def test_no_button_from_the_home_screen(browser, app_url):
     c, pg = device(browser, app_url, IPHONE, STANDALONE)
     assert pg.evaluate('navigator.standalone') is True
-    one_recording(pg); pg.evaluate(HELPER); pg.wait_for_timeout(500)
-    assert '1 new' in pg.inner_text('#sendn') and pg.locator('#iosm').count() == 0
-    more_part(pg); t = pg.inner_text('#app')
-    assert 'iPhone' not in t and INSTALL not in t and pg.locator('.iosh').count() == 0
+    pg.evaluate(HELPER); pg.wait_for_timeout(400); assert 'Install' not in pg.inner_text('#app')
+    pg.evaluate("()=>go('helper',{more:1})"); pg.wait_for_timeout(300)
+    t = pg.inner_text('#app'); assert 'Install' not in t and 'Safari' not in t and pg.locator('.iosb').count() == 0
     assert pg.errors == [], pg.errors
     c.close()
 
 def test_android_keeps_the_install_button(browser, app_url):
     c, pg = device(browser, app_url, ANDROID)
-    one_recording(pg); pg.evaluate(HELPER); pg.wait_for_timeout(500)
-    assert pg.locator('#iosm').count() == 0 and HINT not in main_part(pg)
-    assert HINT not in more_part(pg) and INSTALL not in pg.inner_text('#app')        # no beforeinstallprompt yet: nothing
+    pg.evaluate(HELPER); pg.wait_for_timeout(400); assert 'Install' not in pg.inner_text('#app') and 'Safari' not in pg.inner_text('#app')
+    pg.evaluate("()=>go('helper',{more:1})"); pg.wait_for_timeout(300); assert 'Install' not in pg.inner_text('#app')    # no beforeinstallprompt yet: nothing
     pg.evaluate("""()=>{window.asked=0;const e=new Event('beforeinstallprompt');e.prompt=()=>{asked++};window.dispatchEvent(e)}""")
     pg.wait_for_timeout(200)
-    assert INSTALL in pg.inner_text('#app') and HINT not in pg.inner_text('#app')
+    assert INSTALL in pg.inner_text('#app') and pg.locator('.iosb').count() == 0
     pg.click('#app button >> text=Install on this device'); pg.wait_for_timeout(200)
     assert pg.evaluate('asked') == 1 and INSTALL not in pg.inner_text('#app')
     assert pg.errors == [], pg.errors
     c.close()
 
-def test_no_hint_on_the_first_screen_or_a_childs_screen(browser, app_url):
+def test_nothing_on_the_first_screen_or_a_childs_screen(browser, app_url):
     c, pg = device(browser, app_url, IPHONE)
     one_recording(pg)
     for go in ["()=>go('who')", "()=>{ctx={av:'🐘'};mkP('en','A');go('home')}", "()=>go('me')"]:
@@ -118,17 +110,15 @@ def test_no_hint_on_the_first_screen_or_a_childs_screen(browser, app_url):
     c.close()
 
 @pytest.mark.parametrize('size', [(320, 568), (360, 560)])
-def test_the_work_buttons_keep_their_place(browser, app_url, size):
-    c, pg = device(browser, app_url, IPHONE, size=size)
-    def places():
-        return [pg.locator('#app .hl button', has_text=w).bounding_box() for w in WORK]
-    pg.evaluate(HELPER); pg.wait_for_timeout(500)
-    before = places(); assert pg.locator('#app .iosh').count() == 0
-    one_recording(pg); pg.evaluate("()=>go('helper')"); pg.wait_for_timeout(500)
-    assert pg.locator('#app .iosh').count() == 1
-    assert places() == before
-    for b in before: assert b and b['x'] >= 0 and b['x'] + b['width'] <= size[0], b
+def test_the_work_buttons_keep_their_place_and_the_sheet_fits(browser, app_url, size):
+    def places(pg): return [pg.locator('#app .hl button', has_text=w).bounding_box() for w in WORK]
+    c, pg = device(browser, app_url, ANDROID, size=size); pg.evaluate(HELPER); pg.wait_for_timeout(400); before = places(pg); c.close()
+    c, pg = device(browser, app_url, IPHONE, size=size); pg.evaluate(HELPER); pg.wait_for_timeout(400)
+    assert places(pg) == before and all(before)
     assert pg.evaluate("()=>document.documentElement.scrollWidth") <= size[0]
-    more_part(pg); assert pg.evaluate("()=>document.documentElement.scrollWidth") <= size[0]
+    tap_install(pg)                                       # title, every step and OK without scrolling
+    m = pg.evaluate("""()=>{const s=document.querySelector('#modal .sheet'),b=[...s.querySelectorAll('.tt,li,.sendb .btn')].map(e=>e.getBoundingClientRect());
+      return {scroll:s.scrollHeight-s.clientHeight, top:Math.min(...b.map(r=>r.top)), bottom:Math.max(...b.map(r=>r.bottom)), right:Math.max(...b.map(r=>r.right))}}""")
+    assert m['scroll'] <= 1 and m['top'] >= 0 and m['bottom'] <= size[1] and m['right'] <= size[0], m
     assert pg.errors == [], pg.errors
     c.close()
