@@ -239,6 +239,8 @@ function goInView() { const b = document.querySelector('#exb button.go'); if (!b
   const r = b.getBoundingClientRect(); if (r.bottom > window.innerHeight) window.scrollBy({top: r.bottom + 16 - window.innerHeight, behavior: 'smooth'});
   return b; }
 const ghostIf = off => off ? ' ghost" aria-hidden="true" tabindex="-1' : '';   // inside class="…": hidden, but keeps its space
+/* #326: two choices are the same when they differ only in case or in the marks . ! ? at the end ("Amosi!" and "Amosi.") */
+const sameKey = v => typeof v === 'string' ? v.trim().replace(/[.!?]+$/, '').trim().toLowerCase() : v;
 function val(it, k) { return k === 'p' ? it.pic : k === 't' ? tText(it) : k === 'n' ? nText(it) : k === 'l' ? it.letter : k === 'a' ? tText(it) : k === 'la' ? luoOf(it) : ''; }
 function resolveMode(ex) {
   let [a, b] = ex.mode.split('>'); const it = ex.it, n = !!nText(it);
@@ -253,11 +255,11 @@ function resolveMode(ex) {
 /* the choices: first from pool, then from the item's topic and its whole kind (keep: optional filter for those, e.g. only
    clear pictures, #25/#116). Where a picture is shown (prompt or choices), no two look-alike pictures meet (#116). */
 function options(it, a, b, pool, n, keep) {
-  const v0 = val(it, b), p0 = val(it, a), seen = new Set([v0]), out = [it], dots = b === 'p' && !!qtyOf(it), look = a === 'p' || b === 'p';   // dots: only dots around it (#26)
+  const v0 = sameKey(val(it, b)), p0 = sameKey(val(it, a)), seen = new Set([v0]), out = [it], dots = b === 'p' && !!qtyOf(it), look = a === 'p' || b === 'p';   // dots: only dots around it (#26)
   const all = (TOPICS[it.topic] ? TOPICS[it.topic].ids.map(I) : []).concat(KIND[it.kind] || []).filter(x => !keep || keep(x));
   for (const x of shuffle((pool || []).filter(usable)).concat(shuffle(all.filter(usable)))) {
-    if (out.length >= n) break; const v = val(x, b);
-    if (!v || seen.has(v) || x.id === it.id || val(x, a) === p0 || (b === 'p' && !x.picOk) || (dots && !qtyOf(x)) || (look && out.some(y => lookAlike(x, y)))) continue;
+    if (out.length >= n) break; const v = sameKey(val(x, b));
+    if (!v || seen.has(v) || x.id === it.id || sameKey(val(x, a)) === p0 || (b === 'p' && !x.picOk) || (dots && !qtyOf(x)) || (look && out.some(y => lookAlike(x, y)))) continue;
     seen.add(v); out.push(x);
   }
   return shuffle(out);
@@ -420,7 +422,7 @@ const X = {
   mL(i) { const st = cur().st; if (st.done[st.L[i].id]) return; st.a = i; st.bad = -1; sayT(st.L[i]); render(); },
   mR(i) {
     const st = cur().st; if (st.a < 0 || st.done[st.R[i].id]) return;
-    if (st.R[i].id === st.L[st.a].id || nText(st.R[i]) === nText(st.L[st.a])) { st.done[st.L[st.a].id] = 1; st.done[st.R[i].id] = 1; st.a = -1; beep(true); } else { st.miss++; st.bad = i; beep(false); }
+    if (st.R[i].id === st.L[st.a].id || sameKey(nText(st.R[i])) === sameKey(nText(st.L[st.a]))) { st.done[st.L[st.a].id] = 1; st.done[st.R[i].id] = 1; st.a = -1; beep(true); } else { st.miss++; st.bad = i; beep(false); }
     render();
     if (st.L.every(x => st.done[x.id])) { const me = ses, at = ses.i; ses.timer = setTimeout(() => { if (ses === me && ses.i === at) exDone(st.miss === 0); }, 700); }
   },

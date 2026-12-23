@@ -2,7 +2,7 @@
    Lines:  English|Dholuo      ("?" at the end of the Dholuo = please check first) */
 const PHRASE_BLOCKS = [
 `greet|👋|Greetings|Mos
-Hello!|Misawa!
+Hello!|Amosi!
 I greet you.|Amosi.
 Good morning.|Oyawore.
 Good afternoon.|Osaore.
@@ -370,8 +370,8 @@ const PERSONS = [['I am','a'],['You are','i'],['He is','o'],['She is','o'],['We 
 
 /* Dialogues: who(a/b)|English|Dholuo */
 const DIALOGS = [
-{id:'d_meet', e:'👋', t:'Meeting someone', l:'Romo gi ng\'ato', lines:`a|Hello!|Misawa!
-b|Hello!|Misawa!
+{id:'d_meet', e:'👋', t:'Meeting someone', l:'Romo gi ng\'ato', lines:`a|Hello!|Amosi!
+b|Hello!|Amosi!
 a|What is your name?|Nyingi ng'a?
 b|My name is Otieno.|Nyinga en Otieno.
 a|I am happy to see you.|Amor neni.
@@ -426,7 +426,7 @@ a|Say it again.|Wach kendo.
 b|This is a hippo.|Ma en rao.
 a|Is it big?|Oduong'?
 b|Yes, it is very big.|Ee, oduong' ahinya.`},
-{id:'d_cyber', e:'💻', t:'At the internet café', l:'E saiba', lines:`a|Hello. I want to use a computer.|Misawa. Adwaro tiyo gi kompyuta.
+{id:'d_cyber', e:'💻', t:'At the internet café', l:'E saiba', lines:`a|Hello. I want to use a computer.|Amosi. Adwaro tiyo gi kompyuta.
 b|Come in. Sit here.|Donji. Bed ka.
 a|How much is one hour?|Sa achiel en pesa adi?
 b|It is fifty shillings.|En siling' piero abich.

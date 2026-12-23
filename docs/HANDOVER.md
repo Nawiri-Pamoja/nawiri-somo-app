@@ -722,6 +722,12 @@ MD/                  Philipp's private notes, git-ignored
   pictures there, `kidPic`, and Dholuo text choices only from the readable pool); a choice task still left without another
   choice is dropped when the session starts (`startSession()` → `pickSt()`), never shown with a bad picture.
   Not grouped (checked): colours, sun/moon/star/rain, milk/water, walk/run, up/down. Baby/grandparents: field check (`docs/field/`).
+- **Texts that differ only in case or end mark are the same choice** (issue #326). “Hello!” is *Amosi!* and the next
+  phrase “I greet you.” is *Amosi.* (decided by Philipp with a Dholuo speaker, 23 Dec 2026; *Misawa* left the course).
+  `options()` compares texts with `sameKey()` (app_session.js: case and the marks `. ! ?` at the end ignored), for the
+  choices (no two that look the same) and for the prompt side (no other entry that looks like the asked one); the
+  matching board (`X.mR`) accepts a card whose text looks the same. This also covers 18 other pairs today, mostly a
+  sentence and a booklet line (*Mama tedo rech.* / *mama tedo rech.*) and “I can read.” / “I can read!”.
 - **Numbers as dots before digits** (issue #26). Digits are taught in the NUM lessons of stage B (`B_num0` 0–4,
   `B_num1` 5–9). Until a child has reached the NUM lesson of a number's digits (`digitsKnown(s, p)`: `frontier(p)` past
   that lesson; learners of Dholuo always know them), `picH()` shows the number words 1–10 as orange dots in rows of five
