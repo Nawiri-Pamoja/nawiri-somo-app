@@ -883,7 +883,11 @@ MD/                  Philipp's private notes, git-ignored
   in the school script (`readH()`), one big button in the middle and small ones beside it (icons `record`, `stop`,
   `listen`, `again`, `next`, `close`, `edit` only; no ✓ at the door): `record` → `stop` → the clip plays once by itself
   (#136), then big `next` (= keep and go on, `guestKeep()`), small `again` and `listen`; with a flag of the quick check no
-  text, but `again` big and `next` small. Before a recording the small `next` beside `record` (go on without one,
+  text, but `again` big and `next` small and white like `again` (orange means “keep” only for a clip without a flag); with
+  `quiet` (almost no voice) no `next` at all: a ghost keeps its place and `guestKeep()` refuses it, so a clip without a
+  voice is never kept (#319; `short`, `long` and `clipped` never block). `stop` takes no tap in the first 0.7 s after the
+  start (`guestRec()`, `guestStop()`, `GUEST_HOLD`, #319): a guest who has never used a phone often taps twice, and the
+  second tap landed on `stop`; the recorder and the word sheet keep `startRec()`/`stopRec()` without a wait. Before a recording the small `next` beside `record` (go on without one,
   `guestSkip()`) is white like `again` (`.gskip`): orange means “keep” and appears only with a recording. `again` and `next` take no tap in the first 0.5 s after the stop (`GUEST_WAIT`,
   #177). After a kept clip ⭐ *Erokamano!* fills the card for 0.8 s; the end of the list and a clip that could not be saved
   show it with a big ✕ (a full device also leaves `S.guestLost`, shown once on the next visit of the Helpers page:

@@ -34,7 +34,7 @@ def cur(pg): return pg.evaluate("()=>ctx.list[ctx.i]")
 
 def record(pg):
     pg.click('#app .grow .gbig'); pg.wait_for_function("()=>rec&&rec.state==='recording'")
-    pg.wait_for_timeout(600); pg.click('#app .grow .gbig'); pg.wait_for_function("()=>rec&&rec.state==='pending'")
+    pg.wait_for_timeout(800); pg.click('#app .grow .gbig'); pg.wait_for_function("()=>rec&&rec.state==='pending'")
 
 def keep(pg):                                    # next with a recording: keep it, the thank-you, then the next card
     pg.wait_for_timeout(550); pg.click('#app .grow .gbig.gnext')
@@ -258,8 +258,9 @@ def test_no_english_on_the_guest_screen_in_any_state(page):                    #
     door(page, 'Akinyi')
     no_english(page, 'Akinyi')
     page.click('#app .grow .gbig'); page.wait_for_function("()=>rec&&rec.state==='recording'"); no_english(page, 'Akinyi')
-    page.wait_for_timeout(600); page.click('#app .grow .gbig'); page.wait_for_function("()=>rec&&rec.state==='pending'"); no_english(page, 'Akinyi')
+    page.wait_for_timeout(800); page.click('#app .grow .gbig'); page.wait_for_function("()=>rec&&rec.state==='pending'"); no_english(page, 'Akinyi')
     page.evaluate("()=>{rec.warn=['quiet'];render()}"); no_english(page, 'Akinyi')     # a flag of the quick check: no text
+    page.evaluate("()=>{rec.warn=['short'];render()}"); no_english(page, 'Akinyi')     # quiet has no next (#319): keep a short one
     assert page.locator('#app .grow .gbig.gagain').count() == 1 and page.locator('#app .grow .gsm.gnext').count() == 1
     page.wait_for_timeout(500); page.click('#app .grow .gsm.gnext'); page.wait_for_function("()=>ctx.thx===1")
     no_english(page, 'Akinyi')
@@ -339,9 +340,9 @@ def test_picture_word_and_main_button_inside_the_window_after_every_tap(browser,
         for n in range(3):
             inside(pg, h, w, 'open %d' % n)
             pg.click('#app .grow .gbig'); pg.wait_for_function("()=>rec&&rec.state==='recording'"); inside(pg, h, w, 'record')
-            pg.wait_for_timeout(600); pg.click('#app .grow .gbig'); pg.wait_for_function("()=>rec&&rec.state==='pending'"); inside(pg, h, w, 'stop')
+            pg.wait_for_timeout(800); pg.click('#app .grow .gbig'); pg.wait_for_function("()=>rec&&rec.state==='pending'"); inside(pg, h, w, 'stop')
             pg.wait_for_timeout(550); pg.click('#app .grow .gagain'); pg.wait_for_function("()=>rec&&rec.state==='recording'"); inside(pg, h, w, 'again')
-            pg.wait_for_timeout(600); pg.click('#app .grow .gbig'); pg.wait_for_function("()=>rec&&rec.state==='pending'"); inside(pg, h, w, 'stop 2')
+            pg.wait_for_timeout(800); pg.click('#app .grow .gbig'); pg.wait_for_function("()=>rec&&rec.state==='pending'"); inside(pg, h, w, 'stop 2')
             keep(pg); inside(pg, h, w, 'next')
             pg.click('#app .grow .gsm.gskip'); pg.wait_for_timeout(100); inside(pg, h, w, 'next without a recording')
         assert pg.errors == [], pg.errors
@@ -351,7 +352,7 @@ def test_picture_word_and_main_button_inside_the_window_after_every_tap(browser,
 def test_again_and_next_take_no_tap_in_the_first_half_second(page):           # (n)
     helper(page); door(page)
     page.click('#app .grow .gbig'); page.wait_for_function("()=>rec&&rec.state==='recording'")
-    page.wait_for_timeout(600); page.click('#app .grow .gbig'); page.wait_for_function("()=>rec&&rec.state==='pending'")
+    page.wait_for_timeout(800); page.click('#app .grow .gbig'); page.wait_for_function("()=>rec&&rec.state==='pending'")
     page.evaluate("()=>{rec.at=Date.now()}")
     page.click('#app .grow .gbig.gnext'); page.click('#app .grow .gagain'); page.wait_for_timeout(100)
     assert page.evaluate("()=>[rec&&rec.state, ctx.thx||0, haveLocal.size]") == ['pending', 0, 0]
@@ -412,4 +413,79 @@ def test_a_long_name_does_not_shrink_the_icons(browser, app_url):
         m = pg.evaluate("()=>{const w=s=>Math.round(document.querySelector(s).getBoundingClientRect().width);return [w('#app .gtop .x'), w('#app .gname .ico'), document.documentElement.scrollWidth<=innerWidth]}")
         short = (pg.evaluate("()=>{ctx.name='Atieno';render()}"), pg.evaluate("()=>Math.round(document.querySelector('#app .gname .ico').getBoundingClientRect().width)"))[1]
         assert m[0] >= 44 and m[1] == short and m[2], (m, short)
+    finally: c.close()
+
+
+# ---- #319: a guest's double tap, and a clip without a voice ----
+
+def touch_tap(pg, sel):
+    b = pg.locator(sel).bounding_box(); pg.touchscreen.tap(b['x'] + b['width'] / 2, b['y'] + b['height'] / 2)
+
+@pytest.mark.parametrize('gap', [150, 300, 450])
+def test_a_double_tap_on_record_does_not_end_the_recording(browser, app_url, gap):
+    """A guest who has never used a phone often taps twice: the second tap lands on stop, in the same place. Stop takes no
+       tap in the first 0.7 s after the start; a tap after 0.8 s stops as before."""
+    c, pg = open_page(browser, app_url, viewport={'width': 360, 'height': 740}, has_touch=True, is_mobile=True)
+    try:
+        pg.wait_for_timeout(300); helper(pg); door(pg, 'Akinyi')
+        touch_tap(pg, '#app .grow .gbig'); pg.wait_for_function("()=>rec&&rec.state==='recording'")
+        pg.wait_for_timeout(gap); touch_tap(pg, '#app .grow .gbig'); pg.wait_for_timeout(200)
+        assert pg.evaluate("()=>rec&&rec.state") == 'recording' and pg.locator('#app .grow .gbig.rec.on').count() == 1
+        pg.wait_for_timeout(800); touch_tap(pg, '#app .grow .gbig'); pg.wait_for_function("()=>rec&&rec.state==='pending'")
+        pg.wait_for_timeout(550); touch_tap(pg, '#app .grow .gagain'); pg.wait_for_function("()=>rec&&rec.state==='recording'")
+        pg.wait_for_timeout(gap); touch_tap(pg, '#app .grow .gbig'); pg.wait_for_timeout(200)           # after again too
+        assert pg.evaluate("()=>rec&&rec.state") == 'recording'
+        pg.evaluate("()=>cancelRec()")
+        assert pg.errors == [], pg.errors
+    finally: c.close()
+
+
+def test_the_recorder_still_stops_at_once(page):
+    """The recorder and the word sheet are unchanged: their stop has no wait."""
+    page.evaluate("()=>{S.helper={name:'Mary',ok:true};save();helper=true;clipMeasure=async()=>null}")
+    page.evaluate("()=>startRec('ani_dog','luo')"); page.wait_for_function("()=>rec&&rec.state==='recording'")
+    page.evaluate("()=>stopRec()"); page.wait_for_function("()=>rec&&rec.state==='pending'")
+    page.evaluate("()=>cancelRec()")
+
+
+def flagged(pg, flags):
+    pg.evaluate("f=>{rec.warn=f;rec.at=Date.now()-1000;render()}", flags); pg.wait_for_timeout(50)
+
+def test_a_clip_without_a_voice_cannot_be_kept_and_a_flagged_next_is_white(page):
+    helper(page); door(page, 'Akinyi')
+    WHITE = 'rgb(255, 255, 255)'
+    bg = lambda sel: page.evaluate("s=>getComputedStyle(document.querySelector(s)).backgroundColor", sel)
+    record(page)
+    flagged(page, ['quiet'])
+    assert page.locator('#app .gnext').count() == 0 and page.locator('#app .grow .gbig.gagain').count() == 1
+    assert page.locator('#app .grow > *').count() == 3 and page.locator('#app .grow .ghost').count() == 1   # the ghost keeps the place
+    b = page.locator('#app .grow .ghost').bounding_box(); page.mouse.click(b['x'] + b['width'] / 2, b['y'] + b['height'] / 2)
+    page.evaluate("()=>guestKeep()"); page.wait_for_timeout(300)                             # not even when called
+    assert page.evaluate("async()=>[rec&&rec.state, ctx.thx||0, haveLocal.size, (await DB.keys()).length]") == ['pending', 0, 0, 0]
+    page.click('#app .grow .gsm:not(.ghost):not(.gnext)')                                      # listen stays
+    for i, f in enumerate([['short'], ['long'], ['clipped'], ['short', 'clipped']]):
+        if i: record(page)
+        flagged(page, f)
+        assert page.locator('#app .grow .gsm.gnext').count() == 1 and bg('#app .grow .gsm.gnext') == WHITE, f
+        page.click('#app .grow .gsm.gnext'); page.wait_for_function("()=>ctx.thx===1")
+        page.wait_for_function("()=>!ctx.thx"); assert page.evaluate("()=>haveLocal.size") == i + 1, f
+    record(page); flagged(page, [])
+    assert page.locator('#app .grow .gsm.gnext').count() == 0 and bg('#app .grow .gbig.gnext') != WHITE  # without a flag: big and orange
+
+
+@pytest.mark.parametrize('size', SIZES)
+def test_the_row_keeps_its_place_in_every_state(browser, app_url, size):
+    w, h = size
+    c, pg = open_page(browser, app_url, viewport={'width': w, 'height': h})
+    try:
+        pg.wait_for_timeout(300); helper(pg); door(pg, 'Akinyi')
+        pos = lambda: pg.evaluate("()=>[...document.querySelectorAll('#app .grow > *')].map(e=>{const r=e.getBoundingClientRect();return [Math.round(r.left+r.width/2),Math.round(r.top+r.height/2)]})")
+        first = pos(); assert len(first) == 3
+        pg.click('#app .grow .gbig'); pg.wait_for_function("()=>rec&&rec.state==='recording'"); assert pos() == first, 'recording'
+        pg.wait_for_timeout(800); pg.click('#app .grow .gbig'); pg.wait_for_function("()=>rec&&rec.state==='pending'")
+        for f in [[], ['quiet'], ['short'], ['long', 'clipped']]:
+            flagged(pg, f); assert pos() == first, f
+            inside(pg, h, w, str(f))
+        pg.evaluate("()=>cancelRec()")
+        assert pg.errors == [], pg.errors
     finally: c.close()

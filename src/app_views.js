@@ -951,6 +951,7 @@ VIEWS.chkres = app => {
    it and kept it (VIEWS.guestbox). The box is in no lesson, list, counter, send or file (decided by Philipp: voices nobody
    has listened to yet; until then they exist only on this device). */
 const GUEST_BY = 'Guests', GUEST_WAIT = 500;          // again and next take no tap in the first 0.5 s after the stop (#177)
+const GUEST_HOLD = 700;                               // stop takes no tap in the first 0.7 s after the start: a guest's double tap (#319)
 let GBOX = null, GLOST = false;                       // GBOX: the box, Map 'id|luo' → {ts, by, warn}; null = not read or no box. GLOST: a guest's recording was not saved
 const guestBoxOn = () => !!(S.sup && (S.sup.langs || []).includes('luo'));     // the server trusts a key per language
 async function guestScan() {                          // reads the box; never opens (so never makes) np_guest on a device without a Dholuo key
@@ -1016,10 +1017,11 @@ VIEWS.guest = app => {
   let body;
   if (!it) body = thanks + `<div class="grow">${b('gbig gx', 'adultLeave()', icon('close', '✕'))}</div>`;     // the end of the list, or a recording that could not be saved
   else {
-    const warn = r && r.warn && r.warn.length, row = st === 'recording' ? [gap, b('gbig rec on', 'stopRec()', icon('stop', '⏹')), gap]
-      : st === 'pending' ? (warn ? [b('gsm gnext', 'guestKeep()', icon('next', '▶')), b('gbig gagain', 'guestAgain()', icon('again', '↻')), b('gsm', 'playBlob(rec.blob)', icon('listen', '🔊'))]
+    // with a flag of the quick check ↻ is big and ▶ small and white; “almost no voice” (quiet) cannot be kept: a ghost keeps ▶'s place (#319)
+    const warn = r && r.warn && r.warn.length, quiet = warn && r.warn.includes('quiet'), row = st === 'recording' ? [gap, b('gbig rec on', 'guestStop()', icon('stop', '⏹')), gap]
+      : st === 'pending' ? (warn ? [quiet ? gap : b('gsm gnext', 'guestKeep()', icon('next', '▶')), b('gbig gagain', 'guestAgain()', icon('again', '↻')), b('gsm', 'playBlob(rec.blob)', icon('listen', '🔊'))]
         : [b('gsm gagain', 'guestAgain()', icon('again', '↻')), b('gbig gnext', 'guestKeep()', icon('next', '▶')), b('gsm', 'playBlob(rec.blob)', icon('listen', '🔊'))])
-      : [gap, b('gbig rec', `startRec('${it.id}','luo')`, icon('record', '🎙️')), b('gsm gskip', 'guestSkip()', icon('next', '▶'))];
+      : [gap, b('gbig rec', `guestRec('${it.id}')`, icon('record', '🎙️')), b('gsm gskip', 'guestSkip()', icon('next', '▶'))];
     body = (ctx.thx ? thanks : `<div class="card gcard"><div class="gpic">${picH(it, 'xl').replace(/ alt="[^"]*"/g, ' alt=""')}</div>${readH(luoOf(it))}</div>`) + `<div class="grow${ctx.thx ? ' ghost' : ''}">${row.join('')}</div>`;
   }
   app.innerHTML = `<div class="sx gst">${top}<div class="exb">${body}</div></div>`;
@@ -1028,9 +1030,11 @@ VIEWS.guest = app => {
 function guestRename() { if (rec) return; guestSheet(ctx.name, [['OK', 'guestNameSet()'], ['Cancel', 'closeModal()', 'alt']]); }   // the next guest, without leaving the door
 function guestNameSet() { const n = guestName(); closeModal(); if (view === 'guest') { ctx.name = n; render(); } }
 function guestSkip() { if (rec) return; guestStep(); render(); }
-function guestAgain() { const r = rec; if (!r || Date.now() - (r.at || 0) < GUEST_WAIT) return; startRec(r.id, 'luo'); }
+async function guestRec(id) { await startRec(id, 'luo'); if (rec && rec.id === id && rec.state === 'recording' && !rec.t0) rec.t0 = Date.now(); }   // t0: when stop appeared
+function guestStop() { const r = rec; if (!r || r.state !== 'recording' || Date.now() - (r.t0 || 0) < GUEST_HOLD) return; stopRec(); }   // the 15 s limit stays (startRec)
+function guestAgain() { const r = rec; if (!r || Date.now() - (r.at || 0) < GUEST_WAIT) return; guestRec(r.id); }
 async function guestKeep() {                          // next with a recording: keep it and go on (there is no ✓ at the door)
-  const r = rec, me = ctx; if (!r || r.state !== 'pending' || !r.blob || r.saving || Date.now() - (r.at || 0) < GUEST_WAIT) return;
+  const r = rec, me = ctx; if (!r || r.state !== 'pending' || !r.blob || r.saving || (r.warn || []).includes('quiet') || Date.now() - (r.at || 0) < GUEST_WAIT) return;
   r.saving = true; stopSound();
   const k = r.id + '|luo', by = guestBy(), ts = stamp(), warn = r.warn || [], box = guestBoxOn(); save();
   try {
