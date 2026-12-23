@@ -108,7 +108,9 @@ allow it). Then hand the device over.
 - Your guest sees one picture, its Dholuo word and one big button, no English. A big 🎙️ to record, ⏹ to stop; the
   recording plays back once by itself. Then ▶ keeps it and shows the next word (a short “Erokamano!” in between), ↻
   records it again, 🔊 plays it again. The small ▶ beside 🎙️ goes on without recording. If the phone hears a problem
-  (very quiet, cut off, too long, distorted), ↻ is the big button: let your guest try again.
+  (very quiet, cut off, too long, distorted), ↻ is the big button: let your guest try again. A recording with almost no
+  voice is never kept: ↻ and speak nearer to the phone, or the small ▶ goes on to the next word without it. ⏹ reacts only
+  a moment after the start, so a quick second tap does not end the recording.
 - Only words that have a picture and no Dholuo recording yet, and that are not marked “not sure”. The words of the
   listening lessons come first.
 - The name with ✎ at the top: tap it for the next guest. The new name counts from then on.
