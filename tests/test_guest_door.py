@@ -458,13 +458,18 @@ def test_a_clip_without_a_voice_cannot_be_kept_and_a_flagged_next_is_white(page)
     record(page)
     flagged(page, ['quiet'])
     assert page.locator('#app .gnext').count() == 0 and page.locator('#app .grow .gbig.gagain').count() == 1
-    assert page.locator('#app .grow > *').count() == 3 and page.locator('#app .grow .ghost').count() == 1   # the ghost keeps the place
-    b = page.locator('#app .grow .ghost').bounding_box(); page.mouse.click(b['x'] + b['width'] / 2, b['y'] + b['height'] / 2)
     page.evaluate("()=>guestKeep()"); page.wait_for_timeout(300)                             # not even when called
     assert page.evaluate("async()=>[rec&&rec.state, ctx.thx||0, haveLocal.size, (await DB.keys()).length]") == ['pending', 0, 0, 0]
-    page.click('#app .grow .gsm:not(.ghost):not(.gnext)')                                      # listen stays
+    page.click('#app .grow .gsm:last-child')                                                   # listen stays
+    # the small white ▶ drops the clip and goes on: a guest who does not know the word is not stuck on it (review of PR #329)
+    assert page.locator('#app .grow .gsm.gskip').count() == 1 and bg('#app .grow .gsm.gskip') == WHITE
+    was = cur(page); page.evaluate("()=>{rec.at=Date.now()}"); page.click('#app .grow .gsm.gskip')
+    assert page.evaluate("()=>rec&&rec.state") == 'pending' and cur(page) == was                # no tap in the first 0.5 s
+    page.wait_for_timeout(600); page.click('#app .grow .gsm.gskip'); page.wait_for_timeout(300)
+    assert page.evaluate("async()=>[rec, ctx.thx||0, haveLocal.size, (await DB.keys()).length]") == [None, 0, 0, 0] and cur(page) != was
+    assert page.locator('#app .grow .gbig.rec').count() == 1                                    # the next card, ready to record
     for i, f in enumerate([['short'], ['long'], ['clipped'], ['short', 'clipped']]):
-        if i: record(page)
+        record(page)
         flagged(page, f)
         assert page.locator('#app .grow .gsm.gnext').count() == 1 and bg('#app .grow .gsm.gnext') == WHITE, f
         page.click('#app .grow .gsm.gnext'); page.wait_for_function("()=>ctx.thx===1")

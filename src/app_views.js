@@ -1017,9 +1017,9 @@ VIEWS.guest = app => {
   let body;
   if (!it) body = thanks + `<div class="grow">${b('gbig gx', 'adultLeave()', icon('close', '✕'))}</div>`;     // the end of the list, or a recording that could not be saved
   else {
-    // with a flag of the quick check ↻ is big and ▶ small and white; “almost no voice” (quiet) cannot be kept: a ghost keeps ▶'s place (#319)
+    // with a flag of the quick check ↻ is big and ▶ small and white; “almost no voice” (quiet) cannot be kept: there ▶ drops the clip and goes on, as before a recording (#319)
     const warn = r && r.warn && r.warn.length, quiet = warn && r.warn.includes('quiet'), row = st === 'recording' ? [gap, b('gbig rec on', 'guestStop()', icon('stop', '⏹')), gap]
-      : st === 'pending' ? (warn ? [quiet ? gap : b('gsm gnext', 'guestKeep()', icon('next', '▶')), b('gbig gagain', 'guestAgain()', icon('again', '↻')), b('gsm', 'playBlob(rec.blob)', icon('listen', '🔊'))]
+      : st === 'pending' ? (warn ? [quiet ? b('gsm gskip', 'guestDrop()', icon('next', '▶')) : b('gsm gnext', 'guestKeep()', icon('next', '▶')), b('gbig gagain', 'guestAgain()', icon('again', '↻')), b('gsm', 'playBlob(rec.blob)', icon('listen', '🔊'))]
         : [b('gsm gagain', 'guestAgain()', icon('again', '↻')), b('gbig gnext', 'guestKeep()', icon('next', '▶')), b('gsm', 'playBlob(rec.blob)', icon('listen', '🔊'))])
       : [gap, b('gbig rec', `guestRec('${it.id}')`, icon('record', '🎙️')), b('gsm gskip', 'guestSkip()', icon('next', '▶'))];
     body = (ctx.thx ? thanks : `<div class="card gcard"><div class="gpic">${picH(it, 'xl').replace(/ alt="[^"]*"/g, ' alt=""')}</div>${readH(luoOf(it))}</div>`) + `<div class="grow${ctx.thx ? ' ghost' : ''}">${row.join('')}</div>`;
@@ -1030,6 +1030,7 @@ VIEWS.guest = app => {
 function guestRename() { if (rec) return; guestSheet(ctx.name, [['OK', 'guestNameSet()'], ['Cancel', 'closeModal()', 'alt']]); }   // the next guest, without leaving the door
 function guestNameSet() { const n = guestName(); closeModal(); if (view === 'guest') { ctx.name = n; render(); } }
 function guestSkip() { if (rec) return; guestStep(); render(); }
+function guestDrop() { const r = rec; if (!r || r.state !== 'pending' || r.saving || !(r.warn || []).includes('quiet') || Date.now() - (r.at || 0) < GUEST_WAIT) return; stopSound(); cancelRec(); guestStep(); render(); }   // a clip without a voice: go on without it (a guest who does not know the word must not turn in a circle)
 async function guestRec(id) { await startRec(id, 'luo'); if (rec && rec.id === id && rec.state === 'recording' && !rec.t0) rec.t0 = Date.now(); }   // t0: when stop appeared
 function guestStop() { const r = rec; if (!r || r.state !== 'recording' || Date.now() - (r.t0 || 0) < GUEST_HOLD) return; stopRec(); }   // the 15 s limit stays (startRec)
 function guestAgain() { const r = rec; if (!r || Date.now() - (r.at || 0) < GUEST_WAIT) return; guestRec(r.id); }
