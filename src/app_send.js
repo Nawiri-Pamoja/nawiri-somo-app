@@ -131,13 +131,13 @@ async function doSend() {
 function afterSend() {          // sent: leave the overview – back to the lesson it was opened from, or to the helper area
   if (view === 'outbox') { ctx.ob = null; if (ctx.lesson && ses) go('ses'); else go('helper'); } else render();
 }
-var SENDN = 0;                                  // the last count of sendCount(): the iPhone hint on the Helpers page (#327)
+var SENDN = null;                               // the last count of sendCount(), null = not counted yet: the iPhone hint on the Helpers page (#327)
 async function sendCount() {
   if (!$('sendn') && !$('iosm')) return; const since = S.lastSend || 0;
   let n = Object.keys(S.edits).filter(k => (S.edits[k].at || 1) > since).length + S.added.filter(w => (w.at || 1) > since).length + (S.notes || []).filter(x => x.at > since).length + unsentAnswers().length;
   if (!RECS) await recScan(); const na = recsUnsent(); n += na;       // RECS is kept current (keepRec, delAudio, importAny): no second read (#174)
   if ($('sendn')) $('sendn').textContent = n ? '(' + n + ' new)' : '– all sent ✓';
-  SENDN = n; const im = $('iosm'); if (im) im.innerHTML = n ? iosHintH() : '';      // unsent work on an iPhone or iPad not on the Home Screen (#327)
+  SENDN = n; iosFill();                            // unsent work on an iPhone or iPad not on the Home Screen (#327)
   const w = $('keepw'); if (!w) return;            // under the send button (#100); no line without navigator.storage
   w.innerHTML = na && STORE.persisted !== null ? `📤 ${na} recording${na === 1 ? '' : 's'} not sent yet` + (storeLow() ? '<br><b>⚠ Send soon: this phone may delete unsent recordings when it is full.</b>' : '') : '';
 }

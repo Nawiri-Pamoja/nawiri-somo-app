@@ -31,7 +31,8 @@ Open Somo once with internet and leave it open on the first screen (choose a chi
 **⏳ 63 %** = still loading pictures and voices · **⏳ 63 % · 📶** = no internet, it goes on when there is internet again ·
 **✓ 📴** = ready: it now works without internet · **⚠** = the device is full: make space (delete photos or videos), then open Somo with internet.
 Wait for **✓ 📴** before you take a device offline. If you close Somo too early, nothing is lost: it goes on the next time Somo is open with internet.
-On an iPhone or iPad, add Somo to the Home Screen once (in Safari: **Share**, then **“Add to Home Screen”**; the Helpers page says the same under **More ⋯**): it then opens like an app, and Safari does not delete your work that is not sent yet after some days without a visit.
+On an iPhone or iPad, add Somo to the Home Screen before you start (in Safari: **Share**, then **“Add to Home Screen”**), and from then on always open it with the new icon. In Safari itself, work that is not sent can be deleted after some days without a visit.
+**Did you already work in Safari? Send first (📤), then add it.** Behind the new icon Somo starts empty: what you did not send stays behind in Safari, and you type your name (and a super-helper's key) again. The Helpers page shows the steps under **More ⋯** when everything is sent.
 The Helpers page shows the same in numbers under **More ⋯** (“Ready offline: page ✓ · pictures … · voices …”); when the device is full it says so at the top.
 If you read **⚠ This phone is full** at the top of a page, or **⚠ Not saved** after a tap: the device has no room left
 and your last change is not stored. Delete photos or videos, then do it again. A recording that could not be saved stays

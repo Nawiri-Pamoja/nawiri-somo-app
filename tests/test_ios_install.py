@@ -1,7 +1,8 @@
 """#327: Safari on an iPhone or iPad never fires `beforeinstallprompt`, so “📲 Install on this device” never came there.
    Where the button would be (Helpers → “More ⋯”) such a device shows a hint (Share → “Add to Home Screen”) while Somo
-   does not run from the Home Screen; with unsent work the same hint also stands on the main part, directly above
-   “More ⋯”. Android and desktop keep the button after `beforeinstallprompt`."""
+   does not run from the Home Screen. Somo from the Home Screen has a storage of its own and starts empty, so with unsent
+   work the steps are nowhere: the hint asks to send first, also on the main part, directly above “More ⋯” (review of
+   PR #328). Android and desktop keep the button after `beforeinstallprompt`."""
 import pytest
 from conftest import open_page
 from test_games import REDRAWN
@@ -10,7 +11,9 @@ from test_helper_more import WORK
 IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.2 Mobile/15E148 Safari/604.1'
 MAC = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.2 Safari/605.1.15'
 ANDROID = 'Mozilla/5.0 (Linux; Android 13; SM-A145F) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Mobile Safari/537.36'
-HINT = '📲 On an iPhone or iPad: tap Share, then “Add to Home Screen”. Somo then opens like an app, and your work on this device is kept safe.'
+HINT = '📲 On an iPhone or iPad: tap Share, then “Add to Home Screen”. From then on open Somo with the new icon: it starts empty there, and your work there is kept.'
+SEND = '📲 On an iPhone or iPad: please send your work soon (📤). The browser may delete it after some days without a visit. When everything is sent, “More ⋯” shows how to add Somo to the Home Screen.'
+STEPS = 'tap Share'
 STANDALONE = "Object.defineProperty(Navigator.prototype,'standalone',{configurable:true,get:()=>true});"
 IPAD_AS_MAC = "Object.defineProperty(Navigator.prototype,'platform',{configurable:true,get:()=>'MacIntel'});Object.defineProperty(Navigator.prototype,'maxTouchPoints',{configurable:true,get:()=>5});"
 HELPER = "()=>{S.helper={name:'Mary',ok:true};save();helper=true;go('helper')}"
@@ -40,16 +43,45 @@ def test_hint_instead_of_the_button(browser, app_url, ua, script):
     t = more_part(pg)
     assert HINT in t and INSTALL not in pg.inner_text('#app')
     assert pg.locator('#app .hmorep .iosh').count() == 1 and pg.locator('#app .hmorep .iosh button').count() == 0
-    # with one unsent recording it also stands on the main part, directly above “More ⋯”
+    # with one unsent recording: no steps anywhere (they would lead away from that work), “send first” on the main part, directly above “More ⋯”
     one_recording(pg); pg.evaluate("()=>go('helper')"); pg.wait_for_timeout(500)
-    assert '1 new' in pg.inner_text('#sendn') and HINT in main_part(pg)
+    assert '1 new' in pg.inner_text('#sendn') and SEND in main_part(pg)
     assert pg.evaluate("()=>document.querySelector('#app .hmore').previousElementSibling.id") == 'iosm'
-    assert pg.evaluate("()=>$('iosm').textContent.trim()") == HINT
-    pg.evaluate("()=>render()"); pg.wait_for_timeout(500); assert HINT in main_part(pg)             # a switch: still there
-    more_part(pg); assert pg.locator('#app .iosh').count() == 2                                     # main part and “More ⋯”
-    # sent: gone from the main part, still under “More ⋯”
+    assert pg.evaluate("()=>$('iosm').textContent.trim()") == SEND
+    pg.evaluate("()=>render()"); pg.wait_for_timeout(500); assert SEND in main_part(pg)             # a switch: still there
+    assert SEND in more_part(pg) and pg.locator('#app .iosh').count() == 2                          # main part and “More ⋯”
+    assert STEPS not in pg.inner_text('#app')
+    # sent: gone from the main part, the steps under “More ⋯”
     pg.evaluate("()=>{S.lastSend=stamp();save();go('helper')}"); pg.wait_for_timeout(500)
-    assert HINT not in main_part(pg) and HINT in more_part(pg)
+    assert pg.locator('#app .iosh').count() == 0 and HINT in more_part(pg) and SEND not in pg.inner_text('#app')
+    assert pg.errors == [], pg.errors
+    c.close()
+
+@pytest.mark.parametrize('work', ["S.edits['ani_dog']={luo:'guok',at:stamp()}", "S.notes=[{at:stamp(),text:'an idea',lang:'en',id:''}]"], ids=['correction', 'note'])
+def test_no_steps_with_other_unsent_work(browser, app_url, work):
+    c, pg = device(browser, app_url, IPHONE)
+    pg.evaluate("()=>{" + work + ";save()}"); pg.evaluate(HELPER); pg.wait_for_timeout(500)
+    assert SEND in main_part(pg) and SEND in more_part(pg) and STEPS not in pg.inner_text('#app')
+    assert pg.errors == [], pg.errors
+    c.close()
+
+def test_no_steps_before_the_count_is_known(browser, app_url):
+    c, pg = device(browser, app_url, IPHONE)
+    pg.evaluate("()=>{sendCount=async()=>{}}"); pg.evaluate(HELPER); pg.wait_for_timeout(300)
+    assert pg.locator('#app .iosh').count() == 0                    # the main part claims nothing yet
+    assert STEPS not in more_part(pg) and SEND in pg.inner_text('#app .hmorep')
+    assert pg.errors == [], pg.errors
+    c.close()
+
+def test_no_steps_with_a_recording_in_the_guest_box(browser, app_url):
+    # on a super-helper's device for Dholuo: in no send and no file until she has kept it (#314), so sendCount() does not see it
+    c, pg = device(browser, app_url, IPHONE)
+    pg.evaluate("()=>{S.sup={key:'x',name:'A',langs:['luo'],pin:pinHash('2580')};save()}")
+    pg.evaluate(HELPER); pg.wait_for_timeout(500); assert HINT in more_part(pg)            # an empty box: the steps
+    pg.evaluate("async()=>{await GDB.put('ani_dog|luo',{blob:new Blob(['x'],{type:'audio/webm'}),mime:'audio/webm',ts:stamp(),by:'Guests'})}")
+    pg.evaluate("()=>go('helper')"); pg.wait_for_timeout(500)
+    assert '1 from guests' in main_part(pg) and SEND in main_part(pg)
+    assert SEND in more_part(pg) and STEPS not in pg.inner_text('#app')
     assert pg.errors == [], pg.errors
     c.close()
 
@@ -59,7 +91,7 @@ def test_no_hint_from_the_home_screen(browser, app_url):
     one_recording(pg); pg.evaluate(HELPER); pg.wait_for_timeout(500)
     assert '1 new' in pg.inner_text('#sendn') and pg.locator('#iosm').count() == 0
     more_part(pg); t = pg.inner_text('#app')
-    assert HINT not in t and INSTALL not in t and pg.locator('.iosh').count() == 0
+    assert 'iPhone' not in t and INSTALL not in t and pg.locator('.iosh').count() == 0
     assert pg.errors == [], pg.errors
     c.close()
 

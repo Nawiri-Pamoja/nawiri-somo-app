@@ -451,7 +451,7 @@ function helperMoreH() {                                   // under “More ⋯�
    <h3>⚙️ Settings</h3><div class="chips"><button class="chip ${S.set.entts !== false ? 'on' : ''}" onclick="S.set.entts=S.set.entts===false;save();render()">${S.set.entts !== false ? '☑' : '☐'} Use the device's voice for English that is not recorded yet</button>${tg('sw', 'Read Dholuo with the Swahili voice until recorded')}${tg('openAll', 'All lessons open')}</div>
    <p class="note">English voice: <b>${V.en ? esc(V.en.name) : '⚠ none'}</b> · Swahili voice: <b>${V.sw ? esc(V.sw.name) : 'not found'}</b>
      <button class="chip" onclick="tts('Good morning. How are you?','en')">▶ test English</button><button class="chip" onclick="tts('Oyawore. Idhi nade?','sw').then(ok=>ok||toast('No Swahili voice'))">▶ test Dholuo</button></p>
-   ${deferredInstall ? `<button class="btn wide" onclick="installApp()">📲 Install on this device</button>` : iosHintH()}
+   ${deferredInstall ? `<button class="btn wide" onclick="installApp()">📲 Install on this device</button>` : iosOn() ? `<div id="iosmore">${iosHintH()}</div>` : ''}
    <h3>About this app's Dholuo and voices</h3>
    ${voiceInfo()}
    <p class="note">The Dholuo in this app was written without a native speaker. <b>${chk}</b> of ${all.length} entries are checked, <b>${uns}</b> are marked “not sure”. <b>${rec}</b> of ${all.length + KIND.syl.length} have a recorded Dholuo voice, <b>${recPool('path', 'en').filter(it => hasAudio(it.id, 'en')).length}</b> of ${recPool('path', 'en').length} a recorded English voice.</p>
@@ -476,7 +476,7 @@ VIEWS.helper = app => {
    <p class="note">A mistake or an idea? Tell us, in Dholuo or English.</p>
    <button class="btn alt wide" onclick="kmOther('helper')">💬 Write to Nawiri Pamoja</button>
    <button class="btn alt wide" onclick="go('guide')">📖 The full guide for helpers</button>
-   ${iosHintH() ? `<div id="iosm">${SENDN ? iosHintH() : ''}</div>` : ''}
+   ${iosOn() ? `<div id="iosm">${iosMainH()}</div>` : ''}
    <button class="btn alt wide hmore" aria-expanded="${ctx.more ? 'true' : 'false'}" onclick="helperMoreTap()">${ctx.more ? 'Less' : 'More ⋯'}${ctx.ndot && !ctx.more ? NDOT : ''}</button>
    ${ctx.more ? helperMoreH() : ''}
    <button class="btn alt wide" onclick="adultLeave()">Leave helper mode</button>`;
@@ -963,7 +963,7 @@ function guestCount() {                               // the Helpers page: draw 
   if (!guestBoxOn()) { GBOX = null; return; }
   const before = GBOX ? GBOX.size : -1;
   guestScan().then(m => { const typing = document.activeElement && /^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName);
-    if (m && m.size !== before && m.size + before > -1 && view === 'helper' && !$('modal') && !typing) render(); });
+    if (m && m.size !== before && m.size + before > -1 && view === 'helper' && !$('modal') && !typing) render(); else iosFill(); });
 }
 function guestDoorH() {                               // under the five work buttons of the Helpers page
   const box = guestBoxOn(), n = box && GBOX ? GBOX.size : 0;
@@ -1082,13 +1082,23 @@ async function guestBoxDrop(k) {
 /* ================= START ================= */
 window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferredInstall = e; if (view === 'helper') render(); });
 function installApp() { if (!deferredInstall) return; deferredInstall.prompt(); deferredInstall = null; render(); }
-/* iPhone and iPad (#327): Safari never fires beforeinstallprompt; there the way is Share → “Add to Home Screen”. Safari may
-   clear a website's stored data after some days without a visit unless it is on the Home Screen, and a helper's unsent
-   work lives there. So in the Helpers area, where the install button would be, a hint (no button, no new icon); with
-   unsent work (sendCount() > 0, SENDN) also on the main part, directly above “More ⋯”. Android and desktop: unchanged. */
+/* iPhone and iPad (#327): Safari never fires beforeinstallprompt; there the way is Share → “Add to Home Screen”. Two facts
+   decide the words: the browser may clear a website's stored data after some days without a visit, and Somo opened from the
+   Home Screen has a storage of its own (WebKit, by design): it starts empty, and what is not sent stays behind in the
+   browser. So the steps come only when nothing waits on this device; until then the hint asks to send first, and also
+   stands on the main part, directly above “More ⋯” (#iosm). iosWaits(): not sent yet (SENDN) or in the guest box (GBOX);
+   not counted yet = as if something waits. A hint, no button, no new icon. Android and desktop: unchanged. */
 function isIOS() { const n = navigator; return /iPhone|iPad|iPod/.test(n.userAgent || '') || (n.platform === 'MacIntel' && n.maxTouchPoints > 0); }   // an iPad may say it is a Mac
 function homeScreen() { return navigator.standalone === true || !!(window.matchMedia && matchMedia('(display-mode: standalone)').matches); }
-function iosHintH() { return isIOS() && !homeScreen() ? '<p class="note iosh">📲 On an iPhone or iPad: tap <b>Share</b>, then <b>“Add to Home Screen”</b>. Somo then opens like an app, and your work on this device is kept safe.</p>' : ''; }
+function iosOn() { return isIOS() && !homeScreen(); }
+function iosWaits() { return SENDN !== 0 || (guestBoxOn() && (!GBOX || GBOX.size > 0)); }
+function iosHintH() {
+  return !iosOn() ? '' : '<p class="note iosh">' + (iosWaits()
+    ? '📲 On an iPhone or iPad: please <b>send your work soon</b> (📤). The browser may delete it after some days without a visit. When everything is sent, “More ⋯” shows how to add Somo to the Home Screen.'
+    : '📲 On an iPhone or iPad: tap <b>Share</b>, then <b>“Add to Home Screen”</b>. From then on open Somo with the new icon: it starts empty there, and your work there is kept.') + '</p>';
+}
+function iosMainH() { return SENDN || (GBOX && GBOX.size) ? iosHintH() : ''; }      // only when something surely waits
+function iosFill() { const m = $('iosm'), h = $('iosmore'); if (m) m.innerHTML = iosMainH(); if (h) h.innerHTML = iosHintH(); }   // after every count: sendCount(), guestCount()
 (async function init() {
   $('hlogo').src = LOGO; try { const l = document.createElement('link'); l.rel = 'icon'; l.href = LOGO; document.head.appendChild(l); } catch (e) {}
   view = S.profiles.length === 1 && P() ? 'home' : 'who'; render();

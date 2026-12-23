@@ -857,17 +857,20 @@ MD/                  Philipp's private notes, git-ignored
   ‹ Helpers, the back key) starts closed, `go('helper', {more: 1})` opens it at once (only tests use it; nothing in the
   app leads straight to the key field or the settings: a key link and a key saved offline go through `setKey()` and the
   PIN screen by themselves). No `<details>`.
-  **iPhone and iPad** (#327, specified by the coordination, 23 Dec 2026): Safari never fires `beforeinstallprompt`, so the
-  install button never came; the way is Share → “Add to Home Screen”, and Safari may clear a website's stored data after
-  some days without a visit unless it is on the Home Screen (a helper's unsent work, section 0). Where the button would
-  be, `iosHintH()` (app_views.js, next to `installApp()`) shows “📲 On an iPhone or iPad: tap Share, then “Add to Home
-  Screen”. …” (a note, no button; “Share” only as a word, no icon) when `isIOS()` (user agent iPhone/iPad/iPod, or
-  `MacIntel` with touch points: an iPad that says it is a Mac) and not `homeScreen()` (`navigator.standalone` or
-  `display-mode: standalone`). While such a device has unsent work (`sendCount()` > 0, kept in `SENDN`) the same hint
-  also stands on the main part directly above “More ⋯” (`#iosm`, filled by `sendCount()`); the work buttons above it
-  keep their place. Android, desktop and children's screens are unchanged. `build.py` adds
-  `apple-mobile-web-app-capable` (iOS before 16.4 ignores the manifest's `display` and opened the Home Screen icon as
-  a Safari tab). What every visit does is unchanged (`offFill()`, `keepStorage()`,
+  **iPhone and iPad** (#327, specified by the coordination, 23 Dec 2026, corrected after the review of PR #328): Safari
+  never fires `beforeinstallprompt`, so the install button never came; the way is Share → “Add to Home Screen”. Two facts
+  decide the words. The browser may clear a website's stored data after some days without a visit, unless it runs from
+  the Home Screen. And **Somo from the Home Screen has a storage of its own** (WebKit bug 181849: by design): it starts
+  empty, and work that is not sent, the name, the key and the PIN stay behind in the browser. So the steps are shown only
+  when nothing waits on the device. `iosHintH()` (app_views.js, next to `installApp()`) has two texts, a note without a
+  button: “please send your work soon (📤) …” while something waits (`iosWaits()`: `SENDN`, the last count of
+  `sendCount()`, or a recording in the guest box; not counted yet = as if something waits), else “tap Share, then “Add to
+  Home Screen” … it starts empty there”. It stands where the button would be (`#iosmore`), and while something waits also
+  on the main part directly above “More ⋯” (`#iosm`); `iosFill()` renews both after `sendCount()` and `guestCount()`.
+  Only when `iosOn()`: `isIOS()` (user agent iPhone/iPad/iPod, or `MacIntel` with touch points: an iPad that says it is
+  a Mac) and not `homeScreen()` (`navigator.standalone` or `display-mode: standalone`). Android, desktop and children's
+  screens are unchanged. `build.py` adds `apple-mobile-web-app-capable`, the older way to say what the manifest's
+  `display` says. Not yet seen on a real iPhone. What every visit does is unchanged (`offFill()`, `keepStorage()`,
   `sendCount()`, `refreshQueue()`, `notesNews()`, the last one now before the page is drawn),
   👥 **Learners** (`VIEWS.learners`, `learnersGate()`: always the sum, never the PIN, sets `learnOK`, not helper mode;
   the profiles first – per child ☀️ today, 🔁 due, the numbers (🌱 · lessons · words), below them on their own line the way in
