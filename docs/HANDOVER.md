@@ -77,6 +77,10 @@ tests/               pytest + Playwright, ~24 minutes on one machine, ~9 on GitH
                      `test`: green only when every part is; not for `inbox/` pull requests, #209) · inbox.yml (job check:
                      validate, build · job parts, beside it · job merge, when both are green: merge each send, start the
                      deploy, issues) · claude.yml (`@claude` runs and their review; the bot runs its new and neighbouring tests, the review starts the whole suite, #310)
+PAUSED               the pause switch: while this file is on main, the deploy publishes only site/paused.html as index.html
+                     (tools/pause_site.sh; no recordings, pictures or queue) and every device shows it after it was
+                     online; what is stored on the devices is not touched. To end the pause: delete the file on main.
+                     Not stopped by it: the Worker (`PAUSED` = 1 in Cloudflare) and devices that stay offline
 .github/actions/     ffmpeg-cache (used by suite.yml, deploy.yml and inbox.yml before their install step; see tools/ci_*.sh above)
 index.html, audio/*, audio/manifest.json, pics/manifest.json, review/queue.json, review/audio/, .cache/   generated, git-ignored
 MD/                  Philipp's private notes, git-ignored
