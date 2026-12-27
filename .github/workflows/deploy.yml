@@ -80,6 +80,9 @@ jobs:
           grep -q "'${AUDIO_VER}'" _site/sw.js
           echo "VERSION=${APP_VER}  AUDIO=${AUDIO_VER}"
 
+      - name: Paused? Then publish only the page “Somo is paused” (the file PAUSED in the repository, tools/pause_site.sh)
+        run: if [ -f PAUSED ]; then bash tools/pause_site.sh _site; fi
+
       - uses: actions/configure-pages@v5
 
       - uses: actions/upload-pages-artifact@v3

@@ -1,0 +1,2 @@
+While this file is on main, the website and every device that comes online show “Somo is paused” instead of the app
+(tools/pause_site.sh). To end the pause, delete this file on main.
